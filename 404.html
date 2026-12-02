@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Page not found · CEC Student Council</title>
+  <meta name="description" content="Page not found on the CEC Student Council website. Return home, search campus events, or browse notices and student guides.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
@@ -20,23 +21,433 @@
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
   <script src="assets/js/layout.js?v=20261218d"></script>
+  <style>
+    .err404 {
+      padding: clamp(28px, 4.5vw, 56px) 0 clamp(64px, 8vw, 96px);
+      text-align: center;
+    }
+    .err404-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .owl-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(100%, 440px);
+      margin: 0 auto 12px;
+      padding-top: 22px;
+    }
+    .owl-bg-num {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      transform: translate(-50%, -46%);
+      font-family: var(--serif);
+      font-size: clamp(8.5rem, 23vw, 13.5rem);
+      line-height: .9;
+      letter-spacing: -0.04em;
+      color: color-mix(in srgb, var(--text) 7%, transparent);
+      -webkit-user-select: none;
+      user-select: none;
+      pointer-events: none;
+    }
+    [data-theme="dark"] .owl-bg-num {
+      color: color-mix(in srgb, var(--text) 9%, transparent);
+    }
+    .owl-btn {
+      position: relative;
+      z-index: 2;
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      color: inherit;
+      width: clamp(210px, 46vw, 268px);
+      transition: transform .35s var(--ease);
+    }
+    .owl-btn:hover { transform: translateY(-3px); }
+    .owl-btn:active { transform: translateY(0) scale(.985); }
+    .owl-btn svg {
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      display: block;
+    }
+
+    /* Speech bubble above the owl */
+    .owl-bubble {
+      position: relative;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      max-width: min(100%, 380px);
+      margin-bottom: 14px;
+      padding: 7px 14px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-2);
+      font-size: .875rem;
+      font-weight: 500;
+      line-height: 1.35;
+      transition: transform .3s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+    }
+    .owl-bubble.active {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+      transform: translateY(-2px);
+    }
+    .owl-bubble-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+
+    /* Mascot vector styling bound to theme & admin palette tokens */
+    .owl-plume { fill: var(--accent); }
+    .owl-plume-deep { fill: color-mix(in srgb, var(--accent) 72%, var(--deep)); }
+    .owl-wing { fill: color-mix(in srgb, var(--accent) 84%, var(--deep)); }
+    .owl-wing-feather { fill: none; stroke: var(--card); stroke-width: 1.8; stroke-linecap: round; opacity: .65; }
+    .owl-belly { fill: var(--card); stroke: color-mix(in srgb, var(--accent) 30%, var(--line-strong)); stroke-width: 1.5; }
+    .owl-disc { fill: var(--raised); stroke: color-mix(in srgb, var(--accent) 28%, transparent); stroke-width: 1.5; }
+    [data-theme="dark"] .owl-plume { fill: color-mix(in srgb, var(--accent) 78%, var(--accent-ink)); }
+    [data-theme="dark"] .owl-plume-deep { fill: color-mix(in srgb, var(--accent-ink) 55%, var(--accent)); }
+    [data-theme="dark"] .owl-wing { fill: color-mix(in srgb, var(--accent) 88%, #000); }
+    [data-theme="dark"] .owl-belly { fill: #241f1a; stroke: rgba(255, 255, 255, .14); }
+    [data-theme="dark"] .owl-disc { fill: #2c251f; stroke: rgba(255, 255, 255, .12); }
+    [data-theme="dark"] .owl-wing-feather { stroke: rgba(255, 255, 255, .5); }
+    .owl-scallop { fill: none; stroke: color-mix(in srgb, var(--accent-ink) 35%, transparent); stroke-width: 2; stroke-linecap: round; }
+    .owl-iris { fill: color-mix(in srgb, var(--water-back) 65%, #fff8eb); stroke: color-mix(in srgb, var(--accent-ink) 55%, var(--text)); stroke-width: 1.5; }
+    [data-theme="dark"] .owl-iris { fill: #f4d39c; stroke: #8c4a1f; }
+    .owl-pupil { fill: var(--deep); transition: transform .16s ease-out; }
+    [data-theme="dark"] .owl-pupil { fill: #120d08; }
+    .owl-beak { fill: var(--water-front); stroke: color-mix(in srgb, var(--accent-ink) 65%, var(--deep)); stroke-width: 1.4; stroke-linejoin: round; }
+    .owl-glasses { fill: none; stroke: color-mix(in srgb, var(--text) 78%, var(--accent-ink)); stroke-width: 2.3; stroke-linecap: round; }
+    .owl-branch { stroke: color-mix(in srgb, var(--text-2) 60%, var(--accent)); stroke-width: 7; stroke-linecap: round; fill: none; }
+    .owl-leaf-1 { fill: var(--accent); }
+    .owl-leaf-2 { fill: var(--c-sports); }
+    .owl-tag-cord { stroke: var(--text-2); stroke-width: 1.8; fill: none; stroke-linecap: round; }
+    .owl-tag-card { fill: var(--accent); stroke: var(--card); stroke-width: 1.5; }
+    [data-theme="dark"] .owl-tag-card { stroke: rgba(255, 255, 255, .28); }
+    .owl-tag-txt { fill: var(--on-accent); font-family: var(--serif); font-size: 10.5px; letter-spacing: .02em; }
+    .owl-talon { fill: var(--water-front); stroke: color-mix(in srgb, var(--accent-ink) 60%, var(--deep)); stroke-width: 1.2; }
+
+    /* Idle & interactive mascot animations */
+    .owl-body-anim { transform-origin: 140px 188px; animation: owlSettle 5.5s var(--ease) infinite; }
+    .owl-head { transform-origin: 140px 118px; animation: owlTilt 7s var(--ease) infinite; }
+    .owl-eye-anim { transform-origin: 140px 96px; animation: owlBlink 4.6s ease-in-out infinite; }
+    .owl-wing-l { transform-origin: 96px 134px; transition: transform .25s var(--ease); }
+    .owl-wing-r { transform-origin: 184px 134px; transition: transform .25s var(--ease); }
+    .owl-tuft-l { transform-origin: 106px 56px; animation: owlTuft 6s ease-in-out infinite; }
+    .owl-tuft-r { transform-origin: 174px 56px; animation: owlTuft 6s ease-in-out infinite reverse; }
+    .owl-leaf-sway { transform-origin: 54px 190px; animation: owlLeaf 4.8s ease-in-out infinite; }
+    .owl-tag-swing { transform-origin: 224px 194px; animation: owlTag 5.2s ease-in-out infinite; }
+
+    .owl-btn.is-hooting .owl-head { animation: owlHeadPop .55s var(--ease); }
+    .owl-btn.is-hooting .owl-wing-l { animation: owlFlapL .55s var(--ease); }
+    .owl-btn.is-hooting .owl-wing-r { animation: owlFlapR .55s var(--ease); }
+    .owl-btn.is-hooting .owl-tag-swing { animation: owlTagTap .75s var(--ease); }
+
+    @keyframes owlSettle {
+      0%, 100% { transform: translateY(0) scaleY(1); }
+      50% { transform: translateY(-2.5px) scaleY(1.012); }
+    }
+    @keyframes owlTilt {
+      0%, 18%, 100% { transform: rotate(0deg); }
+      28%, 42% { transform: rotate(-4.5deg); }
+      58%, 74% { transform: rotate(3.8deg); }
+      84% { transform: rotate(0deg); }
+    }
+    @keyframes owlBlink {
+      0%, 44%, 49%, 93%, 100% { transform: scaleY(1); }
+      46.5%, 95.5% { transform: scaleY(.07); }
+    }
+    @keyframes owlTuft {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-3deg); }
+    }
+    @keyframes owlLeaf {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(5deg); }
+    }
+    @keyframes owlTag {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(3deg); }
+    }
+    @keyframes owlHeadPop {
+      0% { transform: rotate(0deg) translateY(0); }
+      35% { transform: rotate(-6deg) translateY(-5px); }
+      70% { transform: rotate(4deg) translateY(-2px); }
+      100% { transform: rotate(0deg) translateY(0); }
+    }
+    @keyframes owlFlapL {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(22deg) translate(-4px, -2px); }
+      70% { transform: rotate(8deg); }
+    }
+    @keyframes owlFlapR {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(-22deg) translate(4px, -2px); }
+      70% { transform: rotate(-8deg); }
+    }
+    @keyframes owlTagTap {
+      0% { transform: rotate(0deg); }
+      30% { transform: rotate(12deg); }
+      65% { transform: rotate(-8deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .err404-eyebrow {
+      display: inline-block;
+      font-size: .8125rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: var(--accent-ink);
+      margin-bottom: 10px;
+    }
+    .err404 h1 {
+      max-width: 16ch;
+      margin: 0 auto;
+    }
+    .err404-copy {
+      margin: 14px auto 28px;
+      max-width: 46ch;
+      color: var(--text-2);
+    }
+    .err404-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+    .err404-search kbd {
+      margin-left: 2px;
+      padding: 1px 6px;
+      font-size: .75rem;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      background: var(--raised);
+      color: var(--muted);
+    }
+    .err404-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 18px;
+      margin-top: 22px;
+      font-size: .875rem;
+      color: var(--muted);
+    }
+    .err404-links a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: color .2s var(--ease);
+    }
+    .err404-links a:hover { color: var(--accent-ink); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .owl-body-anim, .owl-head, .owl-eye-anim, .owl-tuft-l, .owl-tuft-r, .owl-leaf-sway, .owl-tag-swing,
+      .owl-btn.is-hooting .owl-head, .owl-btn.is-hooting .owl-wing-l, .owl-btn.is-hooting .owl-wing-r, .owl-btn.is-hooting .owl-tag-swing {
+        animation: none !important;
+      }
+      .owl-pupil, .owl-btn, .owl-bubble { transition: none !important; }
+    }
+  </style>
 </head>
 <body class="has-hero nav-light-top">
 <header id="nav"></header>
 <main>
-  <section class="section" style="text-align:center;padding:120px 0">
-    <div class="container">
-      <span class="eyebrow">404</span>
-      <h1>This page wandered off campus</h1>
-      <p class="muted" style="margin:16px auto 32px;max-width:460px">The link may be old or mistyped. Try one of these instead.</p>
-      <div class="hero-actions" style="justify-content:center">
-        <a class="btn btn-primary" href="/">Go home</a>
-        <a class="btn btn-outline" href="events">Events</a>
-        <a class="btn btn-outline" href="blog">Blog</a>
+  <section class="err404">
+    <div class="container err404-wrap">
+      <div class="owl-bubble" id="owl-bubble" aria-live="polite">
+        <span class="owl-bubble-dot" aria-hidden="true"></span>
+        <span id="owl-msg">Tap our campus owl to hoot</span>
       </div>
+
+      <div class="owl-stage">
+        <span class="owl-bg-num" aria-hidden="true">404</span>
+        <button class="owl-btn" id="owl-btn" type="button" aria-label="CEC Student Council Owl mascot perched on a campus branch. Activate to say hello">
+          <svg viewBox="0 0 280 236" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Perched branch + swaying campus leaves + SC lanyard tag -->
+            <g class="owl-perch">
+              <path class="owl-branch" d="M24 198 Q106 184 190 192 T256 188" />
+              <path class="owl-branch" d="M62 192 Q48 180 40 168" style="stroke-width:4.5" />
+              <g class="owl-leaf-sway">
+                <path class="owl-leaf-1" d="M40 168 C22 166 16 150 28 140 C40 146 44 158 40 168Z" />
+                <path class="owl-leaf-2" d="M48 176 C34 182 22 174 26 162 C38 162 46 168 48 176Z" />
+              </g>
+              <!-- Hanging SC council pass tag -->
+              <g class="owl-tag-swing">
+                <path class="owl-tag-cord" d="M224 190 L224 202" />
+                <rect class="owl-tag-card" x="210" y="201" width="28" height="28" rx="6" />
+                <text class="owl-tag-txt" x="224" y="219" text-anchor="middle">SC</text>
+              </g>
+            </g>
+
+            <!-- Owl body + wings + scalloped belly -->
+            <g class="owl-body-anim">
+              <!-- Tail feathers peeking under branch -->
+              <path class="owl-plume-deep" d="M126 186 L120 212 Q140 218 160 212 L154 186 Z" />
+
+              <!-- Left & Right expressive wings -->
+              <g class="owl-wing-l">
+                <path class="owl-wing" d="M97 118 C72 132 68 168 90 184 C98 188 106 180 105 162 Z" />
+                <path class="owl-wing-feather" d="M84 146 Q92 154 98 146 M82 162 Q91 170 98 162" />
+              </g>
+              <g class="owl-wing-r">
+                <path class="owl-wing" d="M183 118 C208 132 212 168 190 184 C182 188 174 180 175 162 Z" />
+                <path class="owl-wing-feather" d="M196 146 Q188 154 182 146 M198 162 Q189 170 182 162" />
+              </g>
+
+              <!-- Torso -->
+              <ellipse class="owl-plume" cx="140" cy="148" rx="49" ry="44" />
+              <ellipse class="owl-belly" cx="140" cy="153" rx="34" ry="34" />
+              <!-- Scalloped chest feathers -->
+              <path class="owl-scallop" d="M120 144 Q126 150 132 144 M134 144 Q140 150 146 144 M148 144 Q154 150 160 144" />
+              <path class="owl-scallop" d="M125 158 Q132 164 139 158 M141 158 Q148 164 155 158" />
+              <path class="owl-scallop" d="M133 171 Q140 177 147 171" />
+
+              <!-- Head group (tilts curiously) -->
+              <g class="owl-head">
+                <!-- Ear tufts -->
+                <path class="owl-plume-deep owl-tuft-l" d="M98 76 C91 54 98 42 110 50 C114 58 114 66 112 72 Z" />
+                <path class="owl-plume-deep owl-tuft-r" d="M182 76 C189 54 182 42 170 50 C166 58 166 66 168 72 Z" />
+                <!-- Head silhouette -->
+                <ellipse class="owl-plume" cx="140" cy="92" rx="48" ry="40" />
+                <!-- Heart/binocular facial discs -->
+                <circle class="owl-disc" cx="119" cy="94" r="22" />
+                <circle class="owl-disc" cx="161" cy="94" r="22" />
+
+                <!-- Blinking eyes with cursor-tracking pupils -->
+                <g class="owl-eye-anim">
+                  <circle class="owl-iris" cx="119" cy="94" r="14.5" />
+                  <circle class="owl-iris" cx="161" cy="94" r="14.5" />
+                  <g id="owl-pupils">
+                    <g class="owl-pupil" id="owl-pupil-l">
+                      <circle cx="119" cy="94" r="7.2" />
+                      <circle cx="122" cy="90.8" r="2.4" fill="#fff" />
+                    </g>
+                    <g class="owl-pupil" id="owl-pupil-r">
+                      <circle cx="161" cy="94" r="7.2" />
+                      <circle cx="164" cy="90.8" r="2.4" fill="#fff" />
+                    </g>
+                  </g>
+                </g>
+
+                <!-- Scholar round spectacles -->
+                <circle class="owl-glasses" cx="119" cy="94" r="17.5" />
+                <circle class="owl-glasses" cx="161" cy="94" r="17.5" />
+                <path class="owl-glasses" d="M136.5 93 Q140 90 143.5 93" />
+
+                <!-- Beak -->
+                <path class="owl-beak" d="M134 103 Q140 100 146 103 L140 115 Z" />
+              </g>
+
+              <!-- Talons gripping the branch -->
+              <g class="owl-talons">
+                <rect class="owl-talon" x="115" y="185" width="6" height="11" rx="3" />
+                <rect class="owl-talon" x="123" y="185" width="6" height="11" rx="3" />
+                <rect class="owl-talon" x="151" y="185" width="6" height="11" rx="3" />
+                <rect class="owl-talon" x="159" y="185" width="6" height="11" rx="3" />
+              </g>
+            </g>
+          </svg>
+        </button>
+      </div>
+
+      <span class="err404-eyebrow">404 · Page not found</span>
+      <h1>This page wandered off campus</h1>
+      <p class="err404-copy">Even our campus night owl couldn't spot that link. It may have moved, expired, or had a small typo.</p>
+
+      <div class="err404-actions">
+        <a class="btn btn-primary" href="/" id="err-home">Go home</a>
+        <button class="btn btn-outline err404-search" type="button" id="err-search">Search the site <kbd>Ctrl K</kbd></button>
+        <a class="btn btn-outline" href="events">Events</a>
+      </div>
+
+      <nav class="err404-links" aria-label="Popular campus sections">
+        <a href="notices">Notices</a>
+        <a href="calendar">Calendar</a>
+        <a href="blog">Blog</a>
+        <a href="opportunities">Opportunities</a>
+        <a href="help">Help desk</a>
+      </nav>
     </div>
   </section>
 </main>
 <footer id="footer"></footer>
+<script>
+  (function () {
+    const owlBtn = document.getElementById("owl-btn");
+    const bubble = document.getElementById("owl-bubble");
+    const msgEl = document.getElementById("owl-msg");
+    const pupilL = document.getElementById("owl-pupil-l");
+    const pupilR = document.getElementById("owl-pupil-r");
+    const searchBtn = document.getElementById("err-search");
+
+    if (window.UI && UI.icon) {
+      document.getElementById("err-home").insertAdjacentHTML("afterbegin", UI.icon("arrowLeft"));
+      searchBtn.insertAdjacentHTML("afterbegin", UI.icon("search"));
+      if (/Mac|iPhone|iPad/.test(navigator.platform)) searchBtn.querySelector("kbd").textContent = "⌘ K";
+    }
+    searchBtn.addEventListener("click", () => { if (window.UI && UI.openSearch) UI.openSearch(); });
+
+    const LINES = [
+      "Hoo-oo! Couldn't spot that page on campus.",
+      "Checked the auditorium & grounds — not there either!",
+      "Try Search (Ctrl + K) to jump to any event or notice.",
+      "This owl only guards working links — let's fly home!"
+    ];
+    let idx = -1, hootTimer = 0;
+
+    function hoot() {
+      idx = (idx + 1) % LINES.length;
+      msgEl.textContent = LINES[idx];
+      bubble.classList.add("active");
+      owlBtn.classList.remove("is-hooting");
+      void owlBtn.offsetWidth;
+      owlBtn.classList.add("is-hooting");
+      clearTimeout(hootTimer);
+      hootTimer = setTimeout(() => owlBtn.classList.remove("is-hooting"), 750);
+    }
+
+    owlBtn.addEventListener("click", hoot);
+
+    // Subtle cursor-following eyes (disabled for reduced motion or coarse touch pointers)
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    if (!reduce && !coarse && pupilL && pupilR) {
+      let raf = 0, mx = 0, my = 0;
+      const updateEyes = () => {
+        raf = 0;
+        const rect = owlBtn.getBoundingClientRect();
+        if (!rect.width) return;
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.4;
+        const dx = mx - cx, dy = my - cy;
+        const dist = Math.hypot(dx, dy) || 1;
+        const max = 4.2, step = Math.min(1, dist / 260) * max;
+        const tx = (dx / dist) * step, ty = (dy / dist) * step;
+        const tr = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px)`;
+        pupilL.style.transform = tr;
+        pupilR.style.transform = tr;
+      };
+      addEventListener("pointermove", (e) => {
+        mx = e.clientX; my = e.clientY;
+        if (!raf) raf = requestAnimationFrame(updateEyes);
+      }, { passive: true });
+    }
+  })();
+</script>
 </body>
 </html>
