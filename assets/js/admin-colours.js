@@ -4,9 +4,9 @@
 window.AdminColours = (function () {
   const LABELS = { bg: ["Background", "The page behind everything"], surface: ["Cards", "Cards, panels and the top bar"], text: ["Text", "Headings and main text"],
     muted: ["Small text", "Dates, hints and captions"], primary: ["Main colour", "Buttons, links, dots and drawings"], secondary: ["Second colour", "Tags, small lines and soft bands"] };
-  const PAGES = [["index.html", "Home"], ["events.html", "Events"], ["blog.html", "Blog"], ["about.html", "About us"], ["help.html", "Help desk"]];
+  const PAGES = [["/", "Home"], ["events", "Events"], ["blog", "Blog"], ["about", "About us"], ["help", "Help desk"]];
   const copy = (o) => JSON.parse(JSON.stringify(o));
-  let draft = null, base = null, mode = "light", page = "index.html"; // kept while the admin panel is open
+  let draft = null, base = null, mode = "light", page = "/"; // kept while the admin panel is open
 
   function start(pal) { base = copy(pal); draft = copy(pal); }
 

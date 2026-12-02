@@ -50,7 +50,7 @@ window.Popup = (function () {
         <h2 class="pop-title" id="pop-title-${i}">${words}</h2>
         <p class="pop-text pop-in" style="--d:3">${esc(a.message || "")}</p>
         <div class="pop-actions pop-in" style="--d:4">
-          ${a.link ? `<a class="btn btn-primary pop-cta" href="${esc(a.link)}">${esc(a.button || "Find out more")} ${icon("arrowRight")}</a>` : ""}
+          ${a.link ? `<a class="btn btn-primary pop-cta" href="${esc(UI.cleanHref ? UI.cleanHref(a.link) : a.link)}">${esc(a.button || "Find out more")} ${icon("arrowRight")}</a>` : ""}
           <button class="btn btn-outline pop-later" type="button">${a.link ? "Maybe later" : "Got it"}</button>
         </div>
       </div>

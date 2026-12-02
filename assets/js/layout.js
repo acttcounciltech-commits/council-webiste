@@ -81,6 +81,12 @@
     const f = String(p || "").split("/").pop() || "index.html";
     return f.includes(".") ? f : `${f}.html`;
   };
+  const cleanHref = (u) => {
+    const s = String(u || "");
+    if (!s || /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(s)) return s;
+    if (/^index\.html([?#]|$)/i.test(s)) return "/" + s.replace(/^index\.html/i, "");
+    return s.replace(/^([a-z0-9/_-]+)\.html(?=[?#]|$)/i, "$1");
+  };
   const slugify = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   const councilTag = (c) => COUNCILS[c] ? `<span class="tag tag-${c}">${COUNCILS[c].name}</span>` : "";
@@ -91,7 +97,7 @@
   const coverDate = (s) => { const d = parseDate(s); return `<div class="cover-date"><span class="cd-d">${d.getDate()}</span><span class="cd-m">${FULL_MONTHS[d.getMonth()]}</span></div>`; };
 
   function eventCard(e) {
-    return `<a class="card event-card reveal" href="event.html?slug=${encodeURIComponent(e.slug)}">
+    return `<a class="card event-card reveal" href="event?slug=${encodeURIComponent(e.slug)}">
       <div class="event-cover cover-${e.council}">${e.image ? `<img class="cover-img" src="${esc(e.image)}" alt="" loading="lazy">${dateChip(e.start)}` : coverDate(e.start)}</div>
       <div class="event-body">
         <div class="ev-tags">${councilTag(e.council)}${e.type && e.type !== "Event" ? `<span class="tag plain">${esc(e.type)}</span>` : ""}</div>
@@ -124,7 +130,7 @@
   const readTime = (p) => Math.max(1, Math.round(String(p.body || "").split(/\s+/).length / 200));
   function postCard(p, big) {
     const n = p.photos?.length || 0, cover = postCover(p);
-    return `<a class="card post-card ${big ? "post-big" : ""} reveal" href="post.html?slug=${encodeURIComponent(p.slug)}">
+    return `<a class="card post-card ${big ? "post-big" : ""} reveal" href="post?slug=${encodeURIComponent(p.slug)}">
       <div class="post-cover">${cover ? `<img class="cover-img" src="${esc(cover)}" alt="" loading="lazy">` : ""}
         ${n ? `<span class="post-count">${icon("image")}${n} ${n === 1 ? "photo" : "photos"}</span>` : ""}</div>
       <div class="post-body">
@@ -147,7 +153,7 @@
   }
   function oppCard(o) {
     const ext = /^https?:/.test(o.link || ""), [due, soon] = dueText(o);
-    return `<a class="card opp-card reveal" href="${esc(o.link || "opportunities.html")}"${ext ? ' target="_blank" rel="noopener"' : ""}>
+    return `<a class="card opp-card reveal" href="${esc(cleanHref(o.link || "opportunities"))}"${ext ? ' target="_blank" rel="noopener"' : ""}>
       <div class="opp-top"><span class="tag plain">${esc(o.type)}</span><span class="opp-due ${soon}">${icon("clock")}${due}</span></div>
       <h3>${esc(o.title)}</h3>
       <p class="opp-org">${esc(o.org)}</p>
@@ -169,36 +175,36 @@
   // A short list of places to go, plus one action. Everything else sits inside these pages or in the footer.
   // Home is in the phone menu only: on a computer the logo takes you home.
   const NAV = [
-    ["index.html", "Home"],
-    ["about.html", "About"],
-    ["events.html", "Events"],
-    ["blog.html", "Blog"],
-    ["opportunities.html", "Opportunities"],
-    ["community.html", "Community"],
-    ["help.html", "Help desk"]
+    ["/", "Home"],
+    ["about", "About"],
+    ["events", "Events"],
+    ["blog", "Blog"],
+    ["opportunities", "Opportunities"],
+    ["community", "Community"],
+    ["help", "Help desk"]
   ];
 
   let _navBound = false;
   function renderNav() {
     const site = Store.site();
     const file = pageFile();
-    const activeMap = { "post.html": "blog.html", "event.html": "events.html", "calendar.html": "events.html", "gallery.html": "events.html",
-      "office-bearers.html": "about.html", "faculty.html": "about.html", "leaders.html": "about.html",
-      "guide.html": "community.html", "feedback.html": "help.html", "": "index.html" };
-    const current = activeMap[file] || file;
+    const activeMap = { "post.html": "blog", "event.html": "events", "calendar.html": "events", "gallery.html": "events",
+      "office-bearers.html": "about", "faculty.html": "about", "leaders.html": "about",
+      "guide.html": "community", "feedback.html": "help", "index.html": "/" };
+    const current = activeMap[file] || file.replace(/\.html$/i, "");
     const el = document.getElementById("nav");
     if (!el) return;
     // No transitions while the navbar first appears: otherwise Home's floating navbar slides and re-blurs into place
     el.className = "nav nav-instant";
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("nav-instant")));
     el.innerHTML = `<div class="container nav-inner">
-      <a class="brand" href="index.html"><span class="brand-mark">SC</span><span>${esc(site.name)}<small>${esc(site.institute)}</small></span></a>
+      <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(site.name)}<small>${esc(site.institute)}</small></span></a>
       <div class="nav-right">
         <button class="search-btn" type="button" aria-label="Search the site" title="Search (Ctrl + K)">${icon("search")}<span class="sb-label">Search</span><kbd>Ctrl K</kbd></button>
         <button class="theme-toggle" type="button" aria-label="Switch theme">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
         <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">${icon("menu")}</button>
       </div>
-      <ul class="nav-links"><li class="nav-search-li"><button class="nav-search-item" type="button">${icon("search")} Search</button></li>${NAV.map(([h, l]) => `<li${h === "index.html" ? ' class="nav-home"' : ""}><a href="${h}" class="${h === current ? "active" : ""}"${h === current ? ' aria-current="page"' : ""}>${l}${h === current ? '<span class="nav-ind" aria-hidden="true"></span>' : ""}</a></li>`).join("")}<li><a href="join.html" class="nav-cta ${current === "join.html" ? "active" : ""}">Join us</a></li></ul>
+      <ul class="nav-links"><li class="nav-search-li"><button class="nav-search-item" type="button">${icon("search")} Search</button></li>${NAV.map(([h, l]) => `<li${h === "/" ? ' class="nav-home"' : ""}><a href="${h}" class="${h === current ? "active" : ""}"${h === current ? ' aria-current="page"' : ""}>${l}${h === current ? '<span class="nav-ind" aria-hidden="true"></span>' : ""}</a></li>`).join("")}<li><a href="join" class="nav-cta ${current === "join" ? "active" : ""}">Join us</a></li></ul>
     </div>`;
     const btn = el.querySelector(".nav-toggle"), links = el.querySelector(".nav-links");
     // Phone menu: the page behind stops scrolling, and a tap outside, Escape or Back closes it
@@ -263,25 +269,25 @@
     el.innerHTML = `<div class="container">
       <div class="footer-grid">
         <div>
-          <a class="brand" href="index.html"><span class="brand-mark">SC</span><span>${esc(s.name)}<small>${esc(s.institute)}</small></span></a>
+          <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(s.name)}<small>${esc(s.institute)}</small></span></a>
           <p class="small" style="max-width:300px">${esc(s.tagline)}</p>
           <div class="socials">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.label)}">${icon(x.icon)}</a>`).join("")}</div>
         </div>
         <div><h4>On campus</h4><ul>
-          <li><a href="events.html">Events & workshops</a></li><li><a href="calendar.html">Calendar</a></li>
-          <li><a href="notices.html">Notices</a></li><li><a href="blog.html">Blogs & insights</a></li>
-          <li><a href="gallery.html">Gallery</a></li><li><a href="opportunities.html">Opportunities</a></li></ul></div>
+          <li><a href="events">Events & workshops</a></li><li><a href="calendar">Calendar</a></li>
+          <li><a href="notices">Notices</a></li><li><a href="blog">Blogs & insights</a></li>
+          <li><a href="gallery">Gallery</a></li><li><a href="opportunities">Opportunities</a></li></ul></div>
         <div><h4>Student Council</h4><ul>
-          <li><a href="about.html">About us</a></li><li><a href="about.html#leadership">Leadership & team</a></li>
-          <li><a href="community.html">Community</a></li><li><a href="community.html#guide">Student's guide</a></li>
-          <li><a href="help.html">Help desk</a></li><li><a href="join.html">Join the council</a></li></ul></div>
+          <li><a href="about">About us</a></li><li><a href="about#leadership">Leadership & team</a></li>
+          <li><a href="community">Community</a></li><li><a href="community#guide">Student's guide</a></li>
+          <li><a href="help">Help desk</a></li><li><a href="join">Join the council</a></li></ul></div>
         <div><h4>Contact</h4><ul class="footer-contact">
           <li>${icon("mapPin")}<span>${esc(s.address)}<br><a href="${esc(s.mapUrl)}" target="_blank" rel="noopener" style="color:var(--on-deep);text-decoration:underline;text-underline-offset:3px">Get directions</a></span></li>
           <li>${icon("phone")}<a href="tel:${esc(s.phone.replace(/\s/g, ""))}">${esc(s.phone)}</a></li>
           <li>${icon("mail")}<a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li></ul></div>
       </div>
       <div class="footer-wordmark" aria-hidden="true">Chaitanya Engineering College</div>
-      <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.name)}, ${esc(s.institute)}</span><span>${Store.mode === "supabase" ? `<a href="admin.html">Admin</a>` : `Demo build · Photos from the college gallery, names and contacts are samples · <a href="admin.html">Admin</a>`}</span></div>
+      <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.name)}, ${esc(s.institute)}</span><span>${Store.mode === "supabase" ? `<a href="admin">Admin</a>` : `Demo build · Photos from the college gallery, names and contacts are samples · <a href="admin">Admin</a>`}</span></div>
     </div>`;
   }
 
@@ -354,12 +360,13 @@
     "blog.html": "Blog", "post.html": "the story", "opportunities.html": "Opportunities", "community.html": "Community", "help.html": "Help desk",
     "join.html": "Join us", "notices.html": "Notices" };
   const PAGE_GROUPS = [
-    ["About us", [["about.html", "About us"], ["office-bearers.html", "Office bearers"], ["faculty.html", "Faculty advisors"]]],
-    ["Events", [["events.html", "Events & workshops"], ["calendar.html", "Calendar"], ["gallery.html", "Gallery"]]]
+    ["About us", [["about", "About us"], ["office-bearers", "Office bearers"], ["faculty", "Faculty advisors"]]],
+    ["Events", [["events", "Events & workshops"], ["calendar", "Calendar"], ["gallery", "Gallery"]]]
   ];
   function renderWayfinding() {
     const file = pageFile();
     if (file === "admin.html") return;
+    const slug = file.replace(/\.html$/i, "");
     const crumb = document.querySelector(".breadcrumb");
     // Came here from another page of the site: offer a one-tap way back to it
     try {
@@ -374,14 +381,14 @@
       }
     } catch (e) { /* no referrer: the breadcrumb is enough */ }
     // Pages that belong together get a tab bar under the header
-    const group = PAGE_GROUPS.find(([, items]) => items.some(([h]) => h === file));
+    const group = PAGE_GROUPS.find(([, items]) => items.some(([h]) => h === slug));
     const header = document.querySelector(".page-header");
     if (!group || !header) return;
     const nav = document.createElement("nav");
     nav.className = "subnav";
     nav.setAttribute("aria-label", `${group[0]} pages`);
     nav.innerHTML = `<div class="container"><span class="subnav-label">${esc(group[0])}</span>${group[1].map(([h, l]) =>
-      `<a href="${h}"${h === file ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</div>`;
+      `<a href="${h}"${h === slug ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</div>`;
     header.after(nav);
     // on a narrow phone, slide the bar so the current page's tab is in view (without moving the page)
     const cur = nav.querySelector('[aria-current="page"]'), box = nav.firstElementChild;
@@ -400,7 +407,7 @@
     el.className = "announce";
     el.setAttribute("aria-label", "Announcement");
     el.innerHTML = `<span class="announce-dot" aria-hidden="true"></span><p>${esc(a.text)}</p>
-      ${a.link ? `<a class="announce-link" href="${esc(a.link)}">${esc(a.label || "Read more")} ${icon("arrowRight")}</a>` : ""}
+      ${a.link ? `<a class="announce-link" href="${esc(cleanHref(a.link))}">${esc(a.label || "Read more")} ${icon("arrowRight")}</a>` : ""}
       <button class="icon-btn" type="button" aria-label="Close announcement">${icon("x")}</button>`;
     el.querySelector("button").onclick = () => { el.remove(); try { sessionStorage.setItem(key, a.text); } catch (e) {} };
     document.body.appendChild(el);
@@ -460,7 +467,7 @@
       if (!e) return "";
       const d = parseDate(e.start), WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
       const target = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0); // events start 9 AM unless told otherwise
-      return `<a class="ticket" href="event.html?slug=${encodeURIComponent(e.slug)}" aria-label="Next up: ${esc(e.title)}">
+      return `<a class="ticket" href="event?slug=${encodeURIComponent(e.slug)}" aria-label="Next up: ${esc(e.title)}">
         <div class="tk-stub" aria-hidden="true"><span class="tk-m">${MONTHS[d.getMonth()]}</span><span class="tk-d">${d.getDate()}</span><span class="tk-w">${WD[d.getDay()]}</span></div>
         <div class="tk-body">
           <p class="tk-label">Next up · ${esc(COUNCILS[e.council]?.name || "")}</p>
@@ -473,7 +480,7 @@
           </div>
         </div>
       </a>
-      <p class="tk-more">${all.length} events coming up · <a href="calendar.html">Open calendar</a></p>`;
+      <p class="tk-more">${all.length} events coming up · <a href="calendar">Open calendar</a></p>`;
     },
     // Calendar: a page torn from a desk calendar, with this week underneath
     "calendar.html": () => {
@@ -497,7 +504,7 @@
       const all = Store.posts(), p = all[0];
       if (!p) return "";
       const cats = (Store.site().blogCategories || []).map((c) => [c, all.filter((x) => (x.category || "Event reports") === c).length]).filter(([, n]) => n);
-      return `<a class="pp-paper" href="post.html?slug=${encodeURIComponent(p.slug)}" aria-label="Latest story: ${esc(p.title)}">
+      return `<a class="pp-paper" href="post?slug=${encodeURIComponent(p.slug)}" aria-label="Latest story: ${esc(p.title)}">
         <div class="pn-mast"><span>Blogs & insights</span><span>${fmtDate(p.date)}</span></div>
         <p class="pn-kicker">Latest · ${esc(p.category || "Event reports")}</p>
         <strong class="pn-head">${esc(p.title)}</strong>
@@ -555,7 +562,7 @@
       const days = (o) => Math.max(0, Math.round((parseDate(o.deadline) - today()) / 86400000));
       return `<div class="pp-dates">
         <p class="pd-head"><span>Closing soon</span><span>Days left</span></p>
-        ${dated.length ? dated.map((o) => `<a class="pd-row" href="${esc(o.link || "opportunities.html")}"${/^https?:/.test(o.link || "") ? ' target="_blank" rel="noopener"' : ""}>
+        ${dated.length ? dated.map((o) => `<a class="pd-row" href="${esc(cleanHref(o.link || "opportunities"))}"${/^https?:/.test(o.link || "") ? ' target="_blank" rel="noopener"' : ""}>
           <span><strong>${esc(o.title)}</strong><small>${esc(o.org)} · ${fmtDate(o.deadline)}</small></span>
           <b class="${days(o) <= 10 ? "soon" : ""}">${days(o)}</b></a>`).join("") : `<p class="pd-none">No fixed deadlines right now</p>`}
         <p class="pd-foot">${all.length} open · ${all.length - all.filter((o) => o.deadline).length} with dates on their website</p></div>`;
@@ -659,17 +666,17 @@
   // ---- Quick search (Ctrl/Cmd + K, or "/") across events, blog posts, notices, leaders and pages ----
   function searchIndex() {
     const out = [];
-    const PAGES = [["Home", "index.html"], ["About us", "about.html"], ["Events & workshops", "events.html"], ["Blogs & insights", "blog.html"],
-      ["Opportunities", "opportunities.html"], ["Community", "community.html"], ["Help desk", "help.html"], ["Join the council", "join.html"],
-      ["Council leaders", "about.html#leadership"], ["Calendar", "calendar.html"], ["Notices", "notices.html"], ["Student's guide", "community.html#guide"],
-      ["Give feedback", "help.html#ask"], ["Office bearers", "office-bearers.html"], ["Faculty advisors", "faculty.html"], ["Gallery", "gallery.html"]];
+    const PAGES = [["Home", "/"], ["About us", "about"], ["Events & workshops", "events"], ["Blogs & insights", "blog"],
+      ["Opportunities", "opportunities"], ["Community", "community"], ["Help desk", "help"], ["Join the council", "join"],
+      ["Council leaders", "about#leadership"], ["Calendar", "calendar"], ["Notices", "notices"], ["Student's guide", "community#guide"],
+      ["Give feedback", "help#ask"], ["Office bearers", "office-bearers"], ["Faculty advisors", "faculty"], ["Gallery", "gallery"]];
     PAGES.forEach(([t, u]) => out.push({ group: "Pages", title: t, sub: "", url: u, icon: "arrowRight" }));
-    Store.events().forEach((e) => out.push({ group: "Events", title: e.title, sub: `${fmtRange(e.start, e.end)} · ${e.venue}`, url: `event.html?slug=${encodeURIComponent(e.slug)}`, icon: "calendar", extra: e.summary }));
-    Store.posts().forEach((p) => out.push({ group: "Blog", title: p.title, sub: `${fmtDate(p.date)} · ${p.author || ""}`, url: `post.html?slug=${encodeURIComponent(p.slug)}`, icon: "image", extra: p.excerpt }));
-    Store.notices().forEach((n) => out.push({ group: "Notices", title: n.title, sub: `${n.category} · ${fmtDate(n.date)}`, url: "notices.html", icon: "bell", extra: n.body }));
-    leaders().forEach((l) => out.push({ group: "Leaders", title: l.name, sub: `${l.role} · ${l.council.name}`, url: `about.html#${l.slug}`, icon: "users", extra: l.asks || "" }));
-    Store.opportunities().forEach((o) => out.push({ group: "Opportunities", title: o.title, sub: `${o.org} · ${dueText(o)[0]}`, url: o.link || "opportunities.html", icon: "globe", extra: `${o.type} ${o.desc}`, external: /^https?:/.test(o.link || "") }));
-    (SEED.faqs || []).forEach((f) => out.push({ group: "Help desk", title: f.q, sub: f.a, url: "help.html#faq", icon: "message" }));
+    Store.events().forEach((e) => out.push({ group: "Events", title: e.title, sub: `${fmtRange(e.start, e.end)} · ${e.venue}`, url: `event?slug=${encodeURIComponent(e.slug)}`, icon: "calendar", extra: e.summary }));
+    Store.posts().forEach((p) => out.push({ group: "Blog", title: p.title, sub: `${fmtDate(p.date)} · ${p.author || ""}`, url: `post?slug=${encodeURIComponent(p.slug)}`, icon: "image", extra: p.excerpt }));
+    Store.notices().forEach((n) => out.push({ group: "Notices", title: n.title, sub: `${n.category} · ${fmtDate(n.date)}`, url: "notices", icon: "bell", extra: n.body }));
+    leaders().forEach((l) => out.push({ group: "Leaders", title: l.name, sub: `${l.role} · ${l.council.name}`, url: `about#${l.slug}`, icon: "users", extra: l.asks || "" }));
+    Store.opportunities().forEach((o) => out.push({ group: "Opportunities", title: o.title, sub: `${o.org} · ${dueText(o)[0]}`, url: cleanHref(o.link || "opportunities"), icon: "globe", extra: `${o.type} ${o.desc}`, external: /^https?:/.test(o.link || "") }));
+    (SEED.faqs || []).forEach((f) => out.push({ group: "Help desk", title: f.q, sub: f.a, url: "help#faq", icon: "message" }));
     SEED.guide.links.forEach((g) => out.push({ group: "Student's guide", title: g.title, sub: g.desc, url: g.url, icon: "external", external: true }));
     return out;
   }
@@ -735,7 +742,7 @@
     else if (e.key === "Escape" && searchEl?.classList.contains("open")) closeSearch();
   });
 
-  window.UI = { OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
+  window.UI = { OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   document.addEventListener("DOMContentLoaded", () => {
     renderNav(); renderFooter(); renderAnnouncement(); renderToTop(); prefetchPages();

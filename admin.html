@@ -14,14 +14,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
-  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218a"></script>
-  <script src="assets/js/popup.js?v=20261217a"></script>
-  <script src="assets/js/admin-colours.js?v=20261218a"></script>
+  <script src="assets/js/layout.js?v=20261218c"></script>
+  <script src="assets/js/popup.js?v=20261218c"></script>
+  <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
 <body class="admin-body">
 <header id="nav"></header>
@@ -132,7 +132,7 @@
         return [withThumb(e.image, `<strong>${esc(e.title)}</strong>${sub(e.venue)}`), fmtRange(e.start, e.end), `<span class="tag plain">${esc(e.type || "Event")}</span>`,
           `<span class="small">${(e.reg || "site") === "site" ? `${cnt}${capTxt}` : e.reg === "link" ? "Link" : "None"}</span>`];
       },
-      link: (e) => `event.html?slug=${encodeURIComponent(e.slug)}`
+      link: (e) => `event?slug=${encodeURIComponent(e.slug)}`
     },
     notices: {
       kind: "list", label: "Notices", singular: "notice", icon: "bell", id: "id", idPrefix: "n", ...whole("notices"),
@@ -149,7 +149,7 @@
       ],
       heads: ["Notice", "Category", "Date"],
       columns: (n) => [`<strong>${esc(n.title)}</strong>${n.pinned ? ` <span class="tag tag-pinned plain">Pinned</span>` : ""}`, `<span class="tag plain">${esc(n.category)}</span>`, fmtDate(n.date)],
-      link: () => "notices.html"
+      link: () => "notices"
     },
     posts: {
       kind: "list", label: "Blog posts", singular: "post", icon: "pen", id: "slug", ...whole("posts"),
@@ -170,7 +170,7 @@
       validate: (o) => (!o.photos.length ? "Add at least one photo." : ""),
       heads: ["Post", "Section", "Date"],
       columns: (p) => [withThumb(UI.postCover(p), `<strong>${esc(p.title)}</strong>${sub(p.author)}`), `<span class="tag plain">${esc(p.category || "Event reports")}</span>`, fmtDate(p.date)],
-      link: (p) => `post.html?slug=${encodeURIComponent(p.slug)}`
+      link: (p) => `post?slug=${encodeURIComponent(p.slug)}`
     },
     popups: {
       kind: "list", label: "Pop-up announcements", singular: "announcement", icon: "megaphone", id: "id", idPrefix: "a", ...whole("popups"),
@@ -205,7 +205,7 @@
         { k: "message", label: "Message", type: "textarea", required: true },
         { k: "image", label: "Photo (optional)", type: "photo", hint: "Without a photo, an animated megaphone is shown instead.", ratio: RATIO.popup },
         { k: "button", label: "Button text", placeholder: "Find out more", half: true },
-        { k: "link", label: "Button link", placeholder: "event.html?slug=... or https://...", half: true },
+        { k: "link", label: "Button link", placeholder: "event?slug=... or https://...", half: true },
         { k: "start", label: "Show from", type: "date", half: true },
         { k: "end", label: "Show until", type: "date", half: true },
         { k: "duration", label: "Time on screen (seconds)", type: "number", min: 2, max: 60, step: 1, hint: "How long this one stays before the next announcement slides in. 5 to 8 seconds suits most messages." }
@@ -220,7 +220,7 @@
         const dates = a.start || a.end ? `${a.start ? fmtDate(a.start) : "Now"} – ${a.end ? fmtDate(a.end) : "no end"}` : "Always";
         return [withThumb(a.image, `<strong>${esc(a.title)}</strong>${sub(a.kicker)}`), `<span class="small">${dates}</span>`, `<span class="small">${Number(a.duration) || 6} s</span>`, `<span class="tag plain ${st[1]}">${st[0]}</span>`];
       },
-      link: () => "index.html"
+      link: () => "/"
     },
     gallery: {
       kind: "list", label: "Gallery", singular: "photo", icon: "image", ...whole("gallery"),
@@ -233,7 +233,7 @@
       ],
       heads: ["Photo", "Council"],
       columns: (g) => [withThumb(g.src, `<strong>${esc(g.caption)}</strong>`), UI.councilTag(g.council)],
-      link: () => "gallery.html"
+      link: () => "gallery"
     },
 
     councils: {
@@ -266,7 +266,7 @@
       ],
       heads: ["Council", "Head"],
       columns: (c) => [withThumb(c.profile?.photo || c.profile?.backdrop, `<strong>${esc(c.name)}</strong>${sub(c.head)}`, true), `${esc(c.secretary?.name || "")}${sub(c.secretary?.email)}`],
-      link: (c) => `about.html#${c.slug}`
+      link: (c) => `about#${c.slug}`
     },
     bearers: {
       kind: "list", label: "Office bearers", singular: "office bearer", icon: "users",
@@ -306,7 +306,7 @@
       ],
       heads: ["Name", "Role", "Contact"],
       columns: (b) => [`<strong>${esc(b.name)}</strong>`, esc(b.role), `${esc(b.email || "")}${sub(b.phone)}`],
-      link: () => "office-bearers.html"
+      link: () => "office-bearers"
     },
     faculty: {
       kind: "list", label: "Faculty advisors", singular: "advisor", icon: "book", ...whole("faculty"),
@@ -319,7 +319,7 @@
       ],
       heads: ["Name", "Role", "Contact"],
       columns: (f) => [`<strong>${esc(f.name)}</strong>`, esc(f.role), `${esc(f.email || "")}${sub(f.phone)}`],
-      link: () => "faculty.html"
+      link: () => "faculty"
     },
 
     settings: {
@@ -348,7 +348,7 @@
         { section: "Announcement bar (small banner on every page)" },
         { k: "announcement.on", label: "Show the announcement on every page", type: "checkbox" },
         { k: "announcement.text", label: "Announcement", placeholder: "For example: Elections on 15 December. Nominations open now." },
-        { k: "announcement.link", label: "Link (optional)", placeholder: "notices.html or https://...", half: true },
+        { k: "announcement.link", label: "Link (optional)", placeholder: "notices or https://...", half: true },
         { k: "announcement.label", label: "Link text", placeholder: "Read more", half: true },
         { section: "Lists" },
         { k: "noticeCategories", label: "Notice categories", type: "list", hint: "Separate with commas.", required: true },
@@ -356,7 +356,7 @@
         { k: "_positions", label: "Who students can write to", type: "lines", hint: "One role per line. These appear in the Help desk form.", required: true }
       ],
       validate: (o) => (o.announcement?.on && !o.announcement.text ? "Write the announcement or turn the banner off." : ""),
-      link: () => "index.html"
+      link: () => "/"
     },
     hero: {
       kind: "list", label: "Hero photos", singular: "hero photo", icon: "image", ...inside("site", "heroSlides"),
@@ -367,7 +367,7 @@
       ],
       heads: ["Photo"],
       columns: (h) => [withThumb(h.src, `<strong>${esc(h.caption)}</strong>`)],
-      link: () => "index.html"
+      link: () => "/"
     },
     socials: {
       kind: "list", label: "Social links", singular: "link", icon: "link", ...inside("site", "socials"),
@@ -395,7 +395,7 @@
         { k: "mission", label: "Mission", type: "textarea", required: true, hint: "One or two sentences." },
         { k: "objectives", label: "Objectives", type: "lines", required: true, hint: "One per line. Short and specific works best." }
       ],
-      link: () => "about.html"
+      link: () => "about"
     },
     guideLinks: {
       kind: "list", label: "Guide links", singular: "link", icon: "link", ...inside("guide", "links"),
@@ -409,7 +409,7 @@
       ],
       heads: ["Link", "Address"],
       columns: (l) => [`<div class="adm-cell"><span class="adm-icon">${icon(l.icon)}</span><div><strong>${esc(l.title)}</strong>${sub(l.desc)}</div></div>`, `<span class="muted small">${esc(l.url)}</span>`],
-      link: () => "community.html#guide"
+      link: () => "community#guide"
     },
     guideDocs: {
       kind: "list", label: "Guide documents", singular: "document", icon: "file", ...inside("guide", "docs"),
@@ -421,7 +421,7 @@
       ],
       heads: ["Document", "Address"],
       columns: (d) => [`<strong>${esc(d.title)}</strong>${sub(d.desc)}`, `<span class="muted small">${esc(d.url)}</span>`],
-      link: () => "community.html#guide"
+      link: () => "community#guide"
     },
     opportunities: {
       kind: "list", label: "Opportunities", singular: "opportunity", icon: "globe", id: "id", idPrefix: "o", ...whole("opportunities"),
@@ -433,14 +433,14 @@
         { k: "type", label: "Kind", type: "select", options: () => Object.entries(UI.OPP_TYPES).map(([value, label]) => ({ value, label })), half: true },
         { k: "org", label: "Offered by", required: true, half: true },
         { k: "desc", label: "Short description", type: "textarea", required: true },
-        { k: "link", label: "Link to apply", required: true, placeholder: "https://... or event.html?slug=...", half: true },
+        { k: "link", label: "Link to apply", required: true, placeholder: "https://... or event?slug=...", half: true },
         { k: "deadline", label: "Last date to apply", type: "date", half: true, hint: "Leave empty if it changes every year." },
         { k: "featured", label: "Feature on the Home page", type: "checkbox" }
       ],
       heads: ["Opportunity", "Kind", "Deadline"],
       columns: (o) => [`<strong>${esc(o.title)}</strong>${o.featured ? ` <span class="tag tag-pinned plain">Home</span>` : ""}${sub(o.org)}`, `<span class="tag plain">${esc(o.type)}</span>`,
         `<span class="small">${o.deadline ? (o.deadline < Store.todayStr() ? `Closed ${fmtDate(o.deadline)}` : fmtDate(o.deadline)) : "No fixed date"}</span>`],
-      link: () => "opportunities.html"
+      link: () => "opportunities"
     },
     projects: {
       kind: "list", label: "Project showcase", singular: "project", icon: "grid", id: "id", idPrefix: "p", ...whole("projects"),
@@ -455,7 +455,7 @@
       ],
       heads: ["Project", "Team"],
       columns: (x) => [withThumb(x.image, `<strong>${esc(x.title)}</strong>${sub(x.branch)}`), `<span class="small">${esc(x.team)}</span>`],
-      link: () => "community.html#projects"
+      link: () => "community#projects"
     },
     achievements: {
       kind: "list", label: "Achievements", singular: "achievement", icon: "check", id: "id", idPrefix: "w", ...whole("achievements"),
@@ -470,7 +470,7 @@
       ],
       heads: ["Achievement", "Date"],
       columns: (a) => [`<strong>${esc(a.title)}</strong>${sub(a.who)}`, fmtDate(a.date)],
-      link: () => "community.html#achievements"
+      link: () => "community#achievements"
     },
     testimonials: {
       kind: "list", label: "Student voices", singular: "quote", icon: "message", id: "id", idPrefix: "t", ...whole("testimonials"),
@@ -482,7 +482,7 @@
       ],
       heads: ["Quote", "From"],
       columns: (t) => [`<span class="small">${esc(t.quote)}</span>`, `<strong>${esc(t.name)}</strong>${sub(t.detail)}`],
-      link: () => "community.html#voices"
+      link: () => "community#voices"
     },
     faqs: {
       kind: "list", label: "Help desk questions", singular: "question", icon: "message", id: "id", idPrefix: "q", ...whole("faqs"),
@@ -495,7 +495,7 @@
       ],
       heads: ["Question", "Topic"],
       columns: (f) => [`<strong>${esc(f.q)}</strong>`, `<span class="tag plain">${esc(f.topic)}</span>`],
-      link: () => "help.html#faq"
+      link: () => "help#faq"
     },
     volunteerRoles: {
       kind: "list", label: "Volunteer roles", singular: "role", icon: "users", id: "id", idPrefix: "v", ...whole("volunteerRoles"),
@@ -509,7 +509,7 @@
       ],
       heads: ["Role", "Council"],
       columns: (r) => [`<strong>${esc(r.title)}</strong>${sub(r.commitment)}`, UI.councilTag(r.council)],
-      link: () => "join.html#volunteer"
+      link: () => "join#volunteer"
     }
   };
 
@@ -761,12 +761,12 @@
         <label class="adm-pick">${icon(here ? here[2] : "grid")}<span class="sr-only">Section</span>
           <select class="select" id="adm-pick" aria-label="Admin section">${groups.map(([g, items]) => `<optgroup label="${g || "Overview"}">${items.map(([k, l]) => { const n = countFor(k); return `<option value="${k}" ${tab === k ? "selected" : ""}>${l}${n != null ? ` (${n})` : ""}</option>`; }).join("")}</optgroup>`).join("")}<optgroup label="Account"><option value="__logout">Sign out</option></optgroup></select>
         </label>
-        <a class="btn btn-outline btn-sm" href="index.html" target="_blank" aria-label="View site">${icon("external")}</a>
+        <a class="btn btn-outline btn-sm" href="/" target="_blank" aria-label="View site">${icon("external")}</a>
       </div>
       <nav class="admin-side" aria-label="Admin sections">
         ${groups.map(([g, items]) => `${g ? `<p class="adm-group">${g}</p>` : ""}${items.map(([k, l, ic]) => { const n = countFor(k); return `<button data-tab="${k}" class="${tab === k ? "active" : ""}" ${tab === k ? 'aria-current="page"' : ""}>${icon(ic)}${l}${n != null ? `<span class="count">${n}</span>` : ""}</button>`; }).join("")}`).join("")}
         <div style="border-top:1px solid var(--line);margin:12px 0"></div>
-        <a class="adm-side-link" href="index.html" target="_blank">${icon("external")}View site</a>
+        <a class="adm-side-link" href="/" target="_blank">${icon("external")}View site</a>
         <button id="logout">${icon("logout")}Sign out</button>
       </nav>
       <section class="admin-main"><div id="adm-top"></div><div id="panel"></div></section></div>`;
@@ -950,7 +950,7 @@
     p.innerHTML = `<div class="dash">
       <header class="dash-head">
         <div><p class="dash-date">${dateLine}</p><h1>Dashboard</h1></div>
-        <div class="dash-head-actions"><a class="btn btn-outline btn-sm" href="index.html" target="_blank">${icon("external")} View site</a><button class="btn btn-primary btn-sm" data-new="events">${icon("plus")} New event</button></div>
+        <div class="dash-head-actions"><a class="btn btn-outline btn-sm" href="/" target="_blank">${icon("external")} View site</a><button class="btn btn-primary btn-sm" data-new="events">${icon("plus")} New event</button></div>
       </header>
 
       <div class="dash-kpis">${kpis.map(([k, ic, l, v, note]) => `<button class="dash-kpi" type="button" data-go="${k}">
@@ -972,7 +972,7 @@
         </section>
         <section class="card dash-card s-4">
           <div class="dash-card-h"><div><h2>Coming up</h2><p>The next events, with sign-ups so far</p></div></div>
-          <div class="dash-list">${up.slice(0, 5).map((e) => `<a class="dash-ev" href="event.html?slug=${encodeURIComponent(e.slug)}" target="_blank">${UI.dateChip(e.start)}
+          <div class="dash-list">${up.slice(0, 5).map((e) => `<a class="dash-ev" href="event?slug=${encodeURIComponent(e.slug)}" target="_blank">${UI.dateChip(e.start)}
             <span><strong>${esc(e.title)}</strong><small>${whenText(dayDiff(e.start))} · ${(e.reg || "site") === "site" ? `${regCount(e)} signed up` : e.reg === "link" ? "Sign-up by link" : "No sign-up"}</small></span></a>`).join("") || `<p class="muted small">Nothing scheduled.</p>`}</div>
         </section>
 

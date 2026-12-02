@@ -10,13 +10,13 @@
   <meta name="theme-color" content="#b4532a">
   <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
   <meta name="description" content="Month and list view of all campus events.">
-  <link rel="canonical" href="https://councilwebiste.vercel.app/calendar.html">
+  <link rel="canonical" href="https://councilwebiste.vercel.app/calendar">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CEC Student Council">
   <meta property="og:locale" content="en_IN">
   <meta property="og:title" content="Calendar · CEC Student Council">
   <meta property="og:description" content="Month and list view of all campus events.">
-  <meta property="og:url" content="https://councilwebiste.vercel.app/calendar.html">
+  <meta property="og:url" content="https://councilwebiste.vercel.app/calendar">
   <meta property="og:image" content="https://councilwebiste.vercel.app/assets/img/share/page-calendar.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -32,18 +32,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
-  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/layout.js?v=20261218c"></script>
 </head>
 <body class="has-hero">
 <header id="nav"></header>
 <main>
   <section class="page-header">
     <div class="container">
-      <div class="breadcrumb"><a href="index.html">Home</a> / <a href="events.html">Events</a> / Calendar</div>
+      <div class="breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / Calendar</div>
       <h1>Calendar</h1>
       <p>All events, colour-coded by council. Click an event to see details.</p>
     </div>
@@ -98,7 +98,7 @@
       const out = date.getMonth() !== m;
       const evs = events.filter((e) => e.start <= k && (e.end || e.start) >= k);
       html += `<div class="cal-cell ${out ? "out" : ""} ${k === todayKey ? "today" : ""}"><span class="num">${date.getDate()}</span>
-        ${evs.map((e) => `<a class="cal-ev" href="event.html?slug=${encodeURIComponent(e.slug)}" style="${evStyle(e)}" title="${esc(e.title)}">${esc(e.title)}</a>`).join("")}</div>`;
+        ${evs.map((e) => `<a class="cal-ev" href="event?slug=${encodeURIComponent(e.slug)}" style="${evStyle(e)}" title="${esc(e.title)}">${esc(e.title)}</a>`).join("")}</div>`;
     }
     return html + "</div></div>";
   }
@@ -107,7 +107,7 @@
     const mk = `${y}-${pad(m + 1)}`;
     const evs = events.filter((e) => e.start.slice(0, 7) <= mk && (e.end || e.start).slice(0, 7) >= mk);
     if (!evs.length) return `<div class="empty">No events in ${FULL[m]} ${y}.</div>`;
-    return `<div class="grid" style="gap:12px">${evs.map((e) => `<a class="card hover" href="event.html?slug=${encodeURIComponent(e.slug)}" style="display:flex;gap:16px;align-items:center;padding:16px 20px">
+    return `<div class="grid" style="gap:12px">${evs.map((e) => `<a class="card hover" href="event?slug=${encodeURIComponent(e.slug)}" style="display:flex;gap:16px;align-items:center;padding:16px 20px">
       ${UI.dateChip(e.start)}<div style="flex:1;min-width:0"><h3 style="margin:0">${esc(e.title)}</h3>
       <div class="meta"><span>${icon("calendar")}${fmtRange(e.start, e.end)}</span><span>${icon("mapPin")}${esc(e.venue)}</span></div></div>
       ${UI.councilTag(e.council)}</a>`).join("")}</div>`;

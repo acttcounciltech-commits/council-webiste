@@ -43,14 +43,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
-  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/layout.js?v=20261218c"></script>
   <script src="assets/js/hero-lines.js?v=20261217a" defer></script>
   <script src="assets/js/hero-crowd.js?v=20261217a" defer></script>
-  <script src="assets/js/popup.js?v=20261217a" defer></script>
+  <script src="assets/js/popup.js?v=20261218c" defer></script>
 </head>
 <body class="has-hero is-loading">
 <!-- Loading screen -->
@@ -77,7 +77,7 @@
           <p class="hero-sub" id="hero-sub"></p>
           <div class="hero-actions">
             <a class="btn btn-hero" href="#whats-on">See what's on</a>
-            <a class="btn btn-glass" href="blog.html">Read the blog</a>
+            <a class="btn btn-glass" href="blog">Read the blog</a>
           </div>
         </div>
       </div>
@@ -96,14 +96,14 @@
     <div class="container">
       <div class="section-head reveal">
         <div><h2>What's on</h2><p>The next few events on campus, and the latest updates from the council.</p></div>
-        <a class="btn btn-outline" href="calendar.html"><span data-icon="calendar"></span>Full calendar</a>
+        <a class="btn btn-outline" href="calendar"><span data-icon="calendar"></span>Full calendar</a>
       </div>
       <div class="whats-on">
         <div class="events-list" id="events"></div>
         <aside class="notice-col reveal">
           <h3 class="col-title">Latest updates</h3>
           <div id="notices"></div>
-          <a class="btn btn-ghost" href="notices.html" style="margin-top:20px">All notices <span data-icon="arrowRight"></span></a>
+          <a class="btn btn-ghost" href="notices" style="margin-top:20px">All notices <span data-icon="arrowRight"></span></a>
         </aside>
       </div>
     </div>
@@ -114,7 +114,7 @@
     <div class="container">
       <div class="section-head reveal">
         <div><h2>Opportunities</h2><p>Internships, hackathons and scholarships you can apply for right now.</p></div>
-        <a class="btn btn-outline" href="opportunities.html">All opportunities</a>
+        <a class="btn btn-outline" href="opportunities">All opportunities</a>
       </div>
       <div class="grid grid-3" id="opp-list"></div>
     </div>
@@ -125,7 +125,7 @@
     <div class="container">
       <div class="section-head reveal">
         <div><h2>Stories from campus</h2><p>Photos and short write-ups from recent events, posted by the Student Council.</p></div>
-        <a class="btn btn-outline" href="blog.html">Read the blog</a>
+        <a class="btn btn-outline" href="blog">Read the blog</a>
       </div>
       <div class="grid grid-3 post-grid" id="posts"></div>
     </div>
@@ -142,10 +142,10 @@
       <div class="about-side">
         <dl class="about-stats about-figs" id="about-stats"></dl>
         <nav class="about-links reveal" aria-label="About the Student Council">
-          <a href="about.html#vision">Vision & mission <span data-icon="arrowRight"></span></a>
-          <a href="about.html#objectives">Objectives <span data-icon="arrowRight"></span></a>
-          <a href="about.html#leadership">Leadership & team <span data-icon="arrowRight"></span></a>
-          <a href="about.html#departments">Departments <span data-icon="arrowRight"></span></a>
+          <a href="about#vision">Vision & mission <span data-icon="arrowRight"></span></a>
+          <a href="about#objectives">Objectives <span data-icon="arrowRight"></span></a>
+          <a href="about#leadership">Leadership & team <span data-icon="arrowRight"></span></a>
+          <a href="about#departments">Departments <span data-icon="arrowRight"></span></a>
         </nav>
       </div>
     </div>
@@ -156,7 +156,7 @@
     <div class="container">
       <div class="section-head reveal">
         <div><h2>This semester at CEC</h2><p>Photos from recent events, and everything on the calendar from start to finish.</p></div>
-        <a class="btn btn-ghost" href="gallery.html">Open gallery <span data-icon="arrowRight"></span></a>
+        <a class="btn btn-ghost" href="gallery">Open gallery <span data-icon="arrowRight"></span></a>
       </div>
       <div class="mo-grid reveal" id="gallery"></div>
       <div class="mo-time reveal" id="timeline" aria-label="This semester's events on a timeline"></div>
@@ -167,19 +167,19 @@
   <section class="section" style="padding-top:0">
     <div class="container">
       <nav class="quick-tiles reveal" aria-label="Quick links">
-        <a href="notices.html"><span data-icon="bell"></span>Notices</a>
-        <a href="calendar.html"><span data-icon="calendar"></span>Calendar</a>
-        <a href="community.html#guide"><span data-icon="book"></span>Student's guide</a>
-        <a href="opportunities.html"><span data-icon="globe"></span>Opportunities</a>
-        <a href="help.html#faq"><span data-icon="message"></span>Help desk</a>
-        <a href="gallery.html"><span data-icon="image"></span>Gallery</a>
+        <a href="notices"><span data-icon="bell"></span>Notices</a>
+        <a href="calendar"><span data-icon="calendar"></span>Calendar</a>
+        <a href="community#guide"><span data-icon="book"></span>Student's guide</a>
+        <a href="opportunities"><span data-icon="globe"></span>Opportunities</a>
+        <a href="help#faq"><span data-icon="message"></span>Help desk</a>
+        <a href="gallery"><span data-icon="image"></span>Gallery</a>
       </nav>
       <div class="cta-band reveal">
         <div>
           <h2>Want a say in how campus works?</h2>
           <p>Join a council team, volunteer at the next event, or tell the council what needs fixing. First-years are welcome.</p>
         </div>
-        <div class="cta-actions"><a class="btn btn-light" href="join.html">Join us</a><a class="btn btn-ghost-light" href="help.html#ask">Send feedback</a></div>
+        <div class="cta-actions"><a class="btn btn-light" href="join">Join us</a><a class="btn btn-ghost-light" href="help#ask">Send feedback</a></div>
       </div>
     </div>
   </section>
@@ -202,7 +202,7 @@
     const e = upcoming[0], d = UI.parseDate(e.start), WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const target = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0).getTime(); // 9 AM start unless told otherwise
     side.innerHTML = `
-      <a class="ticket" href="event.html?slug=${encodeURIComponent(e.slug)}" aria-label="Next up: ${esc(e.title)}">
+      <a class="ticket" href="event?slug=${encodeURIComponent(e.slug)}" aria-label="Next up: ${esc(e.title)}">
         <div class="tk-stub" aria-hidden="true"><span class="tk-m">${UI.MONTHS[d.getMonth()]}</span><span class="tk-d">${d.getDate()}</span><span class="tk-w">${WD[d.getDay()]}</span></div>
         <div class="tk-body">
           <p class="tk-label">Next up · ${esc(UI.COUNCILS[e.council]?.name || "")}</p>
@@ -215,7 +215,7 @@
           </div>
         </div>
       </a>
-      <a class="hs-more" href="calendar.html">${upcoming.length} events coming up ${icon("arrowRight")}</a>`;
+      <a class="hs-more" href="calendar">${upcoming.length} events coming up ${icon("arrowRight")}</a>`;
     const pad = (n) => String(n).padStart(2, "0");
     const tick = () => {
       let ms = Math.max(0, target - Date.now());
@@ -230,9 +230,9 @@
   // What's on
   document.getElementById("events").innerHTML = upcoming.length
     ? upcoming.slice(0, 3).map(eventCard).join("")
-    : `<div class="empty" style="grid-column:1/-1">No upcoming events right now. <a href="events.html" style="color:var(--accent-ink)">See past events</a></div>`;
+    : `<div class="empty" style="grid-column:1/-1">No upcoming events right now. <a href="events" style="color:var(--accent-ink)">See past events</a></div>`;
   document.getElementById("notices").innerHTML = Store.notices().slice(0, 4).map((n) =>
-    `<a class="notice-row" href="notices.html">${dateChip(n.date)}<div>
+    `<a class="notice-row" href="notices">${dateChip(n.date)}<div>
       ${UI.newTag(n)}<span class="tag plain ${n.pinned ? "tag-pinned" : ""}">${n.pinned ? "Pinned · " : ""}${esc(n.category)}</span>
       <h4>${esc(n.title)}</h4></div></a>`).join("");
 
@@ -279,7 +279,7 @@
 
   // Moments: the first five photos in Admin > Gallery
   document.getElementById("gallery").innerHTML = SEED.gallery.slice(0, 5).map((g, i) =>
-    `<a href="gallery.html" class="mo-ph ${i === 0 ? "mo-big" : ""}"><img src="${esc(g.src)}" alt="" loading="lazy">
+    `<a href="gallery" class="mo-ph ${i === 0 ? "mo-big" : ""}"><img src="${esc(g.src)}" alt="" loading="lazy">
       <span class="mo-cap"><strong>${esc(g.caption)}</strong>${UI.COUNCILS[g.council] ? `<small>${esc(UI.COUNCILS[g.council].name)}</small>` : ""}</span></a>`).join("");
 
   // Semester timeline: a line with one stop per month, and that month's events listed under it
@@ -306,7 +306,7 @@
           return `<div class="mt-m ${state}">
             <span class="mt-node" aria-hidden="true"></span>
             <p class="mt-name">${UI.MONTHS[m.getMonth()]}${state === "now" ? ` <b>Now</b>` : ""}<small>${m.getFullYear()}</small></p>
-            ${list.length ? `<ul>${list.map((e) => `<li><a class="${d(e.end || e.start) < today ? "past" : ""}" href="event.html?slug=${encodeURIComponent(e.slug)}" style="--c:${UI.COUNCILS[e.council]?.hex || "#f97316"}">${esc(e.title)}<small>${d(e.start).getDate()} ${UI.MONTHS[m.getMonth()]}</small></a></li>`).join("")}</ul>` : `<p class="mt-none">No events</p>`}
+            ${list.length ? `<ul>${list.map((e) => `<li><a class="${d(e.end || e.start) < today ? "past" : ""}" href="event?slug=${encodeURIComponent(e.slug)}" style="--c:${UI.COUNCILS[e.council]?.hex || "#f97316"}">${esc(e.title)}<small>${d(e.start).getDate()} ${UI.MONTHS[m.getMonth()]}</small></a></li>`).join("")}</ul>` : `<p class="mt-none">No events</p>`}
           </div>`; }).join("")}
       </div></div>`;
   })();

@@ -174,9 +174,9 @@ window.SEED = {
 
   // Pop-up announcements on the Home page. Shown between their start and end dates while active.
   popups: [
-    { id: "a1", active: true, kicker: "Event", title: "24-Hour Coding Marathon: registrations close 2 December", message: "Teams of three, mentors from industry and food all night. Register your team with the Coding Club before Wednesday.", image: P + "computer-lab.jpg", button: "See the event", link: "event.html?slug=coding-marathon", start: "2026-11-25", end: "2026-12-04", duration: 6 },
-    { id: "a2", active: true, kicker: "Important", title: "General body meeting on 3 December", message: "All students are invited to the Auditorium at 3 PM. We will plan next semester's events and budgets together.", image: "", button: "Read the notice", link: "notices.html", start: "2026-11-27", end: "2026-12-03", duration: 5 },
-    { id: "a3", active: true, kicker: "Volunteer", title: "Give blood, save lives", message: "The NSS blood donation camp is on 12 December in the Seminar Hall. Volunteers can sign up with the NSS Coordinator.", image: P + "awareness-3.jpg", button: "Event details", link: "event.html?slug=nss-blood-donation", start: "2026-11-20", end: "2026-12-12", duration: 6 }
+    { id: "a1", active: true, kicker: "Event", title: "24-Hour Coding Marathon: registrations close 2 December", message: "Teams of three, mentors from industry and food all night. Register your team with the Coding Club before Wednesday.", image: P + "computer-lab.jpg", button: "See the event", link: "event?slug=coding-marathon", start: "2026-11-25", end: "2026-12-04", duration: 6 },
+    { id: "a2", active: true, kicker: "Important", title: "General body meeting on 3 December", message: "All students are invited to the Auditorium at 3 PM. We will plan next semester's events and budgets together.", image: "", button: "Read the notice", link: "notices", start: "2026-11-27", end: "2026-12-03", duration: 5 },
+    { id: "a3", active: true, kicker: "Volunteer", title: "Give blood, save lives", message: "The NSS blood donation camp is on 12 December in the Seminar Hall. Volunteers can sign up with the NSS Coordinator.", image: P + "awareness-3.jpg", button: "Event details", link: "event?slug=nss-blood-donation", start: "2026-11-20", end: "2026-12-12", duration: 6 }
   ],
 
   // Blog: stories and photos from events. New posts are written in the admin panel.
@@ -220,10 +220,10 @@ window.SEED = {
   ],
 
   fests: [
-    { name: "Sports Day", council: "sports", desc: "Track, field and team games for every branch.", image: P + "sports-day-3.jpg", link: "event.html?slug=sports-day-2026" },
-    { name: "Engineer's Day", council: "scitech", desc: "Honouring Sir M. Visvesvaraya with industry talks.", image: P + "engineers-day-1.jpg", link: "event.html?slug=engineers-day-2026" },
-    { name: "SIH Internal Hackathon", council: "scitech", desc: "Our selection round for Smart India Hackathon.", image: P + "hackathon-1.jpg", link: "event.html?slug=sih-2026-internal-hackathon" },
-    { name: "Teacher's Day", council: "cultural", desc: "Students celebrate the people who teach them.", image: P + "teachers-day-4.jpg", link: "event.html?slug=teachers-day-2026" }
+    { name: "Sports Day", council: "sports", desc: "Track, field and team games for every branch.", image: P + "sports-day-3.jpg", link: "event?slug=sports-day-2026" },
+    { name: "Engineer's Day", council: "scitech", desc: "Honouring Sir M. Visvesvaraya with industry talks.", image: P + "engineers-day-1.jpg", link: "event?slug=engineers-day-2026" },
+    { name: "SIH Internal Hackathon", council: "scitech", desc: "Our selection round for Smart India Hackathon.", image: P + "hackathon-1.jpg", link: "event?slug=sih-2026-internal-hackathon" },
+    { name: "Teacher's Day", council: "cultural", desc: "Students celebrate the people who teach them.", image: P + "teachers-day-4.jpg", link: "event?slug=teachers-day-2026" }
   ],
 
   gallery: [
@@ -253,13 +253,13 @@ window.SEED = {
   // Opportunities page. type: Internship, Hackathon, Scholarship, Startup, Programme.
   // Leave the deadline empty when it changes every year: the card then says "See the website for dates".
   opportunities: [
-    { id: "o1", type: "Hackathon", title: "24-Hour Coding Marathon", org: "Technical Council, CEC", deadline: "2026-12-02", desc: "Teams of three, mentors from industry and prizes for the top three. Open to all branches and years.", link: "event.html?slug=coding-marathon", featured: true },
+    { id: "o1", type: "Hackathon", title: "24-Hour Coding Marathon", org: "Technical Council, CEC", deadline: "2026-12-02", desc: "Teams of three, mentors from industry and prizes for the top three. Open to all branches and years.", link: "event?slug=coding-marathon", featured: true },
     { id: "o2", type: "Hackathon", title: "Smart India Hackathon", org: "Ministry of Education's Innovation Cell", deadline: "", desc: "The national hackathon. CEC picks its teams through the internal round each year.", link: "https://sih.gov.in/", featured: true },
     { id: "o3", type: "Internship", title: "AICTE Internship Portal", org: "AICTE", deadline: "", desc: "Internships with companies and government bodies, open to students of AICTE-approved colleges.", link: "https://internship.aicte-india.org/", featured: true },
     { id: "o4", type: "Internship", title: "Summer training in core industries", org: "Training & Placements, CEC", deadline: "2027-02-28", desc: "Plant visits and summer training for Mechanical, EEE and Civil students. Apply through the placement cell.", link: "https://cec.ac.in/placements" },
     { id: "o5", type: "Scholarship", title: "AICTE scholarship and fellowship schemes", org: "AICTE", deadline: "", desc: "Pragati, Saksham and other schemes for students who qualify. The college page lists who can apply.", link: "https://cec.ac.in/aicte-scholarshipfellowship-schemes", featured: true },
     { id: "o6", type: "Scholarship", title: "National Scholarship Portal", org: "Government of India", deadline: "", desc: "One place to apply for central and state scholarships.", link: "https://scholarships.gov.in/" },
-    { id: "o7", type: "Startup", title: "Campus Ideathon 2027", org: "Student Council, CEC", deadline: "2027-01-31", desc: "Pitch an idea for a campus problem. The best ideas get a budget to try them out.", link: "event.html?slug=ideathon-2027" },
+    { id: "o7", type: "Startup", title: "Campus Ideathon 2027", org: "Student Council, CEC", deadline: "2027-01-31", desc: "Pitch an idea for a campus problem. The best ideas get a budget to try them out.", link: "event?slug=ideathon-2027" },
     { id: "o8", type: "Startup", title: "Startup India", org: "Government of India", deadline: "", desc: "Free courses and guides on starting up, from idea to registration.", link: "https://www.startupindia.gov.in/" },
     { id: "o9", type: "Programme", title: "NPTEL online courses", org: "IITs and IISc", deadline: "", desc: "Free courses from IIT and IISc faculty, with an optional certificate exam.", link: "https://nptel.ac.in/" },
     { id: "o10", type: "Programme", title: "Google Summer of Code", org: "Google", deadline: "", desc: "Paid open-source work over the summer, with a mentor from a real project.", link: "https://summerofcode.withgoogle.com/" }

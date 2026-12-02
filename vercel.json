@@ -1,28 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
-    { "source": "/about", "destination": "/about.html" },
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/blog", "destination": "/blog.html" },
-    { "source": "/calendar", "destination": "/calendar.html" },
-    { "source": "/community", "destination": "/community.html" },
-    { "source": "/event", "destination": "/event.html" },
-    { "source": "/events", "destination": "/events.html" },
-    { "source": "/faculty", "destination": "/faculty.html" },
-    { "source": "/feedback", "destination": "/feedback.html" },
-    { "source": "/gallery", "destination": "/gallery.html" },
-    { "source": "/guide", "destination": "/guide.html" },
-    { "source": "/help", "destination": "/help.html" },
-    { "source": "/index", "destination": "/index.html" },
-    { "source": "/join", "destination": "/join.html" },
-    { "source": "/leaders", "destination": "/leaders.html" },
-    { "source": "/notices", "destination": "/notices.html" },
-    { "source": "/office-bearers", "destination": "/office-bearers.html" },
-    { "source": "/opportunities", "destination": "/opportunities.html" },
-    { "source": "/post", "destination": "/post.html" },
-    { "source": "/share/:slug([a-z0-9-]+)", "destination": "/share/:slug.html" }
-  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -35,12 +14,6 @@
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://anqbyupijvpgoslwxplm.supabase.co wss://anqbyupijvpgoslwxplm.supabase.co https://cdn.jsdelivr.net; form-action 'self'"
         }
-      ]
-    },
-    {
-      "source": "/(.*)\\.html",
-      "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {

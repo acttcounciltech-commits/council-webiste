@@ -10,13 +10,13 @@
   <meta name="theme-color" content="#b4532a">
   <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
   <meta name="description" content="Join a Student Council team, volunteer at events, propose a collaboration, or contact the council.">
-  <link rel="canonical" href="https://councilwebiste.vercel.app/join.html">
+  <link rel="canonical" href="https://councilwebiste.vercel.app/join">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CEC Student Council">
   <meta property="og:locale" content="en_IN">
   <meta property="og:title" content="Join us · CEC Student Council">
   <meta property="og:description" content="Join a Student Council team, volunteer at events, propose a collaboration, or contact the council.">
-  <meta property="og:url" content="https://councilwebiste.vercel.app/join.html">
+  <meta property="og:url" content="https://councilwebiste.vercel.app/join">
   <meta property="og:image" content="https://councilwebiste.vercel.app/assets/img/share/page-join.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -32,18 +32,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
-  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/layout.js?v=20261218c"></script>
 </head>
 <body class="has-hero">
 <header id="nav"></header>
 <main>
   <section class="page-header">
     <div class="container">
-      <div class="breadcrumb"><a href="index.html">Home</a> / Join us</div>
+      <div class="breadcrumb"><a href="/">Home</a> / Join us</div>
       <h1>Join the council</h1>
       <p>Volunteer at events, join a council team, or work with us on something bigger. Everyone is welcome, from the first year on.</p>
     </div>
@@ -98,7 +98,7 @@
 
   <section class="section" id="contact">
     <div class="container">
-      <div class="section-head reveal"><div><h2>Contact us</h2><p>Call, email or drop by. For anything else, the <a href="help.html" style="text-decoration:underline">help desk</a> is the quickest way.</p></div></div>
+      <div class="section-head reveal"><div><h2>Contact us</h2><p>Call, email or drop by. For anything else, the <a href="help" style="text-decoration:underline">help desk</a> is the quickest way.</p></div></div>
       <div class="contact-grid" id="contact-grid"></div>
     </div>
   </section>
@@ -165,7 +165,7 @@
     <div class="card contact-card reveal"><h3>Key contacts</h3>
       <div class="key-list">${key.map((b) => `<div class="key-row">${UI.portrait({ name: b.name }, "xs")}<span><strong>${esc(b.name)}</strong><span class="muted small">${esc(b.role)}</span></span>
         <span class="key-actions">${b.phone ? `<a class="icon-btn" href="tel:${esc(b.phone.replace(/\s/g, ""))}" aria-label="Call ${esc(b.name)}">${icon("phone")}</a>` : ""}${b.email ? `<a class="icon-btn" href="mailto:${esc(b.email)}" aria-label="Email ${esc(b.name)}">${icon("mail")}</a>` : ""}</span></div>`).join("")}</div>
-      <a class="btn btn-ghost btn-sm" href="office-bearers.html" style="margin-top:12px">All office bearers ${icon("arrowRight")}</a></div>
+      <a class="btn btn-ghost btn-sm" href="office-bearers" style="margin-top:12px">All office bearers ${icon("arrowRight")}</a></div>
     <div class="card contact-card reveal"><h3>Follow us</h3>
       <div class="social-list">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${icon(x.icon)}<span>${esc(x.label)}</span>${icon("external")}</a>`).join("")}</div></div>`;
 </script>

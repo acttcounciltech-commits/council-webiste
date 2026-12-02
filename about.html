@@ -10,13 +10,13 @@
   <meta name="theme-color" content="#b4532a">
   <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
   <meta name="description" content="Who the CEC Student Council is, what it stands for, and the students who lead it this year.">
-  <link rel="canonical" href="https://councilwebiste.vercel.app/about.html">
+  <link rel="canonical" href="https://councilwebiste.vercel.app/about">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CEC Student Council">
   <meta property="og:locale" content="en_IN">
   <meta property="og:title" content="About us · CEC Student Council">
   <meta property="og:description" content="Who the CEC Student Council is, what it stands for, and the students who lead it this year.">
-  <meta property="og:url" content="https://councilwebiste.vercel.app/about.html">
+  <meta property="og:url" content="https://councilwebiste.vercel.app/about">
   <meta property="og:image" content="https://councilwebiste.vercel.app/assets/img/share/page-about.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -32,18 +32,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
-  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/layout.js?v=20261218c"></script>
 </head>
 <body class="has-hero">
 <header id="nav"></header>
 <main>
   <section class="page-header">
     <div class="container">
-      <div class="breadcrumb"><a href="index.html">Home</a> / About us</div>
+      <div class="breadcrumb"><a href="/">Home</a> / About us</div>
       <h1>About us</h1>
       <p>Who we are, what we stand for, and the students who run the council this year.</p>
     </div>
@@ -90,8 +90,8 @@
         <div class="who-list" id="who"></div>
       </div>
       <div class="grid grid-2 team-links">
-        <a class="card link-card reveal" href="office-bearers.html"><div class="ico" data-icon="users"></div><div><h3>Office bearers</h3><p class="muted small" id="ob-count">Every elected student this year, with their contacts</p></div><span class="arrow" data-icon="arrowRight"></span></a>
-        <a class="card link-card reveal" href="faculty.html"><div class="ico" data-icon="book"></div><div><h3>Faculty advisors</h3><p class="muted small">The teachers who guide each council</p></div><span class="arrow" data-icon="arrowRight"></span></a>
+        <a class="card link-card reveal" href="office-bearers"><div class="ico" data-icon="users"></div><div><h3>Office bearers</h3><p class="muted small" id="ob-count">Every elected student this year, with their contacts</p></div><span class="arrow" data-icon="arrowRight"></span></a>
+        <a class="card link-card reveal" href="faculty"><div class="ico" data-icon="book"></div><div><h3>Faculty advisors</h3><p class="muted small">The teachers who guide each council</p></div><span class="arrow" data-icon="arrowRight"></span></a>
       </div>
     </div>
   </section>
@@ -201,13 +201,13 @@
       <div class="d-contact">
         <a class="btn btn-primary" href="tel:${esc(l.phone.replace(/\s/g, ""))}">${icon("phone")} Call</a>
         <a class="btn btn-outline" href="mailto:${esc(l.email)}">${icon("mail")} Email</a>
-        <a class="btn btn-outline" href="help.html?to=${encodeURIComponent(l.role)}#ask">${icon("message")} Send a message</a>
+        <a class="btn btn-outline" href="help?to=${encodeURIComponent(l.role)}#ask">${icon("message")} Send a message</a>
       </div>
       ${l.hours ? `<ul class="info-list d-block"><li>${icon("clock")}<span>${esc(l.hours)}<br><span class="muted small">${esc(l.room || "")}</span></span></li>
         <li>${icon("phone")}<span>${esc(l.phone)}<br><span class="muted small">${esc(l.email)}</span></span></li></ul>` : ""}
       ${l.responsibilities ? `<section class="d-block"><h4>What ${esc(l.name.split(" ")[0])} handles</h4><ul class="d-list">${l.responsibilities.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></section>` : ""}
       ${l.team?.length ? `<section class="d-block"><h4>Team</h4><div class="d-team">${l.team.map(([n, r]) => `<div class="d-member">${portrait({ name: n }, "xs")}<span><strong>${esc(n)}</strong><span class="muted small">${esc(r)}</span></span></div>`).join("")}</div></section>` : ""}
-      ${evs.length ? `<section class="d-block"><h4>Coming up</h4>${evs.map((e) => `<a class="notice-row" href="event.html?slug=${e.slug}">${dateChip(e.start)}<div><h4 style="margin:0">${esc(e.title)}</h4><span class="muted small">${esc(e.venue)}</span></div></a>`).join("")}</section>` : ""}`;
+      ${evs.length ? `<section class="d-block"><h4>Coming up</h4>${evs.map((e) => `<a class="notice-row" href="event?slug=${e.slug}">${dateChip(e.start)}<div><h4 style="margin:0">${esc(e.title)}</h4><span class="muted small">${esc(e.venue)}</span></div></a>`).join("")}</section>` : ""}`;
     lastFocus = document.activeElement;
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
