@@ -1,0 +1,12 @@
+.git
+.gitignore
+.vercel
+supabase
+docs
+tools
+README.md
+node_modules
+.DS_Store
+Thumbs.db
+*.log
+.env*

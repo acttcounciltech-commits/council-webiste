@@ -4,7 +4,8 @@ docs/
 tools/
 README.md
 
-# Local / OS / Node artifacts
+# Local / OS / Node / Vercel artifacts
+.vercel/
 node_modules/
 .DS_Store
 Thumbs.db

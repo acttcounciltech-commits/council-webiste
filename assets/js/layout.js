@@ -77,6 +77,10 @@
   const PALETTE = ["#7b7266", "#2f5d8a", "#a8456b", "#3f7d4f", "#a87a2a", "#8a5a3c"];
   const colorFor = (s) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; };
   const param = (k) => new URLSearchParams(location.search).get(k);
+  const pageFile = (p = location.pathname) => {
+    const f = String(p || "").split("/").pop() || "index.html";
+    return f.includes(".") ? f : `${f}.html`;
+  };
   const slugify = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   const councilTag = (c) => COUNCILS[c] ? `<span class="tag tag-${c}">${COUNCILS[c].name}</span>` : "";
@@ -177,7 +181,7 @@
   let _navBound = false;
   function renderNav() {
     const site = Store.site();
-    const file = location.pathname.split("/").pop() || "index.html";
+    const file = pageFile();
     const activeMap = { "post.html": "blog.html", "event.html": "events.html", "calendar.html": "events.html", "gallery.html": "events.html",
       "office-bearers.html": "about.html", "faculty.html": "about.html", "leaders.html": "about.html",
       "guide.html": "community.html", "feedback.html": "help.html", "": "index.html" };
@@ -327,7 +331,7 @@
     if (!HTMLScriptElement.supports || !HTMLScriptElement.supports("speculationrules")) return;
     const rules = document.createElement("script");
     rules.type = "speculationrules";
-    rules.textContent = JSON.stringify({ prefetch: [{ source: "document", where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/admin.html*" } }] }, eagerness: "moderate" }] });
+    rules.textContent = JSON.stringify({ prefetch: [{ source: "document", where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/admin*" } }] }, eagerness: "moderate" }] });
     document.head.appendChild(rules);
   }
 
@@ -354,13 +358,13 @@
     ["Events", [["events.html", "Events & workshops"], ["calendar.html", "Calendar"], ["gallery.html", "Gallery"]]]
   ];
   function renderWayfinding() {
-    const file = location.pathname.split("/").pop() || "index.html";
+    const file = pageFile();
     if (file === "admin.html") return;
     const crumb = document.querySelector(".breadcrumb");
     // Came here from another page of the site: offer a one-tap way back to it
     try {
       const ref = document.referrer ? new URL(document.referrer) : null;
-      const from = ref && ref.origin === location.origin ? (ref.pathname.split("/").pop() || "index.html") : "";
+      const from = ref && ref.origin === location.origin ? pageFile(ref.pathname) : "";
       if (crumb && from && from !== file && PAGE_NAMES[from] && history.length > 1) {
         const b = document.createElement("button");
         b.type = "button"; b.className = "back-link";
@@ -388,7 +392,7 @@
   function renderAnnouncement() {
     document.querySelector(".announce")?.remove();
     const a = Store.site().announcement;
-    const file = location.pathname.split("/").pop();
+    const file = pageFile();
     if (!a || !a.on || !a.text || file === "admin.html") return;
     const key = "cec-demo:announce-closed";
     try { if (sessionStorage.getItem(key) === a.text) return; } catch (e) {}
@@ -603,7 +607,7 @@
   };
 
   function renderHeaderPanel() {
-    const file = location.pathname.split("/").pop() || "index.html";
+    const file = pageFile();
     const header = document.querySelector(".page-header"), box = header?.querySelector(".container");
     if (!box) return;
     if (HEADER_PHOTOS[file]) {
@@ -759,7 +763,7 @@
   // When Supabase delivers a newer bundle in the background, refresh public pages cleanly once
   document.addEventListener("store:updated", (ev) => {
     if (searchEl) { searchEl.remove(); searchEl = null; }
-    if (/\/admin\.html$/i.test(location.pathname)) { renderNav(); renderFooter(); return; }
+    if (pageFile() === "admin.html") { renderNav(); renderFooter(); return; }
     const typing = Array.from(document.querySelectorAll("main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea"))
       .some((el) => el.value !== el.defaultValue);
     if (typing) { renderNav(); renderFooter(); renderAnnouncement(); return; }
