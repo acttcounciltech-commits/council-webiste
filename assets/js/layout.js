@@ -742,10 +742,177 @@
     else if (e.key === "Escape" && searchEl?.classList.contains("open")) closeSearch();
   });
 
-  window.UI = { OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
+  let _customSchemaSet = false;
+  function seoBase() {
+    const can = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
+    try { if (can && /^https?:/i.test(can)) return new URL(can).origin; } catch (e) {}
+    return /^https?:\/\/(?!localhost|127\.0\.0\.1)/i.test(location.origin) ? location.origin : "https://councilwebiste.vercel.app";
+  }
+  function absSeoUrl(u) {
+    const s = String(u || "");
+    if (!s) return seoBase() + "/";
+    if (/^https?:\/\//i.test(s)) return s;
+    const base = seoBase();
+    return base + (s.startsWith("/") ? s : "/" + s);
+  }
+  function setMetaTag(attr, key, content) {
+    if (!content) return;
+    let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+    if (!el) {
+      el = document.createElement("meta");
+      el.setAttribute(attr, key);
+      document.head.appendChild(el);
+    }
+    el.setAttribute("content", content);
+  }
+  function setJsonLd(id, data) {
+    let el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement("script");
+      el.type = "application/ld+json";
+      el.id = id;
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify(data);
+  }
+  function setSeo(opts = {}) {
+    if (opts.title) {
+      document.title = opts.title;
+      setMetaTag("property", "og:title", opts.title);
+      setMetaTag("name", "twitter:title", opts.title);
+    }
+    if (opts.description) {
+      setMetaTag("name", "description", opts.description);
+      setMetaTag("property", "og:description", opts.description);
+      setMetaTag("name", "twitter:description", opts.description);
+    }
+    if (opts.canonical) {
+      const canUrl = absSeoUrl(opts.canonical);
+      let link = document.head.querySelector('link[rel="canonical"]');
+      if (!link) { link = document.createElement("link"); link.rel = "canonical"; document.head.appendChild(link); }
+      link.href = canUrl;
+      setMetaTag("property", "og:url", canUrl);
+    }
+    if (opts.image) {
+      const imgUrl = absSeoUrl(opts.image);
+      setMetaTag("property", "og:image", imgUrl);
+      setMetaTag("name", "twitter:image", imgUrl);
+    }
+    if (opts.type) setMetaTag("property", "og:type", opts.type);
+    if (opts.noindex === true) setMetaTag("name", "robots", "noindex, follow");
+    if (opts.schema) {
+      _customSchemaSet = true;
+      setJsonLd("ld-page", opts.schema);
+    }
+  }
+  function orgSchema(base) {
+    const s = Store.site();
+    return {
+      "@type": "Organization",
+      "@id": `${base}/#organization`,
+      "name": s.name || "CEC Student Council",
+      "alternateName": s.short || "CEC Student Council",
+      "url": `${base}/`,
+      "email": s.email || undefined,
+      "telephone": s.phone || undefined,
+      "logo": `${base}/assets/img/apple-touch-icon.png`,
+      "parentOrganization": {
+        "@type": "CollegeOrUniversity",
+        "name": s.institute || "Chaitanya Engineering College",
+        "url": s.collegeUrl || "https://cec.ac.in/"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Chaitanya Valley, Kommadi, Madhurawada",
+        "addressLocality": "Visakhapatnam",
+        "addressRegion": "Andhra Pradesh",
+        "postalCode": "530048",
+        "addressCountry": "IN"
+      },
+      "sameAs": (s.socials || []).map((x) => x.url).filter((u) => /^https?:\/\//i.test(u) && !/^https:\/\/(instagram|youtube|linkedin)\.com\/?$/i.test(u))
+    };
+  }
+  function breadcrumbSchema(base, items) {
+    return {
+      "@type": "BreadcrumbList",
+      "itemListElement": items.map(([name, url], i) => ({
+        "@type": "ListItem",
+        "position": i + 1,
+        "name": name,
+        "item": absSeoUrl(url)
+      }))
+    };
+  }
+  function eventJsonLd(e, base) {
+    const venue = e.venue || "Chaitanya Engineering College, Kommadi";
+    return {
+      "@type": "Event",
+      "name": e.title,
+      "startDate": e.start,
+      "endDate": e.end || e.start,
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "eventStatus": "https://schema.org/EventScheduled",
+      "description": e.summary || e.description || "",
+      "image": absSeoUrl(e.image || `assets/img/share/event-${e.slug}.jpg`),
+      "url": `${base}/event?slug=${encodeURIComponent(e.slug)}`,
+      "location": {
+        "@type": "Place",
+        "name": venue,
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Chaitanya Engineering College, Kommadi",
+          "addressLocality": "Visakhapatnam",
+          "addressRegion": "Andhra Pradesh",
+          "addressCountry": "IN"
+        }
+      },
+      "organizer": { "@type": "Organization", "name": "CEC Student Council", "url": `${base}/` }
+    };
+  }
+  function renderPageSchema() {
+    if (_customSchemaSet) return;
+    const file = pageFile();
+    if (file === "admin.html" || file === "404.html" || document.querySelector('meta[name="robots"][content*="noindex"]')) return;
+    const base = seoBase(), s = Store.site();
+    const pageUrl = file === "index.html" ? `${base}/` : `${base}/${file.replace(/\.html$/, "")}`;
+    const desc = document.querySelector('meta[name="description"]')?.getAttribute("content") || s.tagline || "";
+    const graph = [];
+    if (file === "index.html") {
+      graph.push(orgSchema(base));
+      graph.push({ "@type": "WebSite", "@id": `${base}/#website`, "name": "CEC Student Council", "url": `${base}/`, "inLanguage": "en-IN", "publisher": { "@id": `${base}/#organization` } });
+      setJsonLd("ld-site", { "@context": "https://schema.org", "@graph": graph });
+      return;
+    }
+    const crumbs = {
+      "about.html": [["Home", "/"], ["About us", "about"]],
+      "office-bearers.html": [["Home", "/"], ["About us", "about"], ["Office bearers", "office-bearers"]],
+      "faculty.html": [["Home", "/"], ["About us", "about"], ["Faculty advisors", "faculty"]],
+      "events.html": [["Home", "/"], ["Events", "events"]],
+      "calendar.html": [["Home", "/"], ["Events", "events"], ["Calendar", "calendar"]],
+      "gallery.html": [["Home", "/"], ["Events", "events"], ["Gallery", "gallery"]],
+      "notices.html": [["Home", "/"], ["Notices", "notices"]],
+      "blog.html": [["Home", "/"], ["Blog", "blog"]],
+      "opportunities.html": [["Home", "/"], ["Opportunities", "opportunities"]],
+      "community.html": [["Home", "/"], ["Community", "community"]],
+      "help.html": [["Home", "/"], ["Help desk", "help"]],
+      "join.html": [["Home", "/"], ["Join us", "join"]]
+    };
+    if (crumbs[file]) graph.push(breadcrumbSchema(base, crumbs[file]));
+    const pageType = file === "about.html" ? "AboutPage" : file === "help.html" || file === "join.html" ? "ContactPage" : file === "blog.html" ? "Blog" : ["events.html", "calendar.html", "notices.html", "opportunities.html", "gallery.html", "office-bearers.html", "faculty.html"].includes(file) ? "CollectionPage" : "WebPage";
+    graph.push({ "@type": pageType, "name": document.title, "description": desc, "url": pageUrl, "inLanguage": "en-IN" });
+    if (file === "events.html" || file === "calendar.html") {
+      const evs = (Store.upcomingEvents().length ? Store.upcomingEvents() : Store.events()).slice(0, 12);
+      if (evs.length) graph.push({ "@type": "ItemList", "itemListElement": evs.map((e, i) => ({ "@type": "ListItem", "position": i + 1, "item": eventJsonLd(e, base) })) });
+    } else if (file === "help.html" && (SEED.faqs || []).length) {
+      graph.push({ "@type": "FAQPage", "mainEntity": SEED.faqs.map((f) => ({ "@type": "Question", "name": f.q, "acceptedAnswer": { "@type": "Answer", "text": f.a } })) });
+    }
+    setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
+  }
+
+  window.UI = { OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   document.addEventListener("DOMContentLoaded", () => {
-    renderNav(); renderFooter(); renderAnnouncement(); renderToTop(); prefetchPages();
+    renderNav(); renderFooter(); renderAnnouncement(); renderToTop(); prefetchPages(); renderPageSchema();
     // Thin orange reading-progress line along the top of the page
     const bar = document.createElement("div");
     bar.className = "read-progress"; bar.setAttribute("aria-hidden", "true");

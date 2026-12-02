@@ -3,31 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Story · CEC Student Council</title>
+  <title>Campus Story · CEC Student Council, Kommadi</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <meta name="theme-color" content="#b4532a">
+  <link rel="manifest" href="site.webmanifest">
   <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
-  <meta name="description" content="A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta name="description" content="Student stories, hackathon reflections, and photo reports from campus events at Chaitanya Engineering College, Kommadi, Visakhapatnam.">
   <link rel="canonical" href="https://councilwebiste.vercel.app/post">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CEC Student Council">
   <meta property="og:locale" content="en_IN">
-  <meta property="og:title" content="Story · CEC Student Council">
-  <meta property="og:description" content="A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta property="og:title" content="Campus Story · CEC Student Council, Kommadi">
+  <meta property="og:description" content="Student stories, hackathon reflections, and photo reports from campus events at Chaitanya Engineering College, Kommadi, Visakhapatnam.">
   <meta property="og:url" content="https://councilwebiste.vercel.app/post">
   <meta property="og:image" content="https://councilwebiste.vercel.app/assets/img/share/page-post.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Blogs &amp; insights: A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta property="og:image:alt" content="Blogs &amp; insights: Student stories, hackathon reflections, and photo reports from campus events at Chaitanya Engineering College, Kommadi, Visakhapatnam.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Story · CEC Student Council">
-  <meta name="twitter:description" content="A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta name="twitter:title" content="Campus Story · CEC Student Council, Kommadi">
+  <meta name="twitter:description" content="Student stories, hackathon reflections, and photo reports from campus events at Chaitanya Engineering College, Kommadi, Visakhapatnam.">
   <meta name="twitter:image" content="https://councilwebiste.vercel.app/assets/img/share/page-post.jpg">
   <!-- share-preview:end -->
   <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://anqbyupijvpgoslwxplm.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
@@ -36,7 +38,7 @@
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218c"></script>
+  <script src="assets/js/layout.js?v=20261218d"></script>
   <script src="assets/js/share.js?v=20261218c"></script>
 </head>
 <body class="has-hero nav-light-top">
@@ -54,11 +56,39 @@
   const p = Store.findPost(UI.param("slug"));
   const main = document.getElementById("main");
   if (!p) {
+    UI.setSeo({ title: "Story not found · CEC Student Council", noindex: true });
     main.innerHTML = `<section class="section"><div class="container empty"><h2>Story not found</h2><p style="margin:12px 0 20px">It may have been removed or renamed.</p><a class="btn btn-primary" href="blog">See all stories</a></div></section>`;
   } else {
-    document.title = `${p.title} · CEC Student Council`;
     const photos = p.photos || [], ev = p.event ? Store.findEvent(p.event) : null;
     const paras = String(p.body || "").split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+    const postCan = `post?slug=${encodeURIComponent(p.slug)}`;
+    const postImg = photos[0]?.src || `assets/img/share/story-${p.slug}.jpg`;
+    const postDesc = (p.excerpt || paras[0] || p.title).slice(0, 158);
+    const base = UI.seoBase();
+    UI.setSeo({
+      title: `${p.title} · CEC Student Council Blog`,
+      description: postDesc,
+      canonical: postCan,
+      type: "article",
+      image: postImg,
+      schema: {
+        "@context": "https://schema.org",
+        "@graph": [
+          UI.breadcrumbSchema(base, [["Home", "/"], ["Blog", "blog"], [p.title, postCan]]),
+          {
+            "@type": "BlogPosting",
+            "headline": p.title,
+            "description": postDesc,
+            "datePublished": p.date,
+            "dateModified": p.date,
+            "image": UI.absSeoUrl(postImg),
+            "author": { "@type": "Person", "name": p.author || "CEC Student Council" },
+            "publisher": { "@type": "Organization", "name": "CEC Student Council", "url": `${base}/` },
+            "mainEntityOfPage": { "@type": "WebPage", "@id": UI.absSeoUrl(postCan) }
+          }
+        ]
+      }
+    });
     const more = Store.posts().filter((x) => x.slug !== p.slug).slice(0, 3);
     main.innerHTML = `
       <article class="post">

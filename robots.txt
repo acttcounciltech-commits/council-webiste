@@ -9,3 +9,5 @@ Disallow: /guide.html
 Disallow: /leaders
 Disallow: /leaders.html
 Disallow: /404.html
+
+Sitemap: https://councilwebiste.vercel.app/sitemap.xml

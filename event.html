@@ -3,31 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Event · CEC Student Council</title>
+  <title>Event Details · CEC Student Council, Kommadi</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <meta name="theme-color" content="#b4532a">
+  <link rel="manifest" href="site.webmanifest">
   <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
-  <meta name="description" content="Event details.">
+  <meta name="description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
   <link rel="canonical" href="https://councilwebiste.vercel.app/event">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CEC Student Council">
   <meta property="og:locale" content="en_IN">
-  <meta property="og:title" content="Event · CEC Student Council">
-  <meta property="og:description" content="Event details.">
+  <meta property="og:title" content="Event Details · CEC Student Council, Kommadi">
+  <meta property="og:description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
   <meta property="og:url" content="https://councilwebiste.vercel.app/event">
   <meta property="og:image" content="https://councilwebiste.vercel.app/assets/img/share/page-event.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Events &amp; workshops: Event details.">
+  <meta property="og:image:alt" content="Events &amp; workshops: Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Event · CEC Student Council">
-  <meta name="twitter:description" content="Event details.">
+  <meta name="twitter:title" content="Event Details · CEC Student Council, Kommadi">
+  <meta name="twitter:description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
   <meta name="twitter:image" content="https://councilwebiste.vercel.app/assets/img/share/page-event.jpg">
   <!-- share-preview:end -->
   <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://anqbyupijvpgoslwxplm.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
@@ -36,7 +38,7 @@
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261218b"></script>
   <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261218c"></script>
+  <script src="assets/js/layout.js?v=20261218d"></script>
   <script src="assets/js/share.js?v=20261218c"></script>
 </head>
 <body class="has-hero nav-light-top">
@@ -48,9 +50,26 @@
   const e = Store.findEvent(UI.param("slug"));
   const main = document.getElementById("main");
   if (!e) {
+    UI.setSeo({ title: "Event not found · CEC Student Council", noindex: true });
     main.innerHTML = `<section class="section"><div class="container empty"><h2>Event not found</h2><p style="margin:12px 0 20px">It may have been removed or renamed.</p><a class="btn btn-primary" href="events">See all events</a></div></section>`;
   } else {
-    document.title = `${e.title} · CEC Student Council`;
+    const evTitle = `${e.title} · CEC Student Council, Kommadi`;
+    const evDesc = `${fmtRange(e.start, e.end)} at ${e.venue}. ${e.summary || ""}`.trim().slice(0, 158);
+    const evCan = `event?slug=${encodeURIComponent(e.slug)}`;
+    const base = UI.seoBase();
+    UI.setSeo({
+      title: evTitle,
+      description: evDesc,
+      canonical: evCan,
+      image: e.image || `assets/img/share/event-${e.slug}.jpg`,
+      schema: {
+        "@context": "https://schema.org",
+        "@graph": [
+          UI.breadcrumbSchema(base, [["Home", "/"], ["Events", "events"], [e.title, evCan]]),
+          UI.eventJsonLd(e, base)
+        ]
+      }
+    });
     const story = Store.posts().find((p) => p.event === e.slug);
     const isPast = (e.end || e.start) < Store.todayStr();
     // Google Calendar link (all-day event; end date is exclusive)
@@ -75,7 +94,7 @@
       <section class="container" style="padding-top:24px">
         <div class="breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / ${esc(e.title)}</div>
         <div class="detail-cover cover-${e.council} ${e.image ? "has-img" : ""}" style="display:flex;align-items:flex-end;padding:32px;height:${e.image ? 360 : 240}px">
-          ${e.image ? `<img class="cover-img" src="${esc(e.image)}" alt="">` : `<div class="cover-pattern"></div>`}
+          ${e.image ? `<img class="cover-img" src="${esc(e.image)}" alt="${esc(e.title)} at ${esc(e.venue)}">` : `<div class="cover-pattern"></div>`}
           <div style="position:relative;color:#fff">
             <span class="tag plain" style="background:rgba(255,255,255,.2);color:#fff">${esc(COUNCILS[e.council]?.name)} · ${isPast ? "Past event" : "Upcoming"}</span>
             <h1 style="color:#fff;margin-top:12px">${esc(e.title)}</h1>
