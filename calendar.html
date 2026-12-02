@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Calendar · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Month and list view of all campus events.">
+  <link rel="canonical" href="https://your-site-address.example/calendar.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Calendar · CEC Student Council">
+  <meta property="og:description" content="Month and list view of all campus events.">
+  <meta property="og:url" content="https://your-site-address.example/calendar.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-calendar.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Event calendar: Month and list view of all campus events.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Calendar · CEC Student Council">
+  <meta name="twitter:description" content="Month and list view of all campus events.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-calendar.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / <a href="events.html">Events</a> / Calendar</div>
+      <h1>Calendar</h1>
+      <p>All events, colour-coded by council. Click an event to see details.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="cal-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="icon-btn" id="prev" aria-label="Previous month"></button>
+          <button class="icon-btn" id="next" aria-label="Next month"></button>
+          <h2 id="title" style="margin-left:8px"></h2>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" id="today">Today</button>
+          <div class="tabs" style="margin:0" id="views">
+            <button class="tab active" data-v="month">Month</button>
+            <button class="tab" data-v="list">List</button>
+          </div>
+        </div>
+      </div>
+      <div id="view"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const { icon, esc, COUNCILS, MONTHS, fmtRange } = UI;
+  const events = Store.events();
+  const now = new Date();
+  let y = now.getFullYear(), m = now.getMonth(), view = "month";
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = (yy, mm, dd) => `${yy}-${pad(mm + 1)}-${pad(dd)}`;
+  const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+  document.getElementById("prev").innerHTML = icon("chevronLeft");
+  document.getElementById("next").innerHTML = icon("chevronRight");
+  document.getElementById("legend").innerHTML = Object.keys(COUNCILS).map(UI.councilTag).join("");
+
+  const evStyle = (e) => `background:${COUNCILS[e.council].hex}1a;color:${COUNCILS[e.council].hex};border-left:3px solid ${COUNCILS[e.council].hex}`;
+
+  function month() {
+    const first = new Date(y, m, 1);
+    const startOffset = (first.getDay() + 6) % 7; // Monday-first
+    const days = new Date(y, m + 1, 0).getDate();
+    const cells = Math.ceil((startOffset + days) / 7) * 7;
+    const todayKey = Store.todayStr();
+    let html = `<div class="cal"><div class="cal-row">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="cal-dow">${d}</div>`).join("")}</div><div class="cal-row">`;
+    for (let i = 0; i < cells; i++) {
+      const date = new Date(y, m, 1 - startOffset + i);
+      const k = key(date.getFullYear(), date.getMonth(), date.getDate());
+      const out = date.getMonth() !== m;
+      const evs = events.filter((e) => e.start <= k && (e.end || e.start) >= k);
+      html += `<div class="cal-cell ${out ? "out" : ""} ${k === todayKey ? "today" : ""}"><span class="num">${date.getDate()}</span>
+        ${evs.map((e) => `<a class="cal-ev" href="event.html?slug=${encodeURIComponent(e.slug)}" style="${evStyle(e)}" title="${esc(e.title)}">${esc(e.title)}</a>`).join("")}</div>`;
+    }
+    return html + "</div></div>";
+  }
+
+  function list() {
+    const mk = `${y}-${pad(m + 1)}`;
+    const evs = events.filter((e) => e.start.slice(0, 7) <= mk && (e.end || e.start).slice(0, 7) >= mk);
+    if (!evs.length) return `<div class="empty">No events in ${FULL[m]} ${y}.</div>`;
+    return `<div class="grid" style="gap:12px">${evs.map((e) => `<a class="card hover" href="event.html?slug=${encodeURIComponent(e.slug)}" style="display:flex;gap:16px;align-items:center;padding:16px 20px">
+      ${UI.dateChip(e.start)}<div style="flex:1;min-width:0"><h3 style="margin:0">${esc(e.title)}</h3>
+      <div class="meta"><span>${icon("calendar")}${fmtRange(e.start, e.end)}</span><span>${icon("mapPin")}${esc(e.venue)}</span></div></div>
+      ${UI.councilTag(e.council)}</a>`).join("")}</div>`;
+  }
+
+  function render() {
+    document.getElementById("title").textContent = `${FULL[m]} ${y}`;
+    document.getElementById("view").innerHTML = view === "month" ? month() : list();
+    document.querySelectorAll("#views .tab").forEach((t) => t.classList.toggle("active", t.dataset.v === view));
+  }
+  const shift = (d) => { m += d; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } render(); };
+  document.getElementById("prev").onclick = () => shift(-1);
+  document.getElementById("next").onclick = () => shift(1);
+  document.getElementById("today").onclick = () => { y = now.getFullYear(); m = now.getMonth(); render(); };
+  document.getElementById("views").onclick = (e) => { const b = e.target.closest(".tab"); if (b) { view = b.dataset.v; render(); } };
+  addEventListener("keydown", (e) => { if (e.target.matches("input,textarea")) return; if (e.key === "ArrowLeft") shift(-1); if (e.key === "ArrowRight") shift(1); });
+  if (innerWidth < 640) view = "list";
+  render();
+</script>
+</body>
+</html>

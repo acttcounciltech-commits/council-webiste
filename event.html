@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Event · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Event details.">
+  <link rel="canonical" href="https://your-site-address.example/event.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Event · CEC Student Council">
+  <meta property="og:description" content="Event details.">
+  <meta property="og:url" content="https://your-site-address.example/event.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-event.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Events &amp; workshops: Event details.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Event · CEC Student Council">
+  <meta name="twitter:description" content="Event details.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-event.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/share.js?v=20261203g"></script>
+</head>
+<body class="has-hero nav-light-top">
+<header id="nav"></header>
+<main id="main"></main>
+<footer id="footer"></footer>
+<script>
+  const { icon, esc, councilTag, fmtRange, COUNCILS } = UI;
+  const e = Store.findEvent(UI.param("slug"));
+  const main = document.getElementById("main");
+  if (!e) {
+    main.innerHTML = `<section class="section"><div class="container empty"><h2>Event not found</h2><p style="margin:12px 0 20px">It may have been removed or renamed.</p><a class="btn btn-primary" href="events.html">See all events</a></div></section>`;
+  } else {
+    document.title = `${e.title} · CEC Student Council`;
+    const story = Store.posts().find((p) => p.event === e.slug);
+    const isPast = (e.end || e.start) < Store.todayStr();
+    // Google Calendar link (all-day event; end date is exclusive)
+    const d = (s) => s.replace(/-/g, "");
+    const endEx = UI.parseDate(e.end || e.start); endEx.setDate(endEx.getDate() + 1);
+    const endStr = `${endEx.getFullYear()}${String(endEx.getMonth() + 1).padStart(2, "0")}${String(endEx.getDate()).padStart(2, "0")}`;
+    const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${d(e.start)}/${endStr}&details=${encodeURIComponent(e.summary)}&location=${encodeURIComponent(e.venue)}`;
+    const more = Store.upcomingEvents().filter((x) => x.slug !== e.slug).slice(0, 4);
+    // Registration: on this site (default), through an outside link, or not needed
+    const reg = e.reg || "site", regKey = "cec-demo:registered";
+    const isClosed = !!(e.regClose && e.regClose < Store.todayStr());
+    const done = () => { try { return JSON.parse(localStorage.getItem(regKey) || "[]").includes(e.slug); } catch (x) { return false; } };
+    const head = SEED.councils.find((c) => c.slug === e.council)?.head || "council head";
+    const regBlock = isPast ? "" : reg === "none"
+      ? `<p class="reg-note">${icon("users")}<span>No sign-up on this site. Register with the ${esc(head)}.</span></p>`
+      : reg === "link" && e.regLink
+        ? `<a class="btn btn-primary btn-reg" href="${esc(e.regLink)}" target="_blank" rel="noopener">${icon("check")} Register ${icon("external")}</a>`
+        : isClosed
+          ? `<p class="reg-note">${icon("clock")}<span>Registration closed on ${esc(UI.fmtDate(e.regClose))}.</span></p>`
+          : `<button class="btn btn-primary btn-reg" id="reg-btn" type="button"></button><p class="muted small" id="reg-seats" style="margin-top:8px" hidden></p>`;
+    main.innerHTML = `
+      <section class="container" style="padding-top:24px">
+        <div class="breadcrumb"><a href="index.html">Home</a> / <a href="events.html">Events</a> / ${esc(e.title)}</div>
+        <div class="detail-cover cover-${e.council} ${e.image ? "has-img" : ""}" style="display:flex;align-items:flex-end;padding:32px;height:${e.image ? 360 : 240}px">
+          ${e.image ? `<img class="cover-img" src="${esc(e.image)}" alt="">` : `<div class="cover-pattern"></div>`}
+          <div style="position:relative;color:#fff">
+            <span class="tag plain" style="background:rgba(255,255,255,.2);color:#fff">${esc(COUNCILS[e.council]?.name)} · ${isPast ? "Past event" : "Upcoming"}</span>
+            <h1 style="color:#fff;margin-top:12px">${esc(e.title)}</h1>
+          </div>
+        </div>
+        <div class="detail-grid event-detail">
+          <div>
+            <p style="font-size:1.2rem;font-weight:500;margin-bottom:20px">${esc(e.summary)}</p>
+            <div class="prose"><p>${esc(e.description)}</p></div>
+            ${more.length ? `<h2 style="font-size:1.4rem;margin:48px 0 16px">More upcoming events</h2><div class="grid grid-2 more-events">${more.map(UI.eventCard).join("")}</div>` : ""}
+          </div>
+          <aside class="card">
+            <ul class="info-list">
+              <li>${icon("calendar")}<span><strong>Date</strong><br>${fmtRange(e.start, e.end)}</span></li>
+              <li>${icon("mapPin")}<span><strong>Venue</strong><br>${esc(e.venue)}</span></li>
+              <li>${icon("grid")}<span><strong>Council</strong><br>${councilTag(e.council)}</span></li>
+            </ul>
+            ${regBlock}
+            ${isPast ? "" : `<a class="btn ${reg === "none" ? "btn-primary" : "btn-outline"}" style="width:100%;margin-top:10px" href="${gcal}" target="_blank" rel="noopener">${icon("calendar")} Add to Google Calendar</a>`}
+            ${story ? `<a class="btn btn-primary" style="width:100%;margin-top:24px" href="post.html?slug=${encodeURIComponent(story.slug)}">${icon("image")} Photos and story (${story.photos?.length || 0})</a>` : ""}
+            <button class="btn btn-outline" style="width:100%;margin-top:10px" id="share">${icon("link")} Share this event</button>
+            <a class="reg-help" href="help.html?topic=${encodeURIComponent("Event support")}&event=${encodeURIComponent(e.title)}#ask">Need help with this event? Ask the help desk ${icon("arrowRight")}</a>
+          </aside>
+        </div>
+      </section><div style="height:64px"></div>`;
+    // Registration form in a small window (a sheet from the bottom on phones)
+    const rb = document.getElementById("reg-btn");
+    if (rb) {
+      const seatsEl = document.getElementById("reg-seats");
+      let full = false;
+      const label = () => {
+        if (done()) { rb.innerHTML = `${icon("check")} You're registered`; rb.classList.add("is-done"); rb.disabled = false; return; }
+        rb.classList.remove("is-done");
+        if (full) { rb.innerHTML = `All seats filled`; rb.disabled = true; return; }
+        rb.innerHTML = `${icon("check")} Register for this event`; rb.disabled = false;
+      };
+      label();
+      if (e.maxSeats) {
+        Store.eventRegCounts().then((counts) => {
+          const taken = Number((counts && counts[e.slug]) || 0);
+          const left = Math.max(0, Number(e.maxSeats) - taken);
+          full = left <= 0;
+          if (seatsEl) {
+            seatsEl.textContent = left > 0 ? `${left} of ${e.maxSeats} seats remaining` : `All ${e.maxSeats} seats have been taken`;
+            seatsEl.hidden = false;
+          }
+          label();
+        }).catch(() => {});
+      }
+      const m = document.createElement("div");
+      m.className = "modal"; m.id = "reg";
+      m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reg-title">
+        <div class="head"><div><h2 id="reg-title">Register</h2><p class="muted small" style="margin-top:4px">${esc(e.title)} · ${fmtRange(e.start, e.end)}</p></div>
+          <button class="icon-btn" type="button" data-x aria-label="Close">${icon("x")}</button></div>
+        <form class="form" id="reg-form" novalidate>
+          <div class="form-row">
+            <div class="field"><label for="r-name">Name</label><input class="input" id="r-name" autocomplete="name" required></div>
+            <div class="field"><label for="r-roll">Roll number</label><input class="input" id="r-roll" required placeholder="22A51A0501"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label for="r-branch">Branch and year</label><input class="input" id="r-branch" required placeholder="CSE, 2nd year"></div>
+            <div class="field"><label for="r-phone">Phone (optional)</label><input class="input" type="tel" id="r-phone" autocomplete="tel"></div>
+          </div>
+          <div class="field"><label for="r-email">Email</label><input class="input" type="email" id="r-email" autocomplete="email" required placeholder="you@example.edu"></div>
+          <p class="small" id="r-err" style="color:var(--danger)" hidden></p>
+          <div class="m-actions"><button class="btn btn-outline" type="button" data-x>Cancel</button><button class="btn btn-primary" type="submit">${icon("check")} Register</button></div>
+        </form></div>`;
+      document.body.appendChild(m);
+      const $ = (id) => document.getElementById(id);
+      let back = null;
+      const shut = () => { m.classList.remove("open"); document.body.style.overflow = ""; back?.focus(); };
+      rb.onclick = () => {
+        if (done()) return UI.toast("You're already registered for this event");
+        back = rb; m.classList.add("open"); document.body.style.overflow = "hidden"; setTimeout(() => $("r-name").focus(), 60);
+      };
+      m.addEventListener("click", (x) => { if (x.target === m || x.target.closest("[data-x]")) shut(); });
+      addEventListener("keydown", (x) => { if (x.key === "Escape" && m.classList.contains("open")) shut(); });
+      $("reg-form").onsubmit = async (x) => {
+        x.preventDefault();
+        const err = $("r-err"), need = ["r-name", "r-roll", "r-branch", "r-email"].find((id) => !$(id).value.trim());
+        if (need) { err.textContent = "Please fill in every field except phone."; err.hidden = false; return $(need).focus(); }
+        if (!$("r-email").checkValidity()) { err.textContent = "That email doesn't look right."; err.hidden = false; return $("r-email").focus(); }
+        err.hidden = true;
+        const btn = $("reg-form").querySelector('[type="submit"]'), orig = btn.innerHTML;
+        btn.disabled = true; btn.textContent = "Sending…";
+        let ok = false;
+        try {
+          ok = await Store.send({ type: "Registration", eventSlug: e.slug, event: e.title, name: $("r-name").value.trim(), roll: $("r-roll").value.trim(), branch: $("r-branch").value.trim(), email: $("r-email").value.trim(), phone: $("r-phone").value.trim(), message: `Registered for ${e.title}` });
+        } finally {
+          btn.disabled = false; btn.innerHTML = orig;
+        }
+        if (!ok) {
+          err.textContent = Store.lastError() || "Couldn't send. Check your internet and try again.";
+          err.hidden = false; return;
+        }
+        try { const l = JSON.parse(localStorage.getItem(regKey) || "[]"); l.push(e.slug); localStorage.setItem(regKey, JSON.stringify(l)); } catch (y) {}
+        $("reg-form").reset(); shut(); label();
+        UI.toast(`You're registered for ${e.title}`);
+      };
+    }
+
+    document.getElementById("share").onclick = async () => {
+      // the share page carries this event's own preview card in WhatsApp, Instagram and others
+      const url = window.shareLink ? shareLink("event", e.slug) : location.href;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ title: e.title, text: e.summary, url }); return; } catch (err) { if (err.name === "AbortError") return; }
+      }
+      try { await navigator.clipboard.writeText(url); UI.toast("Link copied"); } catch (err) { UI.toast("Copy the link from the address bar"); }
+    };
+  }
+</script>
+</body>
+</html>

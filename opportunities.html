@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Opportunities · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Internships, hackathons, scholarships, startup support and programmes for CEC students.">
+  <link rel="canonical" href="https://your-site-address.example/opportunities.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Opportunities · CEC Student Council">
+  <meta property="og:description" content="Internships, hackathons, scholarships, startup support and programmes for CEC students.">
+  <meta property="og:url" content="https://your-site-address.example/opportunities.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-opportunities.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Opportunities for students: Internships, hackathons, scholarships, startup support and programmes for CEC students.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Opportunities · CEC Student Council">
+  <meta name="twitter:description" content="Internships, hackathons, scholarships, startup support and programmes for CEC students.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-opportunities.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Opportunities</div>
+      <h1>Opportunities</h1>
+      <p>Internships, hackathons, scholarships and programmes worth applying for. We add new ones as they open.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="tabs" id="filters" role="tablist" aria-label="Kind of opportunity"></div>
+      <div class="grid grid-3" id="list"></div>
+      <nav id="pages"></nav>
+      <div class="hint-row reveal">
+        <span data-icon="message"></span>
+        <p>Know an internship or competition we missed? <a href="community.html#share">Send it to us</a> and we will add it for everyone.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const all = Store.opportunities(), f = document.getElementById("filters");
+  const kinds = Object.keys(UI.OPP_TYPES).filter((k) => all.some((o) => o.type === k));
+  f.innerHTML = [["all", "All", all.length], ...kinds.map((k) => [k, UI.OPP_TYPES[k], all.filter((o) => o.type === k).length])]
+    .map(([k, l, n]) => `<button class="tab" role="tab" data-k="${k}">${UI.esc(l)} <span class="muted">${n}</span></button>`).join("");
+  const PER = 9;
+  let cur = kinds.includes(UI.param("type")) ? UI.param("type") : "all", pg = UI.urlPage();
+  function show(k, n = 1) {
+    cur = k;
+    f.querySelectorAll(".tab").forEach((t) => { const on = t.dataset.k === k; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
+    const list = all.filter((o) => k === "all" || o.type === k);
+    pg = Math.min(n, Math.max(1, Math.ceil(list.length / PER)));
+    document.getElementById("list").innerHTML = list.length ? UI.page(list, pg, PER).map(UI.oppCard).join("") : `<div class="empty" style="grid-column:1/-1">Nothing open here right now. Check back soon.</div>`;
+    UI.pager(document.getElementById("pages"), { total: list.length, per: PER, page: pg, label: "opportunities", target: "#filters", onChange: (x) => show(cur, x) });
+    const u = new URL(location.href);
+    if (k === "all") u.searchParams.delete("type"); else u.searchParams.set("type", k);
+    if (pg > 1) u.searchParams.set("page", pg); else u.searchParams.delete("page");
+    history.replaceState(null, "", u);
+    UI.reveal();
+  }
+  f.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) show(b.dataset.k); });
+  show(cur, pg);
+</script>
+</body>
+</html>

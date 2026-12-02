@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Events · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Upcoming and past events across all councils.">
+  <link rel="canonical" href="https://your-site-address.example/events.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Events · CEC Student Council">
+  <meta property="og:description" content="Upcoming and past events across all councils.">
+  <meta property="og:url" content="https://your-site-address.example/events.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-events.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Events &amp; workshops: Upcoming and past events across all councils.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Events · CEC Student Council">
+  <meta name="twitter:description" content="Upcoming and past events across all councils.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-events.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Events</div>
+      <h1>Events & workshops</h1>
+      <p>Events, workshops and hackathons on campus. Register from any event's page. Past events move down when their date passes.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="toolbar" style="justify-content:space-between">
+        <div class="tabs" id="filters" style="margin:0"></div>
+        <a class="btn btn-outline" href="calendar.html"><span data-icon="calendar"></span>Calendar view</a>
+      </div>
+      <h2 style="margin:8px 0 20px">Upcoming</h2>
+      <div class="grid grid-3" id="up"></div>
+      <nav id="up-pages"></nav>
+      <div class="past-head" id="past-title"><h2>Past events</h2><a class="btn btn-ghost" href="gallery.html"><span data-icon="image"></span>Photo gallery</a></div>
+      <div class="grid grid-3" id="past"></div>
+      <nav id="past-pages"></nav>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const f = document.getElementById("filters");
+  // Kinds of event, as on the Events page tabs. Events without a kind count as "Event".
+  const KINDS = [["all", "All"], ["Event", "Events"], ["Workshop", "Workshops & masterclasses"], ["Hackathon", "Hackathons & ideathons"]];
+  const kindOf = (e) => e.type || "Event";
+  let council = KINDS.some(([k]) => k === UI.param("type")) ? UI.param("type") : "all", upPage = 1, pastPage = 1;
+  const PER_UP = 9, PER_PAST = 6;
+  f.setAttribute("role", "tablist"); f.setAttribute("aria-label", "Kind of event");
+  f.innerHTML = KINDS.filter(([k]) => k === "all" || Store.events().some((e) => kindOf(e) === k)).map(([k, n]) => `<button class="tab" role="tab" data-c="${k}">${n}</button>`).join("");
+  function render() {
+    f.querySelectorAll(".tab").forEach((t) => { const on = t.dataset.c === council; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
+    const ok = (e) => council === "all" || kindOf(e) === council;
+    const up = Store.upcomingEvents().filter(ok), past = Store.pastEvents().filter(ok);
+    upPage = Math.min(upPage, Math.max(1, Math.ceil(up.length / PER_UP)));
+    pastPage = Math.min(pastPage, Math.max(1, Math.ceil(past.length / PER_PAST)));
+    document.getElementById("up").innerHTML = up.length ? UI.page(up, upPage, PER_UP).map(UI.eventCard).join("") : `<div class="empty" style="grid-column:1/-1">No upcoming events in this category.</div>`;
+    document.getElementById("past").innerHTML = past.length ? UI.page(past, pastPage, PER_PAST).map(UI.eventCard).join("") : `<div class="empty" style="grid-column:1/-1">No past events yet.</div>`;
+    UI.pager(document.getElementById("up-pages"), { total: up.length, per: PER_UP, page: upPage, label: "upcoming events", target: "#filters", onChange: (n) => { upPage = n; render(); } });
+    UI.pager(document.getElementById("past-pages"), { total: past.length, per: PER_PAST, page: pastPage, label: "past events", target: "#past-title", onChange: (n) => { pastPage = n; render(); } });
+    UI.reveal();
+  }
+  f.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) { council = b.dataset.c; upPage = pastPage = 1; render(); } });
+  render();
+</script>
+</body>
+</html>

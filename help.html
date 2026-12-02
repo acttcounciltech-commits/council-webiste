@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Help desk · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Answers to common questions, and a direct line to the right Student Council office bearer.">
+  <link rel="canonical" href="https://your-site-address.example/help.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Help desk · CEC Student Council">
+  <meta property="og:description" content="Answers to common questions, and a direct line to the right Student Council office bearer.">
+  <meta property="og:url" content="https://your-site-address.example/help.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-help.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ask the Student Council: Answers to common questions, and a direct line to the right Student Council office bearer.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Help desk · CEC Student Council">
+  <meta name="twitter:description" content="Answers to common questions, and a direct line to the right Student Council office bearer.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-help.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Help desk</div>
+      <h1>Help desk</h1>
+      <p>Answers to common questions, and a direct line to the right office bearer. You can stay anonymous.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="help-cards">
+        <a class="card help-card reveal" href="#ask" data-topic="Question"><span class="ico" data-icon="message"></span><span><strong>Ask a question</strong><span class="muted small">About events, rules or the council</span></span></a>
+        <a class="card help-card reveal" href="#ask" data-topic="Suggestion"><span class="ico" data-icon="pen"></span><span><strong>Suggestions & feedback</strong><span class="muted small">What works, what needs fixing</span></span></a>
+        <a class="card help-card reveal" href="#ask" data-topic="Event support"><span class="ico" data-icon="calendar"></span><span><strong>Event support</strong><span class="muted small">Registration, certificates, venues</span></span></a>
+      </div>
+
+      <div id="faq" class="faq-wrap">
+        <div class="section-head reveal"><div><h2>Frequently asked questions</h2><p>Most questions are answered here. If yours is not, ask below.</p></div></div>
+        <div class="tabs" id="topics" role="tablist" aria-label="Question topics"></div>
+        <div class="faq" id="faqs"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="ask">
+    <div class="container detail-grid" style="margin-top:0">
+      <form class="card form" id="form" novalidate style="padding:32px">
+        <div><h2 class="sub-h" style="margin:0">Ask the council</h2><p class="muted small" style="margin-top:6px">Your message goes straight to the office bearer you choose.</p></div>
+        <div class="form-row">
+          <div class="field"><label for="type">What is it about?</label>
+            <select class="select" id="type"><option>Question</option><option>Suggestion</option><option>Feedback</option><option>Complaint</option><option>Event support</option></select></div>
+          <div class="field"><label for="position">Send to</label>
+            <select class="select" id="position"><option value="Student Council office">Not sure: the council office will pass it on</option></select></div>
+        </div>
+        <div class="field" id="event-field" hidden><label for="event">Which event?</label><select class="select" id="event"></select></div>
+        <div class="field">
+          <label for="message">Your message</label>
+          <textarea class="textarea" id="message" required minlength="10" maxlength="1500" placeholder="Be specific: what happened, where and when?"></textarea>
+          <div class="hint"><span id="count">0</span>/1500</div>
+        </div>
+        <label class="check"><input type="checkbox" id="anon" checked> Submit anonymously</label>
+        <div class="field" id="email-field" hidden>
+          <label for="email">Your email (for a reply)</label>
+          <input class="input" type="email" id="email" placeholder="you@example.edu">
+        </div>
+        <input type="text" id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+        <p class="small" id="error" style="color:var(--danger)" hidden></p>
+        <div><button class="btn btn-primary" type="submit"><span data-icon="message"></span>Send</button></div>
+      </form>
+      <aside class="card">
+        <h3 style="margin-bottom:16px">What happens next</h3>
+        <ul class="info-list">
+          <li><span data-icon="check"></span><span>Your message goes straight to the office bearer you choose.</span></li>
+          <li><span data-icon="shield"></span><span>Anonymous messages don't store your email.</span></li>
+          <li><span data-icon="clock"></span><span>Most replies take three working days. Safety and ragging complaints go to the college the same day.</span></li>
+        </ul>
+        <div class="demo-note" style="margin-top:20px">Demo: messages are saved in this browser and appear in the <a href="admin.html#feedback" style="text-decoration:underline">admin inbox</a>.</div>
+      </aside>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const { icon, esc } = UI, $ = (id) => document.getElementById(id);
+  // FAQ: topic tabs and answers that open in place
+  const faqs = SEED.faqs || [], topics = ["All", ...new Set(faqs.map((f) => f.topic))];
+  let topic = "All";
+  function drawFaq() {
+    $("topics").querySelectorAll(".tab").forEach((t) => { const on = t.dataset.t === topic; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
+    $("faqs").innerHTML = faqs.filter((f) => topic === "All" || f.topic === topic).map((f) => `<details class="faq-item">
+      <summary><span>${esc(f.q)}</span>${icon("plus")}</summary><p>${esc(f.a)}</p></details>`).join("");
+  }
+  $("topics").innerHTML = topics.map((t) => `<button class="tab" role="tab" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  $("topics").addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) { topic = b.dataset.t; drawFaq(); } });
+  drawFaq();
+
+  // The form
+  $("position").insertAdjacentHTML("beforeend", SEED.feedbackPositions.map((p) => `<option>${esc(p)}</option>`).join(""));
+  $("event").innerHTML = [...Store.upcomingEvents(), ...Store.pastEvents().slice(0, 4)].map((e) => `<option>${esc(e.title)}</option>`).join("");
+  const setType = (t) => { if (t) $("type").value = t; $("event-field").hidden = $("type").value !== "Event support"; };
+  $("type").addEventListener("change", () => setType());
+  document.querySelectorAll("[data-topic]").forEach((a) => a.addEventListener("click", () => setType(a.dataset.topic)));
+  if (UI.param("to")) $("position").value = UI.param("to");      // from a leader's profile
+  if (UI.param("topic")) setType(UI.param("topic"));               // from an event page
+  if (UI.param("event")) $("event").value = UI.param("event");
+  const demoNote = document.querySelector(".demo-note");
+  if (demoNote && Store.mode === "supabase") demoNote.hidden = true;
+  $("message").addEventListener("input", () => ($("count").textContent = $("message").value.length));
+  $("anon").addEventListener("change", () => ($("email-field").hidden = $("anon").checked));
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("error"), fail = (m, el) => { err.textContent = m; err.hidden = false; if (el) el.focus(); };
+    if ($("website").value) return;
+    if ($("message").value.trim().length < 10) return fail("Please write at least 10 characters.", $("message"));
+    if (!$("anon").checked && $("email").value && !$("email").checkValidity()) return fail("That email doesn't look right.", $("email"));
+    err.hidden = true;
+    const type = $("type").value, to = $("position").selectedIndex ? $("position").value : "council office";
+    const btn = $("form").querySelector('[type="submit"]'), orig = btn.innerHTML;
+    btn.disabled = true; btn.textContent = "Sending…";
+    let ok = false;
+    try {
+      ok = await Store.send({ position: $("position").value, type, event: type === "Event support" ? $("event").value : "", message: $("message").value.trim(), email: $("anon").checked ? "" : $("email").value.trim() });
+    } finally {
+      btn.disabled = false; btn.innerHTML = orig;
+    }
+    if (!ok) return fail(Store.lastError() || "Couldn't send. Check your internet and try again.");
+    $("form").reset(); $("count").textContent = 0; $("email-field").hidden = true; setType();
+    UI.toast(`Sent to the ${to}`);
+  });
+</script>
+</body>
+</html>

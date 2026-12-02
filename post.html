@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Story · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <link rel="canonical" href="https://your-site-address.example/post.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Story · CEC Student Council">
+  <meta property="og:description" content="A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta property="og:url" content="https://your-site-address.example/post.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-post.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Blogs &amp; insights: A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Story · CEC Student Council">
+  <meta name="twitter:description" content="A story and photos from an event at Chaitanya Engineering College, Kommadi.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-post.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/share.js?v=20261203g"></script>
+</head>
+<body class="has-hero nav-light-top">
+<header id="nav"></header>
+<main id="main"></main>
+  <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button class="lb-btn lb-close" id="lb-close" aria-label="Close"></button>
+    <button class="lb-btn lb-prev" id="lb-prev" aria-label="Previous photo"></button>
+    <figure class="lb-stage"><img id="lb-img" alt=""><figcaption><span id="lb-cap"></span><span class="lb-count" id="lb-count"></span></figcaption></figure>
+    <button class="lb-btn lb-next" id="lb-next" aria-label="Next photo"></button>
+  </div>
+<footer id="footer"></footer>
+<script>
+  const { icon, esc, councilTag, fmtDate, fmtRange } = UI;
+  const p = Store.findPost(UI.param("slug"));
+  const main = document.getElementById("main");
+  if (!p) {
+    main.innerHTML = `<section class="section"><div class="container empty"><h2>Story not found</h2><p style="margin:12px 0 20px">It may have been removed or renamed.</p><a class="btn btn-primary" href="blog.html">See all stories</a></div></section>`;
+  } else {
+    document.title = `${p.title} · CEC Student Council`;
+    const photos = p.photos || [], ev = p.event ? Store.findEvent(p.event) : null;
+    const paras = String(p.body || "").split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+    const more = Store.posts().filter((x) => x.slug !== p.slug).slice(0, 3);
+    main.innerHTML = `
+      <article class="post">
+        <header class="container post-head">
+          <div class="breadcrumb"><a href="index.html">Home</a> / <a href="blog.html">Blog</a> / ${esc(p.title)}</div>
+          <div class="post-meta">${councilTag(p.council)}<span>${fmtDate(p.date)}</span><span>${UI.readTime(p)} min read</span></div>
+          <h1 class="post-title split-me">${esc(p.title)}</h1>
+          ${p.excerpt ? `<p class="post-lead">${esc(p.excerpt)}</p>` : ""}
+        </header>
+        ${photos[0] ? `<div class="container"><figure class="post-hero img-reveal"><img src="${esc(photos[0].src)}" alt="${esc(photos[0].caption || p.title)}"></figure></div>` : ""}
+        <div class="container post-layout">
+          <div class="post-text reveal">${paras.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+          <aside class="card post-side reveal">
+            <ul class="info-list">
+              <li>${icon("pen")}<span><strong>Posted by</strong><br>${esc(p.author || "Student Council")}</span></li>
+              <li>${icon("calendar")}<span><strong>Date</strong><br>${fmtDate(p.date)}</span></li>
+              ${ev ? `<li>${icon("grid")}<span><strong>Event</strong><br><a href="event.html?slug=${encodeURIComponent(ev.slug)}" style="color:var(--accent-ink)">${esc(ev.title)}</a><br><span class="muted small">${fmtRange(ev.start, ev.end)} · ${esc(ev.venue)}</span></span></li>` : ""}
+              <li>${icon("image")}<span><strong>Photos</strong><br>${photos.length}</span></li>
+            </ul>
+            <button class="btn btn-outline" style="width:100%;margin-top:20px" id="share">${icon("link")} Share this story</button>
+          </aside>
+        </div>
+        ${photos.length ? `<section class="container post-photos">
+          <div class="section-head reveal"><div><h2>Photos</h2><p>${photos.length} ${photos.length === 1 ? "photo" : "photos"}. Tap one to see it larger.</p></div></div>
+          <div class="gallery" id="photos">${photos.map((ph, i) => `<figure class="reveal" data-i="${i}" tabindex="0"><img src="${esc(ph.src)}" alt="${esc(ph.caption || p.title)}" loading="lazy">${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>
+        </section>` : ""}
+      </article>
+      ${more.length ? `<section class="section alt post-more-sec"><div class="container">
+        <div class="section-head reveal"><div><h2>More stories</h2></div><a class="btn btn-outline" href="blog.html">All stories</a></div>
+        <div class="grid grid-3 post-grid">${more.map((x) => UI.postCard(x)).join("")}</div></div></section>` : ""}`;
+
+    document.getElementById("share").onclick = async () => {
+      // the share page carries this story's own preview card in WhatsApp, Instagram and others
+      const url = window.shareLink ? shareLink("story", p.slug) : location.href;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ title: p.title, text: p.excerpt, url }); return; } catch (err) { if (err.name === "AbortError") return; }
+      }
+      try { await navigator.clipboard.writeText(url); UI.toast("Link copied"); } catch (err) { UI.toast("Copy the link from the address bar"); }
+    };
+    UI.reveal();
+
+    // Photo viewer
+    const lb = document.getElementById("lb"), im = document.getElementById("lb-img"), gal = document.getElementById("photos");
+    document.getElementById("lb-close").innerHTML = icon("x");
+    document.getElementById("lb-prev").innerHTML = icon("chevronLeft");
+    document.getElementById("lb-next").innerHTML = icon("chevronRight");
+    let pos = 0, lastFocus = null;
+    const render = (dir) => {
+      const ph = photos[pos];
+      im.classList.remove("lb-in-l", "lb-in-r"); void im.offsetWidth;
+      if (dir) im.classList.add(dir > 0 ? "lb-in-r" : "lb-in-l");
+      im.src = ph.src; im.alt = ph.caption || p.title;
+      document.getElementById("lb-cap").textContent = ph.caption || "";
+      document.getElementById("lb-count").textContent = `${pos + 1} / ${photos.length}`;
+    };
+    const open = (fig) => { pos = +fig.dataset.i; lastFocus = fig; render(0); lb.classList.add("open"); document.body.style.overflow = "hidden"; document.getElementById("lb-next").focus(); };
+    const close = () => { lb.classList.remove("open"); document.body.style.overflow = ""; lastFocus?.focus(); };
+    const step = (d) => { pos = (pos + d + photos.length) % photos.length; render(d); };
+    gal?.addEventListener("click", (e) => { const fig = e.target.closest("figure"); if (fig) open(fig); });
+    gal?.addEventListener("keydown", (e) => { const fig = e.target.closest("figure"); if (fig && e.key === "Enter") open(fig); });
+    document.querySelector(".post-hero")?.addEventListener("click", () => gal && open(gal.querySelector("figure")));
+    document.getElementById("lb-prev").onclick = (e) => { e.stopPropagation(); step(-1); };
+    document.getElementById("lb-next").onclick = (e) => { e.stopPropagation(); step(1); };
+    document.getElementById("lb-close").onclick = (e) => { e.stopPropagation(); close(); };
+    lb.addEventListener("click", (e) => { if (e.target === lb) close(); });
+    addEventListener("keydown", (e) => {
+      if (!lb.classList.contains("open")) return;
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    });
+    let sx = null;
+    lb.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener("touchend", (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); });
+  }
+</script>
+</body>
+</html>

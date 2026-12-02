@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Office bearers · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Current and past office bearers of the CEC Student Council.">
+  <link rel="canonical" href="https://your-site-address.example/office-bearers.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Office bearers · CEC Student Council">
+  <meta property="og:description" content="Current and past office bearers of the CEC Student Council.">
+  <meta property="og:url" content="https://your-site-address.example/office-bearers.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-office-bearers.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Office bearers: Current and past office bearers of the CEC Student Council.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Office bearers · CEC Student Council">
+  <meta name="twitter:description" content="Current and past office bearers of the CEC Student Council.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-office-bearers.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / <a href="about.html">About us</a> / Office bearers</div>
+      <h1>Office bearers</h1>
+      <p>The elected executive council for each year. Call or email any of them directly.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="tabs" id="years" role="tablist"></div>
+      <h2 id="year-title" style="margin-bottom:24px"></h2>
+      <div class="grid grid-4" id="people"></div>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const years = Object.keys(SEED.bearers).sort().reverse();
+  const tabs = document.getElementById("years");
+  function show(y) {
+    tabs.querySelectorAll(".tab").forEach((t) => { t.classList.toggle("active", t.dataset.y === y); t.setAttribute("aria-selected", t.dataset.y === y); });
+    document.getElementById("year-title").textContent = `Office bearers ${y}`;
+    document.getElementById("people").innerHTML = SEED.bearers[y].map(UI.personCard).join("");
+    UI.reveal();
+    history.replaceState(null, "", "?year=" + y);
+  }
+  tabs.innerHTML = years.map((y, i) => `<button class="tab" role="tab" data-y="${y}">${y}${i === 0 ? " (current)" : ""}</button>`).join("");
+  tabs.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) show(b.dataset.y); });
+  show(years.includes(UI.param("year")) ? UI.param("year") : years[0]);
+</script>
+</body>
+</html>

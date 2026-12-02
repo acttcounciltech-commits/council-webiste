@@ -1,0 +1,1749 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <meta name="robots" content="noindex">
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218b"></script>
+  <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+  <script src="assets/js/popup.js?v=20261217a"></script>
+  <script src="assets/js/admin-colours.js?v=20261218a"></script>
+</head>
+<body class="admin-body">
+<header id="nav"></header>
+<main id="app"></main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box">
+    <div class="head"><h2 id="modal-title" style="font-size:1.3rem"></h2><button class="icon-btn" id="modal-close" aria-label="Close"></button></div>
+    <form class="form" id="modal-form"></form>
+  </div>
+</div>
+
+<script>
+  /* DEMO ONLY: the password is checked in the browser, so this is not real security.
+     Replace with real authentication (e.g. Supabase Auth) when the database is added. */
+  const DEMO_PASSWORD = "demo123";
+  const { icon, esc, fmtDate, fmtRange, slugify } = UI;
+  const app = document.getElementById("app");
+  // Photos in assets/img/photos (add new file names here after copying them into that folder)
+  const PHOTOS = ["hero-1.jpg", "hero-2.jpg", "hero-3.jpg", "hero-4.jpg", "hero-5.jpg", "students.jpg", "computer-lab.jpg", "sih-2026-poster.jpg", "sports-day-1.jpg", "sports-day-2.jpg", "sports-day-3.jpg", "teachers-day-1.jpg", "teachers-day-2.jpg", "teachers-day-3.jpg", "teachers-day-4.jpg", "hackathon-1.jpg", "hackathon-2.jpg", "hackathon-3.jpg", "hackathon-4.jpg", "hackathon-5.jpg", "engineers-day-1.jpg", "engineers-day-2.jpg", "engineers-day-3.jpg", "engineers-day-4.jpg", "awareness-1.jpg", "awareness-2.jpg", "awareness-3.jpg", "felicitation.jpg", "guest-lecture.jpg"];
+  const LIB = PHOTOS.map((p) => "assets/img/photos/" + p);
+
+  // Best photo shape for each place on the site (matches how the site crops them)
+  const RATIO = {
+    hero: { w: 16, h: 9, min: 1920, name: "Hero photos (Home)", where: "Full screen behind the Home headline. The text sits on the left, so keep people on the right half." },
+    event: { w: 16, h: 9, min: 1600, name: "Event cover", where: "Event cards and the top of each event page." },
+    post: { w: 3, h: 2, min: 1600, name: "Blog photos", where: "The first photo is the cover: cropped to 4:3 on cards and wide on the story page, so keep the subject in the middle." },
+    gallery: { w: 3, h: 2, min: 1600, name: "Gallery photos", where: "The Gallery page shows the whole photo; the Home page grid crops it, so landscape works best." },
+    portrait: { w: 4, h: 5, min: 800, name: "Leader portraits", where: "Leader cards and ID cards. Face near the top middle, plain background if possible." },
+    popup: { w: 16, h: 9, min: 1200, name: "Pop-up photo", where: "Top of the Home page pop-up." }
+  };
+  const ratioLabel = (r) => `${r.w}:${r.h} ${r.w > r.h ? "landscape" : r.w < r.h ? "portrait" : "square"}`;
+  const minSize = (r) => `${r.min} × ${Math.round(r.min * r.h / r.w)} px`;
+  const guideHtml = (r) => r ? `<div class="rg"><span class="rg-frame" style="aspect-ratio:${r.w}/${r.h}"><span>${r.w}:${r.h}</span></span>
+    <div><strong>Best: ${ratioLabel(r)}</strong>, at least ${minSize(r)}<br><span class="muted small">${r.where}</span></div></div>` : "";
+  // Names the shape of a photo, for the warning when it does not match
+  const SHAPES = [[1, 1], [4, 5], [3, 4], [2, 3], [9, 16], [4, 3], [3, 2], [16, 9], [21, 9]];
+  const shapeOf = (w, h) => { const r = w / h, [a, b] = SHAPES.reduce((x, y) => (Math.abs(y[0] / y[1] - r) < Math.abs(x[0] / x[1] - r) ? y : x)); return `${a}:${b} ${a > b ? "landscape" : a < b ? "portrait" : "square"}`; };
+  function ratioWarning(r, w, h) {
+    if (!r || !w || !h) return "";
+    const out = [];
+    if (Math.abs((w / h) / (r.w / r.h) - 1) > 0.18) out.push(`This photo is ${shapeOf(w, h)}, so the site will crop it to ${ratioLabel(r)} and the edges may be cut off.`);
+    if (Math.max(w, h) < r.min * 0.75) out.push(`It is only ${w} × ${h} px, so it may look blurry. Use at least ${minSize(r)}.`);
+    return out.join(" ");
+  }
+  const measure = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res([0, 0]); im.src = src; });
+
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  const opts = (arr) => arr.map((v) => ({ value: v, label: v }));
+  const councilOpts = () => SEED.councils.map((c) => ({ value: c.slug, label: c.name }));
+  const iconOpts = () => Object.keys(UI.ICONS).filter((k) => !/^(menu|x|arrow|chevron|sun|moon|check|plus|trash|edit|refresh|logout)/.test(k)).map((k) => ({ value: k, label: k }));
+  const thumb = (src, round) => src ? `<img class="adm-thumb ${round ? "round" : ""}" src="${esc(src)}" alt="">` : `<span class="adm-thumb adm-thumb-empty ${round ? "round" : ""}">${icon("image")}</span>`;
+  const withThumb = (src, html, round) => `<div class="adm-cell">${thumb(src, round)}<div>${html}</div></div>`;
+  const sub = (t) => (t ? `<div class="muted small">${esc(t)}</div>` : "");
+  const byDate = (k) => (a, b) => (a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : 0);
+
+  // Lists that live inside a bigger section (for example the hero photos inside "site")
+  const regCountFor = (e, list) => (list || Store.get("feedback") || []).filter((f) => f.type === "Registration" && (f.eventSlug ? f.eventSlug === e.slug : f.event === e.title)).length;
+  const whole = (name) => ({
+    load: () => Store.get(name) || [],
+    save: async (v) => {
+      const prev = Store.get(name) || [];
+      if (Array.isArray(v) && v.length === 0 && Array.isArray(prev) && prev.length >= 3) {
+        if (!confirm(`You are about to remove ALL ${prev.length} items in ${name}. Are you sure?`)) return false;
+      }
+      return await Store.set(name, v);
+    }
+  });
+  const inside = (name, key) => ({
+    load: () => (Store.get(name) || {})[key] || [],
+    save: async (arr) => { const o = Store.get(name) || {}; o[key] = arr; return await Store.set(name, o); }
+  });
+  const years = () => Object.keys(SEED.bearers || {}).sort().reverse();
+  let bearerYear = years()[0];
+
+  /* ---------- What the admin panel can edit ----------
+     kind "list": a list of items with a table and an edit form
+     kind "form": one settings form on the page
+     Field types: text, textarea, select, date, url, email, tel, checkbox, list (comma separated),
+     lines (one per line), paras (blank line between paragraphs), pairs ("Name - Role" per line),
+     photo (one photo), photos (several photos). Keys with dots ("secretary.name") edit nested values. */
+  const SCHEMAS = {
+    events: {
+      kind: "list", label: "Events", singular: "event", icon: "calendar", id: "slug", ...whole("events"),
+      intro: "Every event on the Events page, the calendar and the Home page.",
+      sort: (a, b) => (a.start < b.start ? 1 : -1),
+      defaults: () => ({ council: "general", type: "Event", reg: "site", start: Store.todayStr() }),
+      fields: [
+        { k: "title", label: "Title", required: true },
+        { k: "type", label: "Kind", type: "select", options: () => [{ value: "Event", label: "Event" }, { value: "Workshop", label: "Workshop or masterclass" }, { value: "Hackathon", label: "Hackathon or ideathon" }], half: true },
+        { k: "council", label: "Council", type: "select", options: councilOpts, half: true },
+        { k: "venue", label: "Venue", required: true },
+        { k: "start", label: "Start date", type: "date", required: true, half: true },
+        { k: "end", label: "End date", type: "date", half: true },
+        { k: "summary", label: "Short summary", required: true },
+        { k: "description", label: "Full description", type: "textarea" },
+        { k: "image", label: "Cover photo", type: "photo", hint: "Leave empty for a coloured cover.", ratio: RATIO.event },
+        { section: "Registration" },
+        { k: "reg", label: "How students register", type: "select", options: () => [{ value: "site", label: "On this site (sign-ups arrive in the Inbox)" }, { value: "link", label: "Through a link, such as a Google Form" }, { value: "none", label: "Not needed, or with the council head" }], half: true },
+        { k: "regLink", label: "Registration link", type: "url", half: true, placeholder: "https://forms.gle/..." },
+        { k: "regClose", label: "Registration closes on (optional)", type: "date", half: true, hint: "Leave empty to keep sign-ups open until the event ends." },
+        { k: "maxSeats", label: "Seat limit (optional)", type: "number", min: 1, max: 10000, step: 1, half: true, hint: "Leave empty for unlimited seats." }
+      ],
+      validate: (o) => (o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : ""),
+      heads: ["Event", "Date", "Kind", "Sign-ups"],
+      columns: (e) => {
+        const cnt = regCountFor(e), capTxt = e.maxSeats ? ` / ${e.maxSeats}` : "";
+        return [withThumb(e.image, `<strong>${esc(e.title)}</strong>${sub(e.venue)}`), fmtRange(e.start, e.end), `<span class="tag plain">${esc(e.type || "Event")}</span>`,
+          `<span class="small">${(e.reg || "site") === "site" ? `${cnt}${capTxt}` : e.reg === "link" ? "Link" : "None"}</span>`];
+      },
+      link: (e) => `event.html?slug=${encodeURIComponent(e.slug)}`
+    },
+    notices: {
+      kind: "list", label: "Notices", singular: "notice", icon: "bell", id: "id", idPrefix: "n", ...whole("notices"),
+      intro: "Official notices. Pinned notices stay at the top of the Notices page.",
+      sort: (a, b) => (b.pinned - a.pinned) || (a.date < b.date ? 1 : -1),
+      defaults: () => ({ category: (SEED.site.noticeCategories || ["General"])[0], date: Store.todayStr() }),
+      fields: [
+        { k: "title", label: "Title", required: true },
+        { k: "category", label: "Category", type: "select", options: () => opts(SEED.site.noticeCategories || ["General"]), half: true },
+        { k: "date", label: "Date", type: "date", required: true, half: true },
+        { k: "body", label: "Notice text", type: "textarea", required: true },
+        { k: "link", label: "Attachment link (optional)", type: "url" },
+        { k: "pinned", label: "Pin to top", type: "checkbox" }
+      ],
+      heads: ["Notice", "Category", "Date"],
+      columns: (n) => [`<strong>${esc(n.title)}</strong>${n.pinned ? ` <span class="tag tag-pinned plain">Pinned</span>` : ""}`, `<span class="tag plain">${esc(n.category)}</span>`, fmtDate(n.date)],
+      link: () => "notices.html"
+    },
+    posts: {
+      kind: "list", label: "Blog posts", singular: "post", icon: "pen", id: "slug", ...whole("posts"),
+      intro: "Articles and event reports on Blogs & insights and the Home page. The section decides which tab a post appears under.",
+      sort: byDate("date"),
+      defaults: () => ({ category: "Event reports", council: "general", date: Store.todayStr(), author: "Student Council" }),
+      fields: [
+        { k: "title", label: "Title", required: true },
+        { k: "category", label: "Section", type: "select", options: () => opts(SEED.site.blogCategories || ["Event reports"]), half: true },
+        { k: "council", label: "Council", type: "select", options: councilOpts, half: true },
+        { k: "date", label: "Date", type: "date", required: true, half: true },
+        { k: "event", label: "Event (optional)", type: "select", options: () => [{ value: "", label: "Not about one event" }, ...Store.events().map((e) => ({ value: e.slug, label: `${e.title} · ${fmtRange(e.start, e.end)}` }))], half: true },
+        { k: "author", label: "Posted by", required: true, half: true },
+        { k: "excerpt", label: "One-line summary", required: true },
+        { k: "body", label: "Story", type: "textarea", hint: "Leave an empty line between paragraphs." },
+        { k: "photos", label: "Photos", type: "photos", ratio: RATIO.post }
+      ],
+      validate: (o) => (!o.photos.length ? "Add at least one photo." : ""),
+      heads: ["Post", "Section", "Date"],
+      columns: (p) => [withThumb(UI.postCover(p), `<strong>${esc(p.title)}</strong>${sub(p.author)}`), `<span class="tag plain">${esc(p.category || "Event reports")}</span>`, fmtDate(p.date)],
+      link: (p) => `post.html?slug=${encodeURIComponent(p.slug)}`
+    },
+    popups: {
+      kind: "list", label: "Pop-up announcements", singular: "announcement", icon: "megaphone", id: "id", idPrefix: "a", ...whole("popups"),
+      intro: "Shown in an animated pop-up when someone opens the Home page. When several are showing, they play one after another.",
+      sort: (a, b) => (b.active - a.active) || ((b.start || "") < (a.start || "") ? -1 : 1),
+      defaults: () => ({ active: true, kicker: "Announcement", start: Store.todayStr(), duration: 6 }),
+      toolbar: () => {
+        const c = { on: true, frequency: "load", delay: 0.3, ...(SEED.site.popup || {}) }, n = Popup.live(SEED.popups).length;
+        return `<div class="card adm-popcfg">
+          <label class="check"><input type="checkbox" id="pc-on" ${c.on !== false ? "checked" : ""}> Show pop-ups on the Home page</label>
+          <label class="adm-inline">Show it <select class="select" id="pc-freq">
+            ${[["load", "when the site is opened or refreshed"], ["session", "once per visit"], ["day", "once a day"], ["always", "every time Home opens"]].map(([v, l]) => `<option value="${v}" ${c.frequency === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+          <label class="adm-inline">after <input class="input" type="number" id="pc-delay" min="0" max="30" step="0.5" value="${esc(c.delay)}"> seconds</label>
+          <span class="muted small adm-popcount">${n ? `${n} showing now` : "None showing now"}</span>
+          <button class="btn btn-primary btn-sm" type="button" id="pc-preview" ${n ? "" : "disabled"}>${icon("eye")} Preview</button>
+        </div>`;
+      },
+      wireToolbar: () => {
+        const saveCfg = async () => {
+          const site = Store.get("site");
+          site.popup = { on: document.getElementById("pc-on").checked, frequency: document.getElementById("pc-freq").value, delay: Math.min(30, Math.max(0, Number(document.getElementById("pc-delay").value) || 0)) };
+          if (await Store.set("site", site)) UI.toast("Pop-up settings saved");
+          else UI.toast(Store.lastError() || "Could not save pop-up settings");
+        };
+        ["pc-on", "pc-freq", "pc-delay"].forEach((id) => (document.getElementById(id).onchange = saveCfg));
+        document.getElementById("pc-preview").onclick = () => Popup.open(Popup.live(SEED.popups), { preview: true });
+      },
+      fields: [
+        { k: "active", label: "Show this announcement", type: "checkbox" },
+        { k: "kicker", label: "Label", type: "select", options: () => opts(["Announcement", "Important", "New", "Event", "Reminder", "Results", "Holiday", "Volunteer"]), half: true },
+        { k: "title", label: "Headline", required: true, half: true },
+        { k: "message", label: "Message", type: "textarea", required: true },
+        { k: "image", label: "Photo (optional)", type: "photo", hint: "Without a photo, an animated megaphone is shown instead.", ratio: RATIO.popup },
+        { k: "button", label: "Button text", placeholder: "Find out more", half: true },
+        { k: "link", label: "Button link", placeholder: "event.html?slug=... or https://...", half: true },
+        { k: "start", label: "Show from", type: "date", half: true },
+        { k: "end", label: "Show until", type: "date", half: true },
+        { k: "duration", label: "Time on screen (seconds)", type: "number", min: 2, max: 60, step: 1, hint: "How long this one stays before the next announcement slides in. 5 to 8 seconds suits most messages." }
+      ],
+      validate: (o) => (o.start && o.end && o.end < o.start ? "\"Show until\" can't be before \"Show from\"." : o.button && !o.link ? "Add a link for the button, or clear the button text." : ""),
+      formPreview: true,
+      preview: (a) => Popup.open([a], { preview: true }),
+      heads: ["Announcement", "Dates", "Time", "Status"],
+      columns: (a) => {
+        const t = Store.todayStr();
+        const st = !a.active ? ["Off", ""] : a.start && a.start > t ? ["Scheduled", ""] : a.end && a.end < t ? ["Ended", ""] : ["Showing", "tag-pinned"];
+        const dates = a.start || a.end ? `${a.start ? fmtDate(a.start) : "Now"} – ${a.end ? fmtDate(a.end) : "no end"}` : "Always";
+        return [withThumb(a.image, `<strong>${esc(a.title)}</strong>${sub(a.kicker)}`), `<span class="small">${dates}</span>`, `<span class="small">${Number(a.duration) || 6} s</span>`, `<span class="tag plain ${st[1]}">${st[0]}</span>`];
+      },
+      link: () => "index.html"
+    },
+    gallery: {
+      kind: "list", label: "Gallery", singular: "photo", icon: "image", ...whole("gallery"),
+      intro: "Photos on the Gallery page, in this order. Use the arrows to move a photo.",
+      defaults: () => ({ council: "general" }),
+      fields: [
+        { k: "src", label: "Photo", type: "photo", required: true, ratio: RATIO.gallery },
+        { k: "caption", label: "Caption", required: true },
+        { k: "council", label: "Council", type: "select", options: councilOpts }
+      ],
+      heads: ["Photo", "Council"],
+      columns: (g) => [withThumb(g.src, `<strong>${esc(g.caption)}</strong>`), UI.councilTag(g.council)],
+      link: () => "gallery.html"
+    },
+
+    councils: {
+      kind: "list", label: "Councils & leaders", singular: "council", icon: "users", id: "slug", fixed: true,
+      intro: "The six councils, their heads and each leader's profile in Leadership & team on the About page. Council colours stay fixed, so councils can be edited but not added or removed.",
+      load: () => Store.get("councils").map((c) => ({ ...c, profile: (SEED.leaders || {})[c.slug] || {} })),
+      save: async (arr) => await Store.setMany([
+        { name: "councils", value: arr.map(({ profile, ...c }) => c) },
+        { name: "leaders", value: Object.fromEntries(arr.map((c) => [c.slug, c.profile || {}])) }
+      ]),
+      fields: [
+        { section: "Council" },
+        { k: "name", label: "Council name", required: true, half: true },
+        { k: "head", label: "Head's title", required: true, half: true },
+        { k: "description", label: "What the council does", type: "textarea", required: true },
+        { section: "Council head" },
+        { k: "secretary.name", label: "Name", required: true, half: true },
+        { k: "secretary.role", label: "Role", required: true, half: true },
+        { k: "secretary.phone", label: "Phone", type: "tel", half: true },
+        { k: "secretary.email", label: "Email", type: "email", half: true },
+        { k: "profile.photo", label: "Portrait", type: "photo", size: 1000, hint: "Leave empty to show their initials.", ratio: RATIO.portrait },
+        { k: "profile.branch", label: "Branch", half: true },
+        { k: "profile.year", label: "Year", half: true },
+        { k: "profile.hours", label: "Office hours", half: true },
+        { k: "profile.room", label: "Where to find them", half: true },
+        { k: "profile.quote", label: "Quote", type: "textarea" },
+        { k: "profile.responsibilities", label: "Responsibilities", type: "lines", hint: "One per line." },
+        { k: "profile.team", label: "Team", type: "pairs", hint: "One person per line: Name - Role" },
+        { k: "profile.asks", label: "Contact them about" }
+      ],
+      heads: ["Council", "Head"],
+      columns: (c) => [withThumb(c.profile?.photo || c.profile?.backdrop, `<strong>${esc(c.name)}</strong>${sub(c.head)}`, true), `${esc(c.secretary?.name || "")}${sub(c.secretary?.email)}`],
+      link: (c) => `about.html#${c.slug}`
+    },
+    bearers: {
+      kind: "list", label: "Office bearers", singular: "office bearer", icon: "users",
+      intro: "Office bearers for each year. The newest year is shown as the current council across the site.",
+      load: () => (SEED.bearers || {})[bearerYear] || [],
+      save: async (arr) => { const b = Store.get("bearers") || {}; b[bearerYear] = arr; return await Store.set("bearers", b); },
+      toolbar: () => `<div class="adm-toolbar"><label class="small muted" for="year">Year</label>
+        <select class="select" id="year">${years().map((y) => `<option ${y === bearerYear ? "selected" : ""}>${esc(y)}</option>`).join("")}</select>
+        <button class="btn btn-outline btn-sm" id="add-year" type="button">${icon("plus")} Add year</button>
+        ${years().length > 1 ? `<button class="btn btn-outline btn-sm" id="del-year" type="button">${icon("trash")} Delete this year</button>` : ""}</div>`,
+      wireToolbar: () => {
+        document.getElementById("year").onchange = (e) => { bearerYear = e.target.value; pageOf.bearers = 1; render(); };
+        document.getElementById("add-year").onclick = async () => {
+          let y = (prompt("New academic year (YYYY-YY, for example 2027-28)") || "").trim().replace(/[–—]/g, "-");
+          if (!y) return;
+          if (/^\d{4}-\d{4}$/.test(y)) y = y.slice(0, 5) + y.slice(7);
+          if (!/^\d{4}-\d{2}$/.test(y)) return UI.toast("Use the format YYYY-YY, for example 2027-28");
+          const b = Store.get("bearers") || {};
+          if (b[y]) { bearerYear = y; return render(); }
+          b[y] = [];
+          if (await Store.set("bearers", b)) { bearerYear = y; UI.toast(`Year ${y} added`); render(); }
+          else UI.toast(Store.lastError() || "Could not add year");
+        };
+        const del = document.getElementById("del-year");
+        if (del) del.onclick = async () => {
+          if (!confirm(`Delete every office bearer for ${bearerYear}?`)) return;
+          const b = Store.get("bearers"); delete b[bearerYear];
+          if (await Store.set("bearers", b)) { bearerYear = years()[0]; UI.toast("Year deleted"); render(); }
+          else UI.toast(Store.lastError() || "Could not delete year");
+        };
+      },
+      fields: [
+        { k: "name", label: "Name", required: true, half: true },
+        { k: "role", label: "Role", required: true, half: true },
+        { k: "phone", label: "Phone", type: "tel", half: true },
+        { k: "email", label: "Email", type: "email", half: true }
+      ],
+      heads: ["Name", "Role", "Contact"],
+      columns: (b) => [`<strong>${esc(b.name)}</strong>`, esc(b.role), `${esc(b.email || "")}${sub(b.phone)}`],
+      link: () => "office-bearers.html"
+    },
+    faculty: {
+      kind: "list", label: "Faculty advisors", singular: "advisor", icon: "book", ...whole("faculty"),
+      intro: "Faculty advisors listed on the Faculty page.",
+      fields: [
+        { k: "name", label: "Name", required: true, half: true },
+        { k: "role", label: "Role", required: true, half: true },
+        { k: "email", label: "Email", type: "email", half: true },
+        { k: "phone", label: "Phone", type: "tel", half: true }
+      ],
+      heads: ["Name", "Role", "Contact"],
+      columns: (f) => [`<strong>${esc(f.name)}</strong>`, esc(f.role), `${esc(f.email || "")}${sub(f.phone)}`],
+      link: () => "faculty.html"
+    },
+
+    settings: {
+      kind: "form", label: "Site settings", icon: "globe",
+      intro: "The name, contact details and text used across the whole site.",
+      load: () => ({ ...Store.get("site"), _positions: Store.get("feedbackPositions") }),
+      save: async (o) => {
+        const { _positions, ...site } = o;
+        return await Store.setMany([{ name: "site", value: site }, { name: "feedbackPositions", value: _positions }]);
+      },
+      fields: [
+        { section: "Name" },
+        { k: "name", label: "Site name", required: true, half: true },
+        { k: "institute", label: "College", required: true, half: true },
+        { k: "tagline", label: "About line in the footer", type: "textarea", required: true },
+        { section: "Contact" },
+        { k: "address", label: "Address", type: "textarea" },
+        { k: "phone", label: "Phone", type: "tel", half: true },
+        { k: "email", label: "Email", type: "email", half: true },
+        { k: "mapUrl", label: "Map link", type: "url", half: true },
+        { k: "collegeUrl", label: "College website", type: "url", half: true },
+        { section: "Home page" },
+        { k: "heroStyle", label: "Hero animation", type: "select", options: () => [{ value: "wave", label: "Wave of lines, with floating boats and books" }, { value: "crowd", label: "Students walking across the campus" }], hint: "The moving picture behind the headline. Visitors see the new one the next time they open the Home page." },
+        { k: "heroTitle", label: "Big headline", required: true },
+        { k: "heroSub", label: "Line under the headline", type: "textarea", hint: "Leave empty to use the default line." },
+        { section: "Announcement bar (small banner on every page)" },
+        { k: "announcement.on", label: "Show the announcement on every page", type: "checkbox" },
+        { k: "announcement.text", label: "Announcement", placeholder: "For example: Elections on 15 December. Nominations open now." },
+        { k: "announcement.link", label: "Link (optional)", placeholder: "notices.html or https://...", half: true },
+        { k: "announcement.label", label: "Link text", placeholder: "Read more", half: true },
+        { section: "Lists" },
+        { k: "noticeCategories", label: "Notice categories", type: "list", hint: "Separate with commas.", required: true },
+        { k: "blogCategories", label: "Blog sections", type: "list", hint: "Separate with commas. These are the tabs on Blogs & insights, in this order.", required: true },
+        { k: "_positions", label: "Who students can write to", type: "lines", hint: "One role per line. These appear in the Help desk form.", required: true }
+      ],
+      validate: (o) => (o.announcement?.on && !o.announcement.text ? "Write the announcement or turn the banner off." : ""),
+      link: () => "index.html"
+    },
+    hero: {
+      kind: "list", label: "Hero photos", singular: "hero photo", icon: "image", ...inside("site", "heroSlides"),
+      intro: "The full-screen photos at the top of the Home page, shown in this order.",
+      fields: [
+        { k: "src", label: "Photo", type: "photo", required: true, size: 1920, ratio: RATIO.hero },
+        { k: "caption", label: "Caption", required: true }
+      ],
+      heads: ["Photo"],
+      columns: (h) => [withThumb(h.src, `<strong>${esc(h.caption)}</strong>`)],
+      link: () => "index.html"
+    },
+    socials: {
+      kind: "list", label: "Social links", singular: "link", icon: "link", ...inside("site", "socials"),
+      intro: "Icons in the footer of every page.",
+      defaults: () => ({ icon: "globe" }),
+      fields: [
+        { k: "label", label: "Name", required: true, half: true },
+        { k: "icon", label: "Icon", type: "select", options: iconOpts, half: true },
+        { k: "url", label: "Link", type: "url", required: true }
+      ],
+      heads: ["Link", "Address"],
+      columns: (s) => [`<div class="adm-cell"><span class="adm-icon">${icon(s.icon)}</span><strong>${esc(s.label)}</strong></div>`, `<span class="muted small">${esc(s.url)}</span>`]
+    },
+    about: {
+      kind: "form", label: "Story & mission", icon: "file",
+      intro: "Our story, vision, mission and objectives on the About page. The second paragraph of the story also shows on the Home page.",
+      load: () => ({ about: Store.get("about"), ...(Store.get("mission") || {}) }),
+      save: async (o) => {
+        const { about, ...m } = o;
+        return await Store.setMany([{ name: "about", value: about }, { name: "mission", value: m }]);
+      },
+      fields: [
+        { k: "about", label: "Our story", type: "paras", rows: 10, required: true, hint: "Leave an empty line between paragraphs." },
+        { k: "vision", label: "Vision", type: "textarea", required: true, hint: "One or two sentences." },
+        { k: "mission", label: "Mission", type: "textarea", required: true, hint: "One or two sentences." },
+        { k: "objectives", label: "Objectives", type: "lines", required: true, hint: "One per line. Short and specific works best." }
+      ],
+      link: () => "about.html"
+    },
+    guideLinks: {
+      kind: "list", label: "Guide links", singular: "link", icon: "link", ...inside("guide", "links"),
+      intro: "Quick links in the Student's guide on the Community page, and in search.",
+      defaults: () => ({ icon: "globe" }),
+      fields: [
+        { k: "title", label: "Title", required: true, half: true },
+        { k: "icon", label: "Icon", type: "select", options: iconOpts, half: true },
+        { k: "desc", label: "Short description" },
+        { k: "url", label: "Link", type: "url", required: true }
+      ],
+      heads: ["Link", "Address"],
+      columns: (l) => [`<div class="adm-cell"><span class="adm-icon">${icon(l.icon)}</span><div><strong>${esc(l.title)}</strong>${sub(l.desc)}</div></div>`, `<span class="muted small">${esc(l.url)}</span>`],
+      link: () => "community.html#guide"
+    },
+    guideDocs: {
+      kind: "list", label: "Guide documents", singular: "document", icon: "file", ...inside("guide", "docs"),
+      intro: "Documents and forms in the Student's guide on the Community page.",
+      fields: [
+        { k: "title", label: "Title", required: true },
+        { k: "desc", label: "Short description" },
+        { k: "url", label: "Link to the file or page", type: "url", required: true }
+      ],
+      heads: ["Document", "Address"],
+      columns: (d) => [`<strong>${esc(d.title)}</strong>${sub(d.desc)}`, `<span class="muted small">${esc(d.url)}</span>`],
+      link: () => "community.html#guide"
+    },
+    opportunities: {
+      kind: "list", label: "Opportunities", singular: "opportunity", icon: "globe", id: "id", idPrefix: "o", ...whole("opportunities"),
+      intro: "Internships, hackathons, scholarships and programmes on the Opportunities page. Featured ones also show on the Home page. Closed ones hide by themselves after their deadline.",
+      sort: (a, b) => (!a.deadline - !b.deadline) || ((a.deadline || "") < (b.deadline || "") ? -1 : 1),
+      defaults: () => ({ type: "Internship" }),
+      fields: [
+        { k: "title", label: "Title", required: true },
+        { k: "type", label: "Kind", type: "select", options: () => Object.entries(UI.OPP_TYPES).map(([value, label]) => ({ value, label })), half: true },
+        { k: "org", label: "Offered by", required: true, half: true },
+        { k: "desc", label: "Short description", type: "textarea", required: true },
+        { k: "link", label: "Link to apply", required: true, placeholder: "https://... or event.html?slug=...", half: true },
+        { k: "deadline", label: "Last date to apply", type: "date", half: true, hint: "Leave empty if it changes every year." },
+        { k: "featured", label: "Feature on the Home page", type: "checkbox" }
+      ],
+      heads: ["Opportunity", "Kind", "Deadline"],
+      columns: (o) => [`<strong>${esc(o.title)}</strong>${o.featured ? ` <span class="tag tag-pinned plain">Home</span>` : ""}${sub(o.org)}`, `<span class="tag plain">${esc(o.type)}</span>`,
+        `<span class="small">${o.deadline ? (o.deadline < Store.todayStr() ? `Closed ${fmtDate(o.deadline)}` : fmtDate(o.deadline)) : "No fixed date"}</span>`],
+      link: () => "opportunities.html"
+    },
+    projects: {
+      kind: "list", label: "Project showcase", singular: "project", icon: "grid", id: "id", idPrefix: "p", ...whole("projects"),
+      intro: "Student projects in the showcase on the Community page, in this order.",
+      fields: [
+        { k: "title", label: "Project name", required: true },
+        { k: "team", label: "Team", required: true, half: true, placeholder: "Names, separated by commas" },
+        { k: "branch", label: "Branch", half: true },
+        { k: "desc", label: "What it does", type: "textarea", required: true },
+        { k: "image", label: "Photo", type: "photo", ratio: RATIO.event },
+        { k: "link", label: "Link (optional)", type: "url", placeholder: "GitHub, a demo or a video" }
+      ],
+      heads: ["Project", "Team"],
+      columns: (x) => [withThumb(x.image, `<strong>${esc(x.title)}</strong>${sub(x.branch)}`), `<span class="small">${esc(x.team)}</span>`],
+      link: () => "community.html#projects"
+    },
+    achievements: {
+      kind: "list", label: "Achievements", singular: "achievement", icon: "check", id: "id", idPrefix: "w", ...whole("achievements"),
+      intro: "Student achievements on the Community page, newest first.",
+      sort: byDate("date"),
+      defaults: () => ({ date: Store.todayStr() }),
+      fields: [
+        { k: "title", label: "Achievement", required: true },
+        { k: "who", label: "Who", required: true, half: true },
+        { k: "date", label: "Date", type: "date", required: true, half: true },
+        { k: "desc", label: "A line about it", type: "textarea" }
+      ],
+      heads: ["Achievement", "Date"],
+      columns: (a) => [`<strong>${esc(a.title)}</strong>${sub(a.who)}`, fmtDate(a.date)],
+      link: () => "community.html#achievements"
+    },
+    testimonials: {
+      kind: "list", label: "Student voices", singular: "quote", icon: "message", id: "id", idPrefix: "t", ...whole("testimonials"),
+      intro: "Quotes from students on the Community page. Ask before you publish anyone's words.",
+      fields: [
+        { k: "quote", label: "Quote", type: "textarea", required: true },
+        { k: "name", label: "Name", required: true, half: true },
+        { k: "detail", label: "Branch and year", half: true }
+      ],
+      heads: ["Quote", "From"],
+      columns: (t) => [`<span class="small">${esc(t.quote)}</span>`, `<strong>${esc(t.name)}</strong>${sub(t.detail)}`],
+      link: () => "community.html#voices"
+    },
+    faqs: {
+      kind: "list", label: "Help desk questions", singular: "question", icon: "message", id: "id", idPrefix: "q", ...whole("faqs"),
+      intro: "Frequently asked questions on the Help desk page, grouped by topic.",
+      defaults: () => ({ topic: "Events" }),
+      fields: [
+        { k: "q", label: "Question", required: true },
+        { k: "topic", label: "Topic", required: true, half: true, placeholder: "Events, Council, Feedback, Campus..." },
+        { k: "a", label: "Answer", type: "textarea", required: true }
+      ],
+      heads: ["Question", "Topic"],
+      columns: (f) => [`<strong>${esc(f.q)}</strong>`, `<span class="tag plain">${esc(f.topic)}</span>`],
+      link: () => "help.html#faq"
+    },
+    volunteerRoles: {
+      kind: "list", label: "Volunteer roles", singular: "role", icon: "users", id: "id", idPrefix: "v", ...whole("volunteerRoles"),
+      intro: "Open volunteer roles on the Join us page. Applications arrive in the Inbox.",
+      defaults: () => ({ council: "general" }),
+      fields: [
+        { k: "title", label: "Role", required: true, half: true },
+        { k: "council", label: "Council", type: "select", options: councilOpts, half: true },
+        { k: "commitment", label: "Time needed", placeholder: "A few hours per event" },
+        { k: "desc", label: "What they do", type: "textarea", required: true }
+      ],
+      heads: ["Role", "Council"],
+      columns: (r) => [`<strong>${esc(r.title)}</strong>${sub(r.commitment)}`, UI.councilTag(r.council)],
+      link: () => "join.html#volunteer"
+    }
+  };
+
+  const TAB_SECTIONS = {
+    settings: ["site", "feedbackPositions"], colours: ["site"], hero: ["site"], socials: ["site"], popups: ["popups", "site"],
+    councils: ["councils", "leaders"], about: ["about", "mission"], guideLinks: ["guide"], guideDocs: ["guide"]
+  };
+  const PHOTO_FOLDER = { events: "events", posts: "posts", gallery: "gallery", hero: "hero", popups: "popups", councils: "people", projects: "gallery" };
+
+  // Sidebar
+  const ALL_GROUPS = [
+    ["", [["dashboard", "Dashboard", "grid"], ["feedback", "Inbox", "message"]]],
+    ["Content", [["events"], ["notices"], ["popups", "Pop-ups"], ["posts"], ["gallery"], ["opportunities"]]],
+    ["About us", [["about"], ["councils"], ["bearers"], ["faculty"]]],
+    ["Community", [["projects"], ["achievements"], ["testimonials"], ["guideLinks"], ["guideDocs"]]],
+    ["Help & join", [["faqs"], ["volunteerRoles"]]],
+    ["Website", [["settings"], ["colours", "Colours", "drop"], ["hero"], ["socials"]]],
+    ["Tools", [["admins", "Admins", "users"], ["photos", "Photo check", "image"], ["backup", "Backup & undo", "refresh"]]]
+  ];
+  const visibleGroups = () => {
+    const canAdmins = Store.mode === "supabase" && adminProfile && adminProfile.role === "owner";
+    return ALL_GROUPS
+      .map(([g, items]) => [g, items.filter(([k]) => k !== "admins" || canAdmins).map(([k, l, ic]) => [k, l || SCHEMAS[k].label, ic || SCHEMAS[k].icon])])
+      .filter(([, items]) => items.length);
+  };
+  const visibleTabs = () => visibleGroups().flatMap(([, items]) => items.map(([k]) => k));
+  const ALL_TABS = ALL_GROUPS.flatMap(([, items]) => items.map(([k]) => k));
+  let tab = ALL_TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard";
+
+  let authReady = false, adminSignedIn = false, adminIsAdmin = false, adminProfile = null, authErrorMsg = "";
+  let staleBanner = null, saveState = { state: "idle", text: "Ready", at: null };
+  let liveInboxPending = 0, unsubInbox = null, activeUploads = 0;
+
+  const authed = () => adminSignedIn && adminIsAdmin;
+  const go = (t) => { staleBanner = null; tab = t; history.replaceState(null, "", "#" + t); render(); scrollTo(0, 0); };
+  addEventListener("hashchange", () => { const t = location.hash.slice(1); if (visibleTabs().includes(t) && t !== tab) { staleBanner = null; tab = t; render(); } });
+
+  function checkStaleTab(currentTab) {
+    if (Store.mode !== "supabase") return null;
+    const latest = Store.meta(), loaded = Store.loadedVersions(), secs = TAB_SECTIONS[currentTab] || (SCHEMAS[currentTab] ? [currentTab] : []);
+    for (const sec of secs) {
+      const m = latest[sec];
+      if (m && loaded[sec] != null && Number(m.version) > Number(loaded[sec])) {
+        return { section: sec, by: m.updated_by_name || "Another admin", version: Number(m.version), at: m.updated_at || "" };
+      }
+    }
+    return null;
+  }
+  function updateSavePill() {
+    const pill = document.getElementById("adm-save-pill");
+    if (!pill) return;
+    pill.className = "adm-save-pill " + (saveState.state === "saving" ? "busy" : saveState.state === "saved" ? "ok" : (saveState.state === "error" || saveState.state === "conflict") ? "err" : "");
+    pill.innerHTML = `<span class="adm-dot" aria-hidden="true"></span><span>${esc(saveState.text)}</span>`;
+  }
+  function syncUploadLocks() {
+    const note = activeUploads > 0 ? "Waiting for photo upload…" : "";
+    ["#page-form", "#modal-form"].forEach((sel) => {
+      const btn = document.querySelector(`${sel} [type="submit"]`);
+      if (!btn || btn.dataset.saving === "1") return;
+      btn.disabled = activeUploads > 0;
+      if (note && !btn.dataset.origLabel) btn.dataset.origLabel = btn.innerHTML;
+      if (!note && btn.dataset.origLabel) { btn.innerHTML = btn.dataset.origLabel; delete btn.dataset.origLabel; }
+      else if (note) btn.textContent = "Uploading…";
+    });
+  }
+
+  document.addEventListener("store:save", (ev) => {
+    const d = ev.detail || {};
+    if (d.state === "saving") saveState = { state: "saving", text: "Saving…" };
+    else if (d.state === "saved") {
+      const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      saveState = { state: "saved", text: `Saved at ${t}` };
+      staleBanner = null;
+    } else if (d.state === "conflict") {
+      saveState = { state: "conflict", text: "Out of date — reload needed" };
+      staleBanner = d.conflict || { section: d.section, by: "Another admin" };
+      renderTopBar();
+    } else if (d.state === "error") {
+      saveState = { state: "error", text: "Couldn't save" };
+    }
+    updateSavePill();
+  });
+
+  async function refreshSessionAndData(reloadContent = false) {
+    const st = await Store.auth.status();
+    adminSignedIn = st.signedIn;
+    adminIsAdmin = st.isAdmin;
+    adminProfile = st.admin;
+    authErrorMsg = st.error || "";
+    authReady = true;
+    if (!authed()) {
+      if (unsubInbox) { unsubInbox(); unsubInbox = null; }
+      return;
+    }
+    if (Store.mode === "supabase") {
+      if (reloadContent) await Store.sync().catch(() => {});
+      const syncLoaded = reloadContent || !Object.keys(Store.loadedVersions()).length;
+      await Promise.all([Store.loadMeta(syncLoaded).catch(() => ({})), Store.inbox.load().catch(() => [])]);
+      bearerYear = years()[0];
+      if (!unsubInbox) {
+        unsubInbox = await Store.inbox.subscribe(async () => {
+          if (tab === "feedback") {
+            liveInboxPending++;
+            const badge = document.getElementById("fb-live-btn");
+            if (badge) { badge.hidden = false; badge.textContent = `${liveInboxPending} new update${liveInboxPending === 1 ? "" : "s"} — click to refresh`; }
+          } else {
+            await Store.inbox.load().catch(() => {});
+            const c = document.querySelector('[data-tab="feedback"] .count');
+            const n = openFeedback();
+            if (c) c.textContent = n || "";
+          }
+        }).catch(() => null);
+      }
+    }
+  }
+
+  function login() {
+    if (Store.mode === "supabase" && adminSignedIn && Store.auth.pendingPasswordSetup()) {
+      const kind = Store.auth.pendingPasswordSetup();
+      app.innerHTML = `<div class="container"><form class="card form login-box" id="pw-setup" style="padding:32px">
+        <div><h1 style="font-size:1.6rem">${kind === "invite" ? "Welcome to Council Admin" : "Set a new password"}</h1>
+          <p class="muted small" style="margin-top:6px">Choose a strong password for your admin account (${esc(adminProfile?.email || "")}).</p></div>
+        <div class="field"><label for="npw1">New password</label><input class="input" type="password" id="npw1" minlength="8" autocomplete="new-password" required></div>
+        <div class="field"><label for="npw2">Confirm password</label><input class="input" type="password" id="npw2" minlength="8" autocomplete="new-password" required></div>
+        <p class="small" id="err" style="color:var(--danger)" hidden></p>
+        <div class="login-links">
+          <button class="btn btn-primary" type="submit" id="pw-save-btn">Save password</button>
+          ${kind === "invite" ? `<button class="btn btn-ghost btn-sm" type="button" id="pw-skip">Continue without changing</button>` : ""}
+        </div>
+      </form></div>`;
+      document.getElementById("pw-skip")?.addEventListener("click", () => { Store.auth.clearPendingPasswordSetup(); render(); });
+      document.getElementById("pw-setup").onsubmit = async (e) => {
+        e.preventDefault();
+        const p1 = document.getElementById("npw1").value, p2 = document.getElementById("npw2").value, err = document.getElementById("err");
+        if (p1.length < 8) { err.textContent = "Use at least 8 characters."; err.hidden = false; return; }
+        if (p1 !== p2) { err.textContent = "Passwords do not match."; err.hidden = false; return; }
+        err.hidden = true;
+        const btn = document.getElementById("pw-save-btn"); btn.disabled = true; btn.textContent = "Saving…";
+        const res = await Store.auth.updatePassword(p1);
+        btn.disabled = false; btn.textContent = "Save password";
+        if (!res.ok) { err.textContent = res.error || "Could not update password."; err.hidden = false; return; }
+        UI.toast("Password updated");
+        await refreshSessionAndData(true);
+        render();
+      };
+      document.getElementById("npw1").focus();
+      return;
+    }
+
+    if (Store.mode === "supabase") {
+      if (adminSignedIn && !adminIsAdmin) {
+        app.innerHTML = `<div class="container"><div class="card form login-box" style="padding:32px">
+          <div><h1 style="font-size:1.5rem">Admin access required</h1>
+            <p class="muted small" style="margin-top:8px">This account is not listed as a council admin. Only council office bearers in the admin list can edit site content. Students never need to sign in to use the website.</p></div>
+          <button class="btn btn-outline" id="wrong-acc-out" type="button">Sign out and use another account</button>
+        </div></div>`;
+        document.getElementById("wrong-acc-out").onclick = async () => { await Store.auth.signOut(); await refreshSessionAndData(); render(); };
+        return;
+      }
+      app.innerHTML = `<div class="container"><form class="card form login-box" id="login" style="padding:32px">
+        <div><h1 style="font-size:1.6rem">Admin sign in</h1><p class="muted small" style="margin-top:6px">For council admins managing site content and inbox messages.</p></div>
+        <div class="field"><label for="em">Email</label><input class="input" type="email" id="em" autocomplete="email" required placeholder="president@college.edu"></div>
+        <div class="field" id="pw-wrap"><label for="pw">Password</label><input class="input" type="password" id="pw" autocomplete="current-password" required></div>
+        <p class="small" id="err" style="color:var(--danger)" ${authErrorMsg ? "" : "hidden"}>${esc(authErrorMsg)}</p>
+        <p class="small" id="ok-msg" style="color:var(--positive)" hidden></p>
+        <div class="login-links">
+          <button class="btn btn-primary" type="submit" id="login-btn">Sign in</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="forgot-btn">Forgot password?</button>
+        </div>
+        <p class="muted small" style="margin-top:8px">Students do not have accounts or logins — all public pages and forms work without signing in.</p>
+      </form></div>`;
+      let resetMode = false;
+      const err = document.getElementById("err"), okMsg = document.getElementById("ok-msg");
+      const btn = document.getElementById("login-btn"), fbtn = document.getElementById("forgot-btn");
+      fbtn.onclick = () => {
+        resetMode = !resetMode;
+        document.getElementById("pw-wrap").hidden = resetMode;
+        document.getElementById("pw").required = !resetMode;
+        btn.textContent = resetMode ? "Send reset link" : "Sign in";
+        fbtn.textContent = resetMode ? "Back to sign in" : "Forgot password?";
+        err.hidden = true; okMsg.hidden = true;
+      };
+      document.getElementById("login").onsubmit = async (e) => {
+        e.preventDefault();
+        err.hidden = true; okMsg.hidden = true;
+        const email = document.getElementById("em").value.trim(), pw = document.getElementById("pw").value;
+        btn.disabled = true; btn.textContent = resetMode ? "Sending…" : "Signing in…";
+        try {
+          if (resetMode) {
+            if (!email) { err.textContent = "Enter your email address first."; err.hidden = false; return; }
+            const r = await Store.auth.resetPassword(email);
+            if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
+            okMsg.textContent = "Check your email for the password reset link."; okMsg.hidden = false;
+            return;
+          }
+          const r = await Store.auth.signIn(email, pw);
+          if (!r.ok) { err.textContent = r.error || "Wrong email or password."; err.hidden = false; return; }
+          await refreshSessionAndData(true);
+          render();
+        } finally {
+          btn.disabled = false; btn.textContent = resetMode ? "Send reset link" : "Sign in";
+        }
+      };
+      document.getElementById("em").focus();
+      return;
+    }
+
+    app.innerHTML = `<div class="container"><form class="card form login-box" id="login" style="padding:32px">
+      <div><h1 style="font-size:1.6rem">Admin sign in</h1><p class="muted small" style="margin-top:6px">For office bearers managing site content.</p></div>
+      <div class="field"><label for="pw">Password</label><input class="input" type="password" id="pw" autocomplete="current-password" required></div>
+      <p class="small" id="err" style="color:var(--danger)" hidden>Wrong password.</p>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+      <div class="demo-note">Demo build: the password is <code>demo123</code>. Add your Supabase keys in <code>assets/js/config.js</code> to go live.</div>
+    </form></div>`;
+    document.getElementById("login").onsubmit = async (e) => {
+      e.preventDefault();
+      if (document.getElementById("pw").value === DEMO_PASSWORD) {
+        await Store.auth.signIn();
+        await refreshSessionAndData();
+        render();
+      } else document.getElementById("err").hidden = false;
+    };
+    document.getElementById("pw").focus();
+  }
+
+  const openFeedback = () => (Store.get("feedback") || []).filter((f) => !f.done).length;
+  function countFor(k) {
+    const s = SCHEMAS[k];
+    if (k === "feedback") return openFeedback() || null;
+    if (s && s.kind === "list") return s.load().length;
+    return null;
+  }
+
+  function render() {
+    Palette.apply(Palette.saved()); // a restored backup or a reset may have changed the colours
+    if (!authReady) {
+      app.innerHTML = `<div class="container" style="padding:64px 0"><p class="muted">Connecting…</p></div>`;
+      return;
+    }
+    if (Store.mode === "supabase" && adminSignedIn && Store.auth.pendingPasswordSetup()) return login();
+    if (!authed()) return login();
+
+    const groups = visibleGroups(), avail = visibleTabs();
+    if (!avail.includes(tab)) tab = "dashboard";
+    const here = groups.flatMap(([, items]) => items).find(([k]) => k === tab);
+
+    app.innerHTML = `<div class="admin-layout">
+      <div class="adm-mobile-bar">
+        <label class="adm-pick">${icon(here ? here[2] : "grid")}<span class="sr-only">Section</span>
+          <select class="select" id="adm-pick" aria-label="Admin section">${groups.map(([g, items]) => `<optgroup label="${g || "Overview"}">${items.map(([k, l]) => { const n = countFor(k); return `<option value="${k}" ${tab === k ? "selected" : ""}>${l}${n != null ? ` (${n})` : ""}</option>`; }).join("")}</optgroup>`).join("")}<optgroup label="Account"><option value="__logout">Sign out</option></optgroup></select>
+        </label>
+        <a class="btn btn-outline btn-sm" href="index.html" target="_blank" aria-label="View site">${icon("external")}</a>
+      </div>
+      <nav class="admin-side" aria-label="Admin sections">
+        ${groups.map(([g, items]) => `${g ? `<p class="adm-group">${g}</p>` : ""}${items.map(([k, l, ic]) => { const n = countFor(k); return `<button data-tab="${k}" class="${tab === k ? "active" : ""}" ${tab === k ? 'aria-current="page"' : ""}>${icon(ic)}${l}${n != null ? `<span class="count">${n}</span>` : ""}</button>`; }).join("")}`).join("")}
+        <div style="border-top:1px solid var(--line);margin:12px 0"></div>
+        <a class="adm-side-link" href="index.html" target="_blank">${icon("external")}View site</a>
+        <button id="logout">${icon("logout")}Sign out</button>
+      </nav>
+      <section class="admin-main"><div id="adm-top"></div><div id="panel"></div></section></div>`;
+    renderTopBar();
+    const signOut = async () => { await Store.auth.signOut(); await refreshSessionAndData(); render(); };
+    app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
+    document.getElementById("adm-pick").onchange = (e) => { if (e.target.value === "__logout") signOut(); else go(e.target.value); };
+    document.getElementById("logout").onclick = signOut;
+    const panel = document.getElementById("panel"), s = SCHEMAS[tab];
+    if (tab === "dashboard") dashboard(panel);
+    else if (tab === "feedback") feedback(panel);
+    else if (tab === "admins") adminsPanel(panel);
+    else if (tab === "photos") photoHealthPanel(panel);
+    else if (tab === "backup") backup(panel);
+    else if (tab === "colours") AdminColours.panel(panel, { head, icon, esc, render });
+    else if (s.kind === "form") formPanel(panel, tab);
+    else table(panel, tab);
+  }
+
+  function hasUnsavedFormEdits() {
+    return Array.from(document.querySelectorAll("#page-form input:not([type=file]), #page-form textarea, #modal-form input:not([type=file]), #modal-form textarea"))
+      .some((el) => (el.type === "checkbox" ? el.checked !== el.defaultChecked : el.value !== el.defaultValue));
+  }
+
+  function renderTopBar() {
+    const topEl = document.getElementById("adm-top");
+    if (!topEl || !authed()) return;
+    const conflict = staleBanner || checkStaleTab(tab);
+    const roleLabel = Store.mode === "supabase" ? (adminProfile?.role === "owner" ? "Owner" : "Editor") : "Demo mode";
+    topEl.innerHTML = `<div class="adm-bar">
+      <div class="adm-bar-left"><span>Signed in as <strong>${esc(adminProfile?.display_name || "Admin")}</strong></span><span class="tag plain">${esc(roleLabel)}</span></div>
+      <div class="adm-bar-right"><span class="adm-save-pill" id="adm-save-pill"></span>${Store.mode === "supabase" ? `<button class="btn btn-outline btn-sm" type="button" id="adm-refresh">${icon("refresh")} Reload</button>` : ""}</div>
+    </div>${conflict ? `<div class="adm-banner warn" role="alert"><span><strong>${esc(conflict.by || "Another admin")}</strong> changed ${esc(Store.SECTIONS[conflict.section] || conflict.section || "this section")} after you opened it. Reload the latest content before saving so nobody's edits are lost.</span>
+      <div class="adm-banner-actions"><button class="btn btn-primary btn-sm" type="button" id="adm-reload-latest">Reload latest</button><button class="btn btn-ghost btn-sm" type="button" id="adm-dismiss-stale">Dismiss</button></div></div>` : ""}`;
+    updateSavePill();
+    const doReload = async (toastMsg) => {
+      if (hasUnsavedFormEdits() && !confirm("Reloading latest content will clear your unsaved typing on this screen. Continue?")) return;
+      staleBanner = null;
+      await refreshSessionAndData(true);
+      saveState = { state: "idle", text: "Reloaded latest" };
+      UI.toast(toastMsg);
+      render();
+    };
+    document.getElementById("adm-refresh")?.addEventListener("click", () => doReload("Reloaded latest content"));
+    document.getElementById("adm-reload-latest")?.addEventListener("click", () => doReload("Latest content loaded"));
+    document.getElementById("adm-dismiss-stale")?.addEventListener("click", () => {
+      staleBanner = null;
+      const b = topEl.querySelector(".adm-banner");
+      if (b) b.remove();
+    });
+  }
+
+  const head = (title, intro, right = "") => `<div class="top"><div><h1 style="font-size:1.8rem">${title}</h1>${intro ? `<p class="muted">${intro}</p>` : ""}</div>${right}</div>`;
+
+  // ---------- Dashboard: headline numbers, charts and lists, all from the site's own content ----------
+  // One data colour (the site's orange) on quiet greys; "now" is marked with a labelled line, not another colour.
+  // Every chart has a hover tooltip and a hidden table for screen readers.
+  let dvTipEl = null;
+  function tipAt(html, cx, cy) {
+    if (!dvTipEl) { dvTipEl = document.createElement("div"); dvTipEl.className = "dv-tip"; dvTipEl.setAttribute("role", "status"); document.body.appendChild(dvTipEl); }
+    dvTipEl.innerHTML = html; dvTipEl.classList.add("on");
+    const r = dvTipEl.getBoundingClientRect();
+    let x = cx + 14, y = cy - r.height - 12;
+    if (x + r.width > innerWidth - 8) x = cx - r.width - 14;
+    if (y < 8) y = cy + 18;
+    dvTipEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  const tipOff = () => dvTipEl && dvTipEl.classList.remove("on");
+  const ticksFor = (max) => { const m = Math.max(1, max), step = m <= 5 ? 1 : m <= 10 ? 2 : Math.ceil(m / 5); return { step, top: Math.ceil(m / step) * step }; };
+  const srTable = (caption, head, rows) => `<table class="sr-only"><caption>${esc(caption)}</caption><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+
+  // vertical bars: one per period, rounded top, a dashed "Now" line
+  function barChart(el, data, { now = -1, label = "" } = {}) {
+    const W = Math.max(280, el.clientWidth), H = 268, pad = { l: 30, r: 8, t: 40, b: 34 };
+    const { step, top } = ticksFor(Math.max(...data.map((d) => d.v)));
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b, bw = iw / data.length, barW = Math.min(34, bw * 0.56), base = pad.t + ih;
+    const y = (v) => base - (v / top) * ih;
+    let g = "";
+    for (let v = 0; v <= top; v += step) g += `<line class="dv-grid${v === 0 ? " dv-base" : ""}" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="dv-axis" x="${pad.l - 10}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    if (now >= 0) { const cx = pad.l + bw * (now + 0.5); g += `<line class="dv-now" x1="${cx}" x2="${cx}" y1="18" y2="${data[now].v ? y(data[now].v) - 18 : base}"/><text class="dv-now-l" x="${cx}" y="11" text-anchor="middle">Now</text>`; }
+    data.forEach((d, i) => {
+      const cx = pad.l + bw * (i + 0.5), x0 = cx - barW / 2, x1 = cx + barW / 2, h = (d.v / top) * ih, t0 = base - h, r = Math.min(4, h, barW / 2);
+      if (h > 0) g += `<path class="dv-bar" data-i="${i}" d="M${x0},${base} V${t0 + r} Q${x0},${t0} ${x0 + r},${t0} H${x1 - r} Q${x1},${t0} ${x1},${t0 + r} V${base} Z"/>`;
+      if (d.v) g += `<text class="dv-val" x="${cx}" y="${t0 - 6}" text-anchor="middle">${d.v}</text>`;
+      g += `<text class="dv-axis${i === now ? " dv-axis-now" : ""}" x="${cx}" y="${base + 18}" text-anchor="middle">${esc(d.label)}</text>`;
+      if (d.sub) g += `<text class="dv-axis dv-axis-sub" x="${cx}" y="${base + 30}" text-anchor="middle">${esc(d.sub)}</text>`;
+      g += `<rect class="dv-hit" data-i="${i}" x="${pad.l + bw * i}" y="${pad.t}" width="${bw}" height="${ih + 20}"/>`;
+    });
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}</svg>`;
+    const bars = el.querySelectorAll(".dv-bar");
+    el.querySelectorAll(".dv-hit").forEach((h) => {
+      const i = +h.dataset.i;
+      h.addEventListener("pointermove", (e) => { bars.forEach((b) => b.classList.toggle("on", +b.dataset.i === i)); el.classList.add("hovering"); tipAt(data[i].tip, e.clientX, e.clientY); });
+      h.addEventListener("pointerleave", () => { el.classList.remove("hovering"); bars.forEach((b) => b.classList.remove("on")); tipOff(); });
+    });
+  }
+
+  // a line over time with a soft fill, dots, and a crosshair that follows the pointer
+  function lineChart(el, data, { label = "" } = {}) {
+    const W = Math.max(280, el.clientWidth), H = 216, pad = { l: 30, r: 14, t: 18, b: 30 }, n = data.length;
+    const { step, top } = ticksFor(Math.max(...data.map((d) => d.v)));
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b, base = pad.t + ih;
+    const x = (i) => pad.l + (n > 1 ? (i / (n - 1)) * iw : iw / 2), y = (v) => base - (v / top) * ih;
+    let g = "";
+    for (let v = 0; v <= top; v += step) g += `<line class="dv-grid${v === 0 ? " dv-base" : ""}" x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="dv-axis" x="${pad.l - 10}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    // a smooth curve that never overshoots below zero
+    const pts = data.map((d, i) => [x(i), y(d.v)]);
+    let path = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < n; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], mx = (ax + bx) / 2; path += ` C${mx},${ay} ${mx},${by} ${bx},${by}`; }
+    g += `<path class="dv-area" d="${path} L${pts[n - 1][0]},${base} L${pts[0][0]},${base} Z"/><path class="dv-line" d="${path}"/>`;
+    const every = Math.ceil(n / 6);
+    data.forEach((d, i) => { if ((i % every === 0 && n - 1 - i >= every) || i === n - 1) g += `<text class="dv-axis${i === n - 1 ? " dv-axis-now" : ""}" x="${x(i)}" y="${base + 20}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(d.label)}</text>`; });
+    g += `<line class="dv-cross" x1="0" x2="0" y1="${pad.t}" y2="${base}"/>`;
+    pts.forEach(([px, py], i) => (g += `<circle class="dv-dot" data-i="${i}" cx="${px}" cy="${py}" r="4"/>`));
+    g += `<rect class="dv-hit" x="${pad.l - 10}" y="${pad.t}" width="${iw + 20}" height="${ih}"/>`;
+    el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}</svg>`;
+    const svg = el.querySelector("svg"), cross = el.querySelector(".dv-cross"), dots = el.querySelectorAll(".dv-dot"), hit = el.querySelector(".dv-hit");
+    hit.addEventListener("pointermove", (e) => {
+      const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, i = Math.max(0, Math.min(n - 1, Math.round(((mx - pad.l) / iw) * (n - 1))));
+      cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); el.classList.add("hovering");
+      dots.forEach((dd) => dd.classList.toggle("on", +dd.dataset.i === i));
+      tipAt(data[i].tip, e.clientX, e.clientY);
+    });
+    hit.addEventListener("pointerleave", () => { el.classList.remove("hovering"); dots.forEach((dd) => dd.classList.remove("on")); tipOff(); });
+  }
+
+  // ranked horizontal bars, as HTML: label, bar, value
+  function hbars(rows, { unit = "" } = {}) {
+    const max = Math.max(1, ...rows.map((r) => r.v));
+    return `<div class="dv-hbars">${rows.map((r) => `<div class="dv-hrow" data-tip="${esc(r.tip || "")}">
+        <span class="dv-hlabel">${r.dot ? `<i class="dv-dot-key" style="background:${r.dot}"></i>` : ""}<span>${esc(r.label)}</span></span>
+        <span class="dv-htrack"><i style="width:${r.v ? Math.max(3, (r.v / max) * 100) : 0}%"></i></span>
+        <span class="dv-hval">${r.v}${r.note ? `<small>${esc(r.note)}</small>` : ""}</span></div>`).join("")}</div>`;
+  }
+
+  function dashboard(p) {
+    const today = Store.todayStr(), T = UI.parseDate(today), MON = UI.MONTHS;
+    const dayDiff = (s) => Math.round((UI.parseDate(s) - T) / 86400000);
+    const whenText = (n) => (n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const events = Store.events(), up = Store.upcomingEvents(), posts = Store.posts(), inbox = Store.get("feedback") || [], opps = Store.opportunities();
+    const open = inbox.filter((f) => !f.done), weekAgo = new Date(T); weekAgo.setDate(T.getDate() - 7);
+    const newWeek = inbox.filter((f) => f.date >= iso(weekAgo)).length, ym = today.slice(0, 7);
+    const soon = opps.filter((o) => o.deadline && dayDiff(o.deadline) <= 10).length;
+    const ann = SEED.site.announcement || {}, popN = Popup.live(SEED.popups).length, popOn = (SEED.site.popup || {}).on !== false;
+    const kpis = [
+      ["events", "calendar", "Upcoming events", up.length, up[0] ? `Next: ${up[0].title}, ${whenText(dayDiff(up[0].start)).toLowerCase()}` : "Nothing scheduled"],
+      ["feedback", "message", "Waiting in the inbox", open.length, `${newWeek} new in the last 7 days`],
+      ["posts", "pen", "Blog posts", posts.length, `${posts.filter((x) => x.date.slice(0, 7) === ym).length} published this month`],
+      ["opportunities", "globe", "Open opportunities", opps.length, soon ? `${soon} closing in the next 10 days` : "None closing in the next 10 days"]
+    ];
+    const dateLine = `${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][T.getDay()]}, ${T.getDate()} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][T.getMonth()]} ${T.getFullYear()}`;
+
+    // events per month across the semester
+    const months = [];
+    if (events.length) {
+      const first = UI.parseDate(events[0].start), lastE = events[events.length - 1];
+      for (let mo = new Date(first.getFullYear(), first.getMonth(), 1); mo <= UI.parseDate(lastE.end || lastE.start); mo = new Date(mo.getFullYear(), mo.getMonth() + 1, 1)) months.push(mo);
+    }
+    const monthData = months.map((mo, i) => {
+      const key = iso(mo).slice(0, 7), list = events.filter((e) => e.start.slice(0, 7) === key);
+      return { label: MON[mo.getMonth()], sub: i === 0 || mo.getMonth() === 0 ? String(mo.getFullYear()) : "", v: list.length,
+        tip: `<strong>${MON[mo.getMonth()]} ${mo.getFullYear()}</strong><span>${list.length} ${list.length === 1 ? "event" : "events"}</span>${list.length ? `<ul>${list.map((e) => `<li>${esc(e.title)}</li>`).join("")}</ul>` : ""}` };
+    });
+    const nowIdx = months.findIndex((mo) => iso(mo).slice(0, 7) === ym);
+
+    // what was published each month, last 6 months: blog posts, notices and achievements
+    const notices = Store.notices(), wins = Store.get("achievements") || [];
+    const weekData = Array.from({ length: 6 }, (_, k) => {
+      const mo = new Date(T.getFullYear(), T.getMonth() - 5 + k, 1), key = iso(mo).slice(0, 7), inM = (a) => a.filter((x) => (x.date || "").slice(0, 7) === key).length;
+      const c = [["Blog posts", inM(posts)], ["Notices", inM(notices)], ["Achievements", inM(wins)]], v = c.reduce((a, [, n]) => a + n, 0);
+      return { label: k === 5 ? "This month" : MON[mo.getMonth()], v, tip: `<strong>${MON[mo.getMonth()]} ${mo.getFullYear()}</strong><span>${v} published</span><ul>${c.map(([l, n]) => `<li>${l}: ${n}</li>`).join("")}</ul>` };
+    });
+    // inbox by kind, blog posts by section, events by council
+    const kindRows = KINDS.filter(([k]) => k !== "all").map(([k, l]) => { const all = inbox.filter((f) => kindOf(f) === k), o = all.filter((f) => !f.done).length; return { label: l, v: all.length, note: `${o} open`, tip: `${l}: ${all.length} in total, ${o} waiting`, k }; }).sort((a, b) => b.v - a.v);
+    const secRows = (SEED.site.blogCategories || ["Event reports"]).map((c) => { const v = posts.filter((x) => (x.category || "Event reports") === c).length; return { label: c, v, tip: `${c}: ${v} ${v === 1 ? "post" : "posts"}` }; }).sort((a, b) => b.v - a.v);
+    const councilRows = SEED.councils.map((c) => { const v = events.filter((e) => e.council === c.slug).length; return { label: UI.COUNCILS[c.slug].name, v, dot: UI.COUNCILS[c.slug].hex, tip: `${c.name}: ${v} ${v === 1 ? "event" : "events"} this year` }; }).sort((a, b) => b.v - a.v);
+    const closing = opps.filter((o) => o.deadline).slice(0, 4);
+    const regCount = (e) => regCountFor(e, inbox);
+
+    p.innerHTML = `<div class="dash">
+      <header class="dash-head">
+        <div><p class="dash-date">${dateLine}</p><h1>Dashboard</h1></div>
+        <div class="dash-head-actions"><a class="btn btn-outline btn-sm" href="index.html" target="_blank">${icon("external")} View site</a><button class="btn btn-primary btn-sm" data-new="events">${icon("plus")} New event</button></div>
+      </header>
+
+      <div class="dash-kpis">${kpis.map(([k, ic, l, v, note]) => `<button class="dash-kpi" type="button" data-go="${k}">
+        <span class="dash-kpi-l">${icon(ic)}${l}</span><strong>${v}</strong><span class="dash-kpi-n">${esc(note)}</span></button>`).join("")}</div>
+
+      <div class="dash-quick">
+        <button class="btn btn-outline btn-sm" data-new="notices">${icon("plus")} Notice</button>
+        <button class="btn btn-outline btn-sm" data-new="posts">${icon("upload")} Blog post</button>
+        <button class="btn btn-outline btn-sm" data-new="gallery">${icon("image")} Photos</button>
+        <button class="btn btn-outline btn-sm" data-new="opportunities">${icon("plus")} Opportunity</button>
+        <button class="btn btn-outline btn-sm" data-go="feedback">${icon("message")} Open the inbox</button>
+      </div>
+
+      <div class="dash-grid">
+        <section class="card dash-card s-8">
+          <div class="dash-card-h"><div><h2>Events per month</h2><p>Every event on the calendar this academic year</p></div><span class="dash-figure">${events.length}<small>events</small></span></div>
+          <div class="dv" id="ch-months"></div>
+          ${srTable("Events per month", ["Month", "Events"], monthData.map((d, i) => [`${d.label} ${months[i].getFullYear()}`, d.v]))}
+        </section>
+        <section class="card dash-card s-4">
+          <div class="dash-card-h"><div><h2>Coming up</h2><p>The next events, with sign-ups so far</p></div></div>
+          <div class="dash-list">${up.slice(0, 5).map((e) => `<a class="dash-ev" href="event.html?slug=${encodeURIComponent(e.slug)}" target="_blank">${UI.dateChip(e.start)}
+            <span><strong>${esc(e.title)}</strong><small>${whenText(dayDiff(e.start))} · ${(e.reg || "site") === "site" ? `${regCount(e)} signed up` : e.reg === "link" ? "Sign-up by link" : "No sign-up"}</small></span></a>`).join("") || `<p class="muted small">Nothing scheduled.</p>`}</div>
+        </section>
+
+        <section class="card dash-card s-7">
+          <div class="dash-card-h"><div><h2>Published on the site</h2><p>Blog posts, notices and achievements added each month</p></div><span class="dash-figure">${weekData.reduce((a, d) => a + d.v, 0)}<small>in 6 months</small></span></div>
+          <div class="dv" id="ch-weeks"></div>
+          ${srTable("Published on the site per month", ["Month", "Items"], weekData.map((d) => [d.label, d.v]))}
+        </section>
+        <section class="card dash-card s-5">
+          <div class="dash-card-h"><div><h2>Inbox by kind</h2><p>All messages, and how many still wait for a reply</p></div></div>
+          ${hbars(kindRows)}
+          <button class="btn btn-ghost btn-sm dash-more" data-go="feedback">Go to the inbox ${icon("arrowRight")}</button>
+        </section>
+
+        <section class="card dash-card s-4">
+          <div class="dash-card-h"><div><h2>Blog posts by section</h2><p>Tabs on Blogs & insights</p></div></div>
+          ${hbars(secRows)}
+        </section>
+        <section class="card dash-card s-4">
+          <div class="dash-card-h"><div><h2>Events by council</h2><p>Who is running the calendar</p></div></div>
+          ${hbars(councilRows)}
+        </section>
+        <section class="card dash-card s-4">
+          <div class="dash-card-h"><div><h2>Closing soon</h2><p>Opportunities with a last date</p></div></div>
+          <div class="dash-list">${closing.map((o) => { const n = Math.max(0, dayDiff(o.deadline)); return `<div class="dash-op"><span><strong>${esc(o.title)}</strong><small>${esc(o.org)}</small></span>
+            <span class="dash-op-d ${n <= 10 ? "soon" : ""}"><b>${n}</b><small>${n === 1 ? "day" : "days"}</small></span>
+            <span class="dv-htrack"><i style="width:${Math.max(3, 100 - Math.min(100, (n / 60) * 100))}%"></i></span></div>`; }).join("") || `<p class="muted small">No dated opportunities.</p>`}</div>
+        </section>
+
+        <section class="card dash-card s-8">
+          <div class="dash-card-h"><div><h2>Waiting in the inbox</h2><p>The newest messages that still need a reply</p></div><span class="dash-figure">${open.length}<small>open</small></span></div>
+          <div class="dash-inbox">${open.slice(0, 5).map((f) => `<div class="dash-msg"><span class="tag plain">${esc(f.type)}</span>
+            <span><strong>${esc(f.position ? `To: ${f.position}` : f.name ? `From: ${f.name}` : "Anonymous")}</strong><small>${esc(f.message)}</small></span><span class="muted small">${fmtDate(f.date)}</span></div>`).join("") || `<p class="muted small">Nothing waiting. Everything has been answered.</p>`}</div>
+        </section>
+        <section class="card dash-card s-4">
+          <div class="dash-card-h"><div><h2>On the site now</h2><p>What visitors see on the Home page</p></div></div>
+          <div class="dash-status">
+            <button type="button" data-go="popups"><span>${icon("megaphone")}Pop-ups</span><b class="${popOn && popN ? "on" : ""}">${popOn ? `${popN} showing` : "Off"}</b></button>
+            <button type="button" data-go="settings"><span>${icon("bell")}Announcement bar</span><b class="${ann.on ? "on" : ""}">${ann.on ? "On" : "Off"}</b></button>
+            <button type="button" id="hero-toggle" title="Switch the Home page animation"><span>${icon("refresh")}Home hero</span><b class="on">${SEED.site.heroStyle === "wave" ? "Wave" : "Students walking"}</b></button>
+            <button type="button" data-go="colours"><span>${icon("drop")}Colours</span><b class="on">${esc(Palette.saved().name)}</b></button>
+            <button type="button" data-go="notices"><span>${icon("bell")}Notices</span><b>${Store.notices().filter((n) => n.pinned).length} pinned</b></button>
+          </div>
+        </section>
+      </div>
+
+      <details class="card dash-guide">
+        <summary><span>${icon("image")} Photo size guide</span><span class="muted small">Shapes that are not cut off on the site</span></summary>
+        <div class="rg-rows">${Object.values(RATIO).map((r) => `<div class="rg-row"><span class="rg-frame" style="aspect-ratio:${r.w}/${r.h}"><span>${r.w}:${r.h}</span></span>
+          <div><strong>${r.name}</strong><br><span class="small">${ratioLabel(r)}, at least ${minSize(r)}</span><br><span class="muted small">${r.where}</span></div></div>`).join("")}</div>
+      </details>
+    </div>`;
+
+    const drawCharts = () => {
+      const m = document.getElementById("ch-months"), w = document.getElementById("ch-weeks");
+      if (m && monthData.length) barChart(m, monthData, { now: nowIdx, label: `Events per month: ${monthData.map((d) => `${d.label} ${d.v}`).join(", ")}` });
+      if (w) lineChart(w, weekData, { label: `Items published per month over the last 6 months: ${weekData.map((d) => `${d.label} ${d.v}`).join(", ")}` });
+    };
+    drawCharts();
+    clearTimeout(dashboard._t);
+    if (!dashboard._bound) { dashboard._bound = true; addEventListener("resize", () => { clearTimeout(dashboard._t); dashboard._t = setTimeout(() => { if (tab === "dashboard" && document.getElementById("ch-months")) dashboard._redraw && dashboard._redraw(); }, 150); }); }
+    dashboard._redraw = drawCharts;
+    // tooltips on the bar lists
+    p.querySelectorAll(".dv-hrow").forEach((row) => {
+      row.addEventListener("pointermove", (e) => tipAt(esc(row.dataset.tip), e.clientX, e.clientY));
+      row.addEventListener("pointerleave", tipOff);
+    });
+
+    p.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { tipOff(); go(b.dataset.go); }));
+    p.querySelectorAll("[data-new]").forEach((b) => (b.onclick = () => { go(b.dataset.new); edit(b.dataset.new, null); }));
+    // one tap switches the Home page animation between the wave and the students walking
+    document.getElementById("hero-toggle").onclick = async () => {
+      const btn = document.getElementById("hero-toggle");
+      const site = Store.get("site");
+      site.heroStyle = site.heroStyle === "wave" ? "crowd" : "wave";
+      btn.disabled = true;
+      try {
+        if (await Store.set("site", site)) { UI.toast(`Home hero is now: ${site.heroStyle === "wave" ? "Wave" : "Students walking"}`); render(); }
+        else UI.toast(Store.lastError() || "Could not switch hero");
+      } finally { btn.disabled = false; }
+    };
+  }
+
+  // ---------- Lists ----------
+  function rowsOf(s) {
+    const rows = s.load().map((it, i) => ({ it, i }));
+    if (s.sort) rows.sort((a, b) => s.sort(a.it, b.it));
+    return rows;
+  }
+  const refOf = (s, it, i) => (s.id ? String(it[s.id]) : String(i));
+  const indexOf = (s, all, ref) => (s.id ? all.findIndex((x) => String(x[s.id]) === ref) : +ref);
+  const nameOf = (it) => it.title || it.name || it.caption || it.label || "this item";
+
+  // 12 rows a page in every table; each section remembers its page
+  const PER = 12, pageOf = {};
+  function table(p, name) {
+    const s = SCHEMAS[name], rows = rowsOf(s), movable = !s.id && !s.sort;
+    const pg = pageOf[name] = Math.min(pageOf[name] || 1, Math.max(1, Math.ceil(rows.length / PER))), offset = (pg - 1) * PER;
+    p.innerHTML = head(s.label, s.intro, s.fixed ? "" : `<button class="btn btn-primary" id="add">${icon("plus")} New ${s.singular}</button>`) +
+      (s.toolbar ? s.toolbar() : "") +
+      (rows.length ? `<div class="table-wrap"><table><thead><tr>${s.heads.map((h) => `<th>${h}</th>`).join("")}<th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+      ${UI.page(rows, pg, PER).map(({ it, i }, k) => { const n = offset + k, ref = esc(refOf(s, it, i)); return `<tr>${s.columns(it).map((c, j) => `<td data-label="${esc(s.heads[j] || "")}">${c}</td>`).join("")}<td class="td-actions"><div class="actions">
+        ${movable ? `<button class="icon-btn" data-up="${i}" title="Move up" aria-label="Move up" ${n === 0 ? "disabled" : ""}><span class="rot-up">${icon("chevronLeft")}</span></button>
+        <button class="icon-btn" data-down="${i}" title="Move down" aria-label="Move down" ${n === rows.length - 1 ? "disabled" : ""}><span class="rot-down">${icon("chevronLeft")}</span></button>` : ""}
+        ${s.preview ? `<button class="icon-btn" data-preview="${ref}" title="Preview" aria-label="Preview ${esc(nameOf(it))}">${icon("eye")}</button>` : ""}
+        ${s.link ? `<a class="icon-btn" href="${esc(s.link(it))}" target="_blank" title="View on the site" aria-label="View on the site">${icon("external")}</a>` : ""}
+        <button class="icon-btn" data-edit="${ref}" title="Edit" aria-label="Edit ${esc(nameOf(it))}">${icon("edit")}</button>
+        ${s.fixed ? "" : `<button class="icon-btn" data-del="${ref}" title="Delete" aria-label="Delete ${esc(nameOf(it))}" style="color:var(--danger)">${icon("trash")}</button>`}</div></td></tr>`; }).join("")}
+      </tbody></table></div><nav id="t-pages"></nav>` : `<div class="empty">Nothing here yet.${s.fixed ? "" : ` Use “New ${s.singular}” to add one.`}</div>`);
+    UI.pager(document.getElementById("t-pages"), { total: rows.length, per: PER, page: pg, label: s.label.toLowerCase(), target: "#panel", onChange: (k) => { pageOf[name] = k; render(); } });
+    document.getElementById("add")?.addEventListener("click", () => edit(name, null));
+    if (s.wireToolbar) s.wireToolbar();
+    p.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => edit(name, b.dataset.edit)));
+    p.querySelectorAll("[data-preview]").forEach((b) => (b.onclick = () => { const all = s.load(); s.preview(all[indexOf(s, all, b.dataset.preview)]); }));
+    p.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+      const all = s.load(), k = indexOf(s, all, b.dataset.del);
+      if (k < 0 || !confirm(`Delete "${nameOf(all[k])}"?`)) return;
+      all.splice(k, 1);
+      b.disabled = true;
+      try {
+        if (await s.save(all)) { UI.toast(`${cap(s.singular)} deleted`); render(); }
+        else UI.toast(Store.lastError() || "Could not delete");
+      } finally { b.disabled = false; }
+    }));
+    const move = async (i, d, btn) => {
+      const all = s.load(), j = i + d;
+      if (j < 0 || j >= all.length) return;
+      [all[i], all[j]] = [all[j], all[i]];
+      if (btn) btn.disabled = true;
+      try {
+        if (await s.save(all)) render();
+        else UI.toast(Store.lastError() || "Could not save order");
+      } finally { if (btn) btn.disabled = false; }
+    };
+    p.querySelectorAll("[data-up]").forEach((b) => (b.onclick = () => move(+b.dataset.up, -1, b)));
+    p.querySelectorAll("[data-down]").forEach((b) => (b.onclick = () => move(+b.dataset.down, 1, b)));
+  }
+
+  // ---------- Feedback inbox ----------
+  let fbFilter = "open", fbPage = 1, fbKind = "all";
+  // Kinds of message and where they come from
+  const KINDS = [["all", "Everything"], ["help", "Questions & feedback"], ["Registration", "Event registrations"], ["join", "Join & volunteer"], ["ideas", "Ideas & contributions"]];
+  const kindOf = (f) => f.type === "Registration" ? "Registration" : ["Join", "Volunteer", "Collaboration"].includes(f.type) ? "join" : ["Idea", "Contribution"].includes(f.type) ? "ideas" : "help";
+  function feedback(p) {
+    const raw = Store.get("feedback") || [];
+    const all = raw.filter((f) => fbKind === "all" || kindOf(f) === fbKind), matching = all.filter((f) => fbFilter === "all" || (fbFilter === "open" ? !f.done : f.done));
+    fbPage = Math.min(fbPage, Math.max(1, Math.ceil(matching.length / 10)));
+    const items = UI.page(matching, fbPage, 10);
+    const n = { open: all.filter((f) => !f.done).length, done: all.filter((f) => f.done).length, all: all.length };
+    const who = (f) => f.position ? `To: ${esc(f.position)}` : f.name ? `From: ${esc(f.name)}` : "Anonymous";
+    const extra = (f) => [f.event && `Event: ${esc(f.event)}`, f.kind && f.kind !== f.type && esc(f.kind), f.title && `“${esc(f.title)}”`, f.interest && `For: ${esc(f.interest)}`, f.roll && `Roll no. ${esc(f.roll)}`, f.branch && esc(f.branch), f.phone && `<a href="tel:${esc(f.phone)}" style="color:var(--accent)">${esc(f.phone)}</a>`].filter(Boolean).join(" · ");
+    p.innerHTML = head("Inbox", "Everything sent from the site: the Help desk, event registrations, Join us and ideas from the Community page.") + `
+      <div class="adm-toolbar"><label class="small muted" for="fb-kind">Show</label><select class="select" id="fb-kind">${KINDS.map(([k, l]) => `<option value="${k}" ${fbKind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+        ${Store.mode === "supabase" ? `<button class="btn btn-outline btn-sm" type="button" id="fb-live-btn" ${liveInboxPending ? "" : "hidden"}>${liveInboxPending} new update${liveInboxPending === 1 ? "" : "s"} — click to refresh</button>` : ""}</div>
+      <div class="tabs adm-tabs" role="tablist">${[["open", "Open"], ["done", "Handled"], ["all", "All"]].map(([k, l]) => `<button class="tab ${fbFilter === k ? "active" : ""}" data-f="${k}" role="tab" aria-selected="${fbFilter === k}">${l} <span class="muted">${n[k]}</span></button>`).join("")}</div>
+      ${items.length ? items.map((f) => `<div class="card adm-fb ${f.done ? "done" : ""}"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+        <div><strong>${who(f)}</strong> <span class="tag plain" style="margin-left:6px;${f.type === "Complaint" ? "color:var(--danger)" : ""}">${esc(f.type)}</span>${f.done ? ` <span class="tag plain">Handled</span>` : ""}</div>
+        <span class="muted small">${fmtDate(f.date)} · ${f.email ? `<a href="mailto:${esc(f.email)}" style="color:var(--accent)">${esc(f.email)}</a>` : "Anonymous"}</span></div>
+        ${extra(f) ? `<p class="muted small" style="margin-bottom:6px">${extra(f)}</p>` : ""}<p>${esc(f.message)}</p>
+        <div class="adm-fb-actions"><button class="btn btn-outline btn-sm" data-done="${esc(f.id)}">${icon(f.done ? "refresh" : "check")} ${f.done ? "Mark as open" : "Mark as handled"}</button>
+        <button class="btn btn-danger btn-sm" data-del="${esc(f.id)}">${icon("trash")} Delete</button></div></div>`).join("") : `<div class="empty">${fbFilter === "open" ? "Nothing waiting. Everything here has been handled." : "No messages here."}</div>`}<nav id="f-pages"></nav>`;
+    UI.pager(document.getElementById("f-pages"), { total: matching.length, per: 10, page: fbPage, label: "messages", target: "#panel", onChange: (k) => { fbPage = k; render(); } });
+    document.getElementById("fb-live-btn")?.addEventListener("click", async () => {
+      liveInboxPending = 0;
+      await Store.inbox.load().catch(() => {});
+      render();
+    });
+    p.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { fbFilter = b.dataset.f; fbPage = 1; render(); }));
+    document.getElementById("fb-kind").onchange = (e) => { fbKind = e.target.value; fbPage = 1; render(); };
+    p.querySelectorAll("[data-done]").forEach((b) => (b.onclick = async () => {
+      const f = (Store.get("feedback") || []).find((x) => x.id === b.dataset.done);
+      if (!f) return;
+      b.disabled = true;
+      try {
+        if (await Store.inbox.setDone(f.id, !f.done)) { UI.toast(!f.done ? "Marked as handled" : "Marked as open"); render(); }
+        else UI.toast(Store.lastError() || "Could not update message");
+      } finally { b.disabled = false; }
+    }));
+    p.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Delete this message?")) return;
+      b.disabled = true;
+      try {
+        if (await Store.inbox.remove(b.dataset.del)) { UI.toast("Message deleted"); render(); }
+        else UI.toast(Store.lastError() || "Could not delete message");
+      } finally { b.disabled = false; }
+    }));
+  }
+
+  // ---------- Admins management (owner only, Supabase mode) ----------
+  async function adminsPanel(p) {
+    p.innerHTML = head("Admins", "People who can sign in to manage the website and inbox. Only owners can manage this list.") +
+      `<p class="muted">Loading admins…</p>`;
+    let rows = [];
+    try { rows = await Store.admins.list(); }
+    catch (err) { p.innerHTML = head("Admins", "") + `<div class="empty">${esc(err.message || "Could not load admins.")}</div>`; return; }
+
+    p.innerHTML = head("Admins", "People who can sign in to manage the website and inbox. Students never log in — only council admins appear here.") + `
+      <div class="table-wrap" style="margin-bottom:24px"><table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>${rows.map((a) => `<tr>
+          <td><strong>${esc(a.display_name || "Admin")}</strong>${a.user_id === adminProfile?.user_id ? ` <span class="tag plain">You</span>` : ""}</td>
+          <td>${esc(a.email || "")}</td>
+          <td><select class="select" data-admin-role="${esc(a.user_id)}" style="width:auto">
+            <option value="owner" ${a.role === "owner" ? "selected" : ""}>Owner</option>
+            <option value="editor" ${a.role === "editor" ? "selected" : ""}>Editor</option>
+          </select></td>
+          <td class="td-actions"><button class="btn btn-outline btn-sm" type="button" data-admin-del="${esc(a.user_id)}" ${rows.filter((x) => x.role === "owner").length <= 1 && a.role === "owner" ? "disabled title=\"Keep at least one owner\"" : ""}>${icon("trash")} Remove</button></td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+      <div class="card adm-form">
+        <h3 style="margin-bottom:6px">Add or promote an admin</h3>
+        <p class="muted small" style="margin-bottom:16px">1. Invite or create the user in Supabase Dashboard → Authentication → Users so they can set a password. 2. Enter the same email below to grant council admin access.</p>
+        <form class="form" id="add-admin-form" novalidate>
+          <div class="form-row">
+            <div class="field"><label for="ad-email">Email *</label><input class="input" type="email" id="ad-email" required placeholder="tech@college.edu"></div>
+            <div class="field"><label for="ad-name">Display name *</label><input class="input" id="ad-name" required placeholder="Harsha Vardhan"></div>
+          </div>
+          <div class="field"><label for="ad-role">Role</label>
+            <select class="select" id="ad-role"><option value="editor">Editor (edit site &amp; inbox)</option><option value="owner">Owner (can also manage admins &amp; full reset)</option></select>
+          </div>
+          <p class="small" id="ad-err" style="color:var(--danger)" hidden></p>
+          <div><button class="btn btn-primary" type="submit" id="ad-btn">${icon("plus")} Add admin</button></div>
+        </form>
+      </div>`;
+
+    p.querySelectorAll("[data-admin-role]").forEach((sel) => (sel.onchange = async () => {
+      sel.disabled = true;
+      const r = await Store.admins.setRole(sel.dataset.adminRole, sel.value);
+      sel.disabled = false;
+      if (!r.ok) { UI.toast(r.error || "Could not update role"); return adminsPanel(p); }
+      UI.toast("Role updated");
+      await refreshSessionAndData();
+      adminsPanel(p);
+    }));
+    p.querySelectorAll("[data-admin-del]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Remove admin access for this user?")) return;
+      b.disabled = true;
+      const r = await Store.admins.remove(b.dataset.adminDel);
+      b.disabled = false;
+      if (!r.ok) { UI.toast(r.error || "Could not remove admin"); return; }
+      UI.toast("Admin removed");
+      adminsPanel(p);
+    }));
+    document.getElementById("add-admin-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const err = document.getElementById("ad-err"), em = document.getElementById("ad-email").value.trim(), nm = document.getElementById("ad-name").value.trim(), role = document.getElementById("ad-role").value;
+      if (!em || !document.getElementById("ad-email").checkValidity()) { err.textContent = "Enter a valid email address."; err.hidden = false; return; }
+      if (!nm) { err.textContent = "Enter a display name."; err.hidden = false; return; }
+      err.hidden = true;
+      const btn = document.getElementById("ad-btn"); btn.disabled = true; btn.textContent = "Adding…";
+      const r = await Store.admins.add(em, nm, role);
+      btn.disabled = false; btn.innerHTML = `${icon("plus")} Add admin`;
+      if (!r.ok) { err.textContent = r.error || "Could not add admin."; err.hidden = false; return; }
+      UI.toast(`${nm} added as ${role}`);
+      adminsPanel(p);
+    };
+  }
+
+  // ---------- Photo health & Storage cleanup ----------
+  function collectSiteImages() {
+    const refs = [];
+    const push = (tabKey, where, label, url) => { if (url) refs.push({ tab: tabKey, where, label, url }); };
+    (SEED.site?.heroSlides || []).forEach((s, i) => push("hero", "Hero photos", s.caption || `Slide ${i + 1}`, s.src));
+    (SEED.events || []).forEach((e) => push("events", "Events", e.title, e.image));
+    (SEED.posts || []).forEach((p) => (p.photos || []).forEach((ph, i) => push("posts", "Blog posts", `${p.title} (photo ${i + 1})`, ph.src)));
+    (SEED.popups || []).forEach((a) => push("popups", "Pop-ups", a.title, a.image));
+    (SEED.gallery || []).forEach((g, i) => push("gallery", "Gallery", g.caption || `Photo ${i + 1}`, g.src));
+    Object.entries(SEED.leaders || {}).forEach(([slug, l]) => {
+      const c = (SEED.councils || []).find((x) => x.slug === slug);
+      const name = c ? `${c.name} (${c.secretary?.name || slug})` : slug;
+      push("councils", "Council leaders", `${name} portrait`, l.photo);
+      push("councils", "Council leaders", `${name} backdrop`, l.backdrop);
+    });
+    (SEED.projects || []).forEach((pr) => push("projects", "Projects", pr.title, pr.image));
+    (SEED.fests || []).forEach((f) => push("events", "Fests", f.name, f.image));
+    return refs;
+  }
+
+  async function photoHealthPanel(p) {
+    p.innerHTML = head("Photo check & cleanup", "Checks every photo used across the site for missing/broken links, and finds uploaded files in Supabase Storage that are no longer used.") +
+      `<p class="muted">Scanning site images${Store.mode === "supabase" ? " and Supabase Storage" : ""}…</p>`;
+    const refs = collectSiteImages();
+    const checkUrl = (url) => new Promise((res) => {
+      const im = new Image();
+      im.onload = () => res(true);
+      im.onerror = () => res(false);
+      im.src = url;
+    });
+    const unique = [...new Set(refs.map((r) => r.url))];
+    const statusMap = {};
+    await Promise.all(unique.map(async (u) => { statusMap[u] = await checkUrl(u); }));
+    const broken = refs.filter((r) => !statusMap[r.url]);
+
+    let storageFiles = [], storageErr = "";
+    if (Store.mode === "supabase") {
+      try { storageFiles = await Store.storage.listAll(); }
+      catch (err) { storageErr = err.message || "Could not list Storage files."; }
+    }
+    const usedSet = new Set(refs.map((r) => r.url));
+    const unused = storageFiles.filter((f) => f.url && !usedSet.has(f.url));
+
+    p.innerHTML = head("Photo check & cleanup", "Broken photo links across the site and unused files in Supabase Storage.") + `
+      <div class="grid grid-2" style="margin-bottom:24px">
+        <div class="card"><h3>Checked ${unique.length} unique photos</h3>
+          <p class="muted small" style="margin-top:6px">${broken.length ? `${broken.length} broken link${broken.length === 1 ? "" : "s"} found.` : "Every photo on the site loaded cleanly."}</p></div>
+        <div class="card"><h3>Storage (${Store.mode === "supabase" ? `${storageFiles.length} uploaded file${storageFiles.length === 1 ? "" : "s"}` : "Demo mode"})</h3>
+          <p class="muted small" style="margin-top:6px">${Store.mode !== "supabase" ? "Connect Supabase to inspect uploaded Storage files." : storageErr ? esc(storageErr) : `${unused.length} unused file${unused.length === 1 ? "" : "s"} in media bucket.`}</p></div>
+      </div>
+      <h3 style="margin-bottom:12px">Missing or broken photo links</h3>
+      ${broken.length ? `<div class="table-wrap" style="margin-bottom:28px"><table>
+        <thead><tr><th>Section</th><th>Item</th><th>Broken path / URL</th><th></th></tr></thead>
+        <tbody>${broken.map((b) => `<tr><td>${esc(b.where)}</td><td><strong>${esc(b.label)}</strong></td><td><span class="muted small">${esc(b.url)}</span></td>
+          <td class="td-actions"><button class="btn btn-outline btn-sm" data-fix-tab="${esc(b.tab)}">Open section</button></td></tr>`).join("")}</tbody>
+      </table></div>` : `<div class="empty" style="margin-bottom:28px">No broken photos found.</div>`}
+      ${Store.mode === "supabase" ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap">
+          <h3>Unused files in Storage (media)</h3>
+          ${unused.length ? `<button class="btn btn-danger btn-sm" id="del-all-unused">${icon("trash")} Delete all ${unused.length} unused</button>` : ""}
+        </div>
+        ${unused.length ? `<div class="table-wrap"><table>
+          <thead><tr><th>Preview</th><th>Path</th><th>Size</th><th></th></tr></thead>
+          <tbody>${unused.map((u) => `<tr>
+            <td><img class="adm-thumb" src="${esc(u.url)}" alt=""></td>
+            <td><span class="small">${esc(u.path)}</span></td>
+            <td><span class="muted small">${u.size ? `${Math.round(u.size / 1024)} KB` : "—"}</span></td>
+            <td class="td-actions"><button class="btn btn-outline btn-sm" data-del-file="${esc(u.path)}">${icon("trash")} Delete</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>` : `<div class="empty">Every file in Storage is currently used on the site.</div>`}
+      ` : ""}`;
+
+    p.querySelectorAll("[data-fix-tab]").forEach((b) => (b.onclick = () => go(b.dataset.fixTab)));
+    p.querySelectorAll("[data-del-file]").forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Permanently delete ${b.dataset.delFile} from Storage?`)) return;
+      b.disabled = true;
+      if (await Store.storage.remove([b.dataset.delFile])) { UI.toast("File deleted"); photoHealthPanel(p); }
+      else { b.disabled = false; UI.toast(Store.lastError() || "Could not delete file"); }
+    }));
+    document.getElementById("del-all-unused")?.addEventListener("click", async () => {
+      if (!confirm(`Delete all ${unused.length} unused files from Storage? This cannot be undone.`)) return;
+      const btn = document.getElementById("del-all-unused"); btn.disabled = true; btn.textContent = "Deleting…";
+      if (await Store.storage.remove(unused.map((u) => u.path))) { UI.toast(`Deleted ${unused.length} unused files`); photoHealthPanel(p); }
+      else { btn.disabled = false; UI.toast(Store.lastError() || "Could not clean up Storage"); }
+    });
+  }
+
+  // ---------- Backup, undo history and reset ----------
+  async function backup(p) {
+    const names = Object.keys(Store.SECTIONS), isSupa = Store.mode === "supabase", isOwner = !isSupa || adminProfile?.role === "owner";
+    let histRows = [];
+    if (isSupa) histRows = await Store.history().catch(() => []);
+    p.innerHTML = head("Backup & undo", "Download a backup, undo recent section saves, restore a file, or go back to the original content.") + `
+      <div class="grid grid-2">
+        <div class="card"><h3>Download a backup</h3><p class="muted small" style="margin:6px 0 16px">A .json file with every content section and inbox messages. Keep regular weekly backups safely.</p>
+          <button class="btn btn-primary" id="export">${icon("upload")} Download backup</button></div>
+        <div class="card"><h3>Restore from a backup</h3><p class="muted small" style="margin:6px 0 16px">Replaces the sections in the file with the backup's content.</p>
+          <label class="btn btn-outline" id="import-lbl" style="cursor:pointer">${icon("file")} Choose backup file<input type="file" id="import" accept=".json,application/json" hidden></label></div>
+      </div>
+      ${isSupa ? `
+        <h3 style="margin:32px 0 12px">Recent saves (Undo)</h3>
+        ${histRows.length ? `<div class="table-wrap" style="margin-bottom:28px"><table>
+          <thead><tr><th>Section</th><th>Previous state</th><th>Edited by</th><th>When</th><th></th></tr></thead>
+          <tbody>${histRows.map((h) => `<tr>
+            <td><strong>${esc(Store.SECTIONS[h.name] || h.name)}</strong></td>
+            <td><span class="muted small">${h.item_count != null ? `${h.item_count} item${h.item_count === 1 ? "" : "s"}` : "Document"} (v${esc(String(h.version))})</span></td>
+            <td><span class="small">${esc(h.saved_by_name || "Admin")}</span></td>
+            <td><span class="muted small">${esc(new Date(h.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }))}</span></td>
+            <td class="td-actions"><button class="btn btn-outline btn-sm" data-undo-id="${esc(String(h.id))}" data-undo-sec="${esc(Store.SECTIONS[h.name] || h.name)}">${icon("refresh")} Restore</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>` : `<div class="empty" style="margin-bottom:28px">No edit history yet. Each admin save snapshots the previous state here automatically.</div>`}
+      ` : ""}
+      <h3 style="margin:32px 0 12px">Sections</h3>
+      <div class="table-wrap"><table><thead><tr><th>Section</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+        ${names.map((n) => {
+          if (isSupa && n === "feedback") {
+            return `<tr><td><strong>${esc(Store.SECTIONS[n])}</strong></td><td><span class="muted small">Live inbox messages (managed in Inbox)</span></td><td class="td-actions"></td></tr>`;
+          }
+          return `<tr><td><strong>${esc(Store.SECTIONS[n])}</strong></td><td>${Store.isEdited(n) ? `<span class="tag tag-pinned plain">Changed</span>` : `<span class="muted small">Original</span>`}</td>
+            <td class="td-actions"><div class="actions">${Store.isEdited(n) ? `<button class="btn btn-outline btn-sm" data-reset="${n}">${icon("refresh")} Reset</button>` : ""}</div></td></tr>`;
+        }).join("")}
+      </tbody></table></div>
+      <div style="margin-top:24px">${isOwner
+        ? `<button class="btn btn-danger" id="reset-all">${icon("refresh")} Reset everything</button>`
+        : `<p class="muted small">Only a council owner can reset all sections at once.</p>`}</div>`;
+    p.querySelectorAll("[data-undo-id]").forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Restore "${b.dataset.undoSec}" to this earlier saved version? (The current state is kept in history too.)`)) return;
+      b.disabled = true; b.textContent = "Restoring…";
+      try {
+        if (await Store.restore(b.dataset.undoId)) {
+          await Store.loadMeta(false).catch(() => {});
+          bearerYear = years()[0];
+          UI.toast("Previous version restored");
+          render();
+        } else UI.toast(Store.lastError() || "Could not restore version");
+      } finally { b.disabled = false; }
+    }));
+    document.getElementById("export").onclick = async () => {
+      const btn = document.getElementById("export"), orig = btn.innerHTML;
+      btn.disabled = true; btn.textContent = "Preparing backup…";
+      try {
+        const data = await Store.exportAll();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = `student-council-backup-${Store.todayStr()}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        UI.toast("Backup downloaded");
+      } catch (err) { alert("Could not download backup: " + (err.message || "unexpected error")); }
+      finally { btn.disabled = false; btn.innerHTML = orig; }
+    };
+    document.getElementById("import").onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = "";
+      if (!file) return;
+      const lbl = document.getElementById("import-lbl");
+      try {
+        const data = JSON.parse(await file.text());
+        if (!confirm("Replace the site content with this backup?")) return;
+        lbl.style.pointerEvents = "none"; lbl.style.opacity = ".6";
+        const n = await Store.importAll(data);
+        await Store.loadMeta().catch(() => {});
+        if (n) { UI.toast(`Restored ${n} sections`); bearerYear = years()[0]; render(); }
+      } catch (err) { alert("Could not restore: " + (err.message || "the file is not a valid backup.")); }
+      finally { lbl.style.pointerEvents = ""; lbl.style.opacity = ""; }
+    };
+    p.querySelectorAll("[data-reset]").forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Reset "${Store.SECTIONS[b.dataset.reset]}" to the original content? Changes to this section will be lost.`)) return;
+      b.disabled = true;
+      try {
+        if (await Store.reset(b.dataset.reset)) { bearerYear = years()[0]; UI.toast("Section reset"); render(); }
+        else UI.toast(Store.lastError() || "Could not reset section");
+      } finally { b.disabled = false; }
+    }));
+    document.getElementById("reset-all")?.addEventListener("click", async () => {
+      const msg = isSupa
+        ? "Reset every public section back to the original content? Inbox messages will be kept."
+        : "Reset the whole site to the original content? Every change, upload and feedback message will be lost. Download a backup first if you may need it.";
+      if (!confirm(msg)) return;
+      const btn = document.getElementById("reset-all"); btn.disabled = true; btn.textContent = "Resetting…";
+      try {
+        if (await Store.reset()) { bearerYear = years()[0]; UI.toast("Site reset"); render(); }
+        else UI.toast(Store.lastError() || "Could not reset site");
+      } finally { btn.disabled = false; }
+    });
+  }
+
+  // ---------- Form fields ----------
+  const fid = (k) => "f-" + k.replace(/\./g, "_");
+  const getPath = (o, k) => k.split(".").reduce((v, p) => (v == null ? undefined : v[p]), o);
+  const setPath = (o, k, v) => { const ps = k.split("."), last = ps.pop(); let t = o; ps.forEach((p) => { if (t[p] == null || typeof t[p] !== "object") t[p] = {}; t = t[p]; }); t[last] = v; };
+  const splitPair = (line) => { const m = line.split(/\s+[-–—]\s+/); return m.length > 1 ? [m[0].trim(), m.slice(1).join(" - ").trim()] : [line.trim(), ""]; };
+
+  // Uploaded photos are resized; saved to Supabase Storage in live mode or inline in demo mode.
+  const resizeToCanvas = (file, max = 1280) => new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve({ canvas: c, dims: [img.width, img.height] });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+    img.src = url;
+  });
+  async function processPhoto(file, max = 1280, nameHint = "photo") {
+    const { canvas, dims } = await resizeToCanvas(file, max);
+    if (Store.mode !== "supabase") {
+      return { src: canvas.toDataURL("image/jpeg", 0.8), dims };
+    }
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.84));
+    if (!blob) throw new Error("Could not encode photo");
+    const url = await Store.upload(blob, PHOTO_FOLDER[tab] || "gallery", nameHint);
+    if (!url) throw new Error(Store.lastError() || "Could not upload photo");
+    return { src: url, dims };
+  }
+  const libOptions = (first) => `<option value="">${first}</option>${PHOTOS.map((p) => `<option value="assets/img/photos/${p}">${p}</option>`).join("")}`;
+
+  // One photo (event cover, portrait, hero photo...)
+  let single = {};
+  function photoHtml(f) {
+    return `<div class="field"><span class="label-like">${f.label}${f.required ? " *" : ""}</span>
+      <div class="po" id="${fid(f.k)}" data-k="${f.k}">
+        <div class="po-prev"></div>
+        <div class="po-tools">
+          <label class="btn btn-outline btn-sm">${icon("upload")} Upload photo<input type="file" accept="image/*" hidden></label>
+          <select class="select po-lib" aria-label="Choose from the college photos">${libOptions("Or choose from the college photos…")}</select>
+          <button type="button" class="btn btn-outline btn-sm po-clear">${icon("trash")} Remove</button>
+        </div>
+      </div><p class="adm-upload-note" hidden></p>${guideHtml(f.ratio)}<p class="rg-warn" hidden></p>${f.hint ? `<p class="muted small adm-hint">${f.hint}</p>` : ""}</div>`;
+  }
+  function wireSingle(root, f) {
+    const box = root.querySelector(`[data-k="${f.k}"]`);
+    if (!box) return;
+    const warn = box.parentElement.querySelector(".rg-warn"), note = box.parentElement.querySelector(".adm-upload-note");
+    const check = async (v, dims) => {
+      const [w, h] = dims || (v ? await measure(v) : [0, 0]);
+      const msg = v ? ratioWarning(f.ratio, w, h) : "";
+      warn.textContent = msg; warn.hidden = !msg;
+    };
+    const draw = () => {
+      const v = single[f.k];
+      box.querySelector(".po-prev").innerHTML = v ? `<img src="${esc(v)}" alt="">` : `<span class="muted small">${icon("image")} No photo</span>`;
+      box.querySelector(".po-clear").hidden = !v;
+    };
+    box.querySelector("input[type=file]").onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = "";
+      if (!file) return;
+      activeUploads++; syncUploadLocks();
+      if (note) { note.textContent = Store.mode === "supabase" ? "Uploading photo…" : "Preparing photo…"; note.hidden = false; }
+      try {
+        const res = await processPhoto(file, f.size || 1280, file.name.replace(/\.[^.]+$/, ""));
+        single[f.k] = res.src; draw(); check(single[f.k], res.dims);
+      } catch (err) { UI.toast(err.message || `Could not read ${file.name}`); }
+      finally { activeUploads--; syncUploadLocks(); if (note) note.hidden = true; }
+    };
+    box.querySelector(".po-lib").onchange = (e) => { if (e.target.value) { single[f.k] = e.target.value; e.target.value = ""; draw(); check(single[f.k]); } };
+    box.querySelector(".po-clear").onclick = () => { single[f.k] = ""; draw(); check(""); };
+    draw();
+    if (single[f.k]) check(single[f.k]);
+  }
+
+  // Several photos (blog posts)
+  let photoState = [], photosRatio = null;
+  function photosHtml(f) {
+    photosRatio = f.ratio || null;
+    return `<div class="field"><span class="label-like">Photos</span>
+      <label class="dropzone" id="drop">
+        <input type="file" id="ph-file" accept="image/*" multiple>
+        ${icon("upload")}<strong>Drop event photos here or click to choose</strong>
+        <span class="muted small">JPG or PNG. They are resized for the web. The first photo is the cover.</span>
+      </label><p class="adm-upload-note" id="ph-upload-note" hidden></p>${guideHtml(photosRatio)}
+      <div class="ph-pick"><select class="select" id="ph-lib">${libOptions("Or add a photo from the college photos…")}</select></div>
+      <div class="ph-thumbs" id="ph-thumbs"></div></div>`;
+  }
+  function drawThumbs() {
+    const box = document.getElementById("ph-thumbs");
+    if (!box) return;
+    box.innerHTML = photoState.map((ph, i) => `<div class="ph-thumb">
+        <img src="${esc(ph.src)}" alt="">${i === 0 ? `<span class="ph-cover">Cover</span>` : ""}${ph.warn ? `<span class="ph-warn" title="${esc(ph.warn)}">${icon("image")} Check size</span>` : ""}
+        <input class="input" data-cap="${i}" value="${esc(ph.caption || "")}" placeholder="Caption" aria-label="Caption for photo ${i + 1}">
+        <div class="ph-tools">
+          ${i ? `<button type="button" class="icon-btn" data-first="${i}" title="Make cover" aria-label="Make photo ${i + 1} the cover">${icon("image")}</button>` : ""}
+          <button type="button" class="icon-btn" data-rm="${i}" title="Remove" aria-label="Remove photo ${i + 1}">${icon("trash")}</button>
+        </div></div>`).join("");
+    box.querySelectorAll("[data-cap]").forEach((el) => el.addEventListener("input", () => { photoState[+el.dataset.cap].caption = el.value; }));
+    box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => { photoState.splice(+b.dataset.rm, 1); drawThumbs(); }));
+    box.querySelectorAll("[data-first]").forEach((b) => b.addEventListener("click", () => { photoState.unshift(...photoState.splice(+b.dataset.first, 1)); drawThumbs(); }));
+  }
+  async function addFiles(files) {
+    const imgs = [...files].filter((x) => x.type.startsWith("image/"));
+    if (!imgs.length) return;
+    const note = document.getElementById("ph-upload-note");
+    activeUploads += imgs.length; syncUploadLocks();
+    try {
+      for (let i = 0; i < imgs.length; i++) {
+        const f = imgs[i];
+        if (note) { note.textContent = Store.mode === "supabase" ? `Uploading photo ${i + 1} of ${imgs.length}…` : `Preparing photo ${i + 1} of ${imgs.length}…`; note.hidden = false; }
+        try {
+          const hint = f.name.replace(/\.[^.]+$/, "");
+          const res = await processPhoto(f, 1280, hint);
+          const [w, h] = res.dims;
+          photoState.push({ src: res.src, caption: hint.replace(/[-_]+/g, " "), warn: ratioWarning(photosRatio, w, h) });
+        } catch (e) { UI.toast(e.message || `Could not read ${f.name}`); }
+        finally { activeUploads = Math.max(0, activeUploads - 1); syncUploadLocks(); drawThumbs(); }
+      }
+    } finally { if (note) note.hidden = true; }
+  }
+  function wirePhotos() {
+    const drop = document.getElementById("drop");
+    if (!drop) return;
+    document.getElementById("ph-file").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+    ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => drop.classList.remove("over")));
+    drop.addEventListener("drop", (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+    document.getElementById("ph-lib").addEventListener("change", (e) => {
+      const v = e.target.value; if (!v) return;
+      const ph = { src: v, caption: "" }; photoState.push(ph); e.target.value = ""; drawThumbs();
+      measure(v).then(([w, h]) => { ph.warn = ratioWarning(photosRatio, w, h); drawThumbs(); });
+    });
+    drawThumbs();
+  }
+
+  function fieldHtml(f, v) {
+    const id = fid(f.k), req = f.required ? "required" : "", ph = f.placeholder ? `placeholder="${esc(f.placeholder)}"` : "";
+    const hint = f.hint ? `<p class="muted small adm-hint">${f.hint}</p>` : "";
+    if (f.type === "photos") return photosHtml(f);
+    if (f.type === "photo") return photoHtml(f);
+    if (f.type === "checkbox") return `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""}> ${f.label}</label>`;
+    let input;
+    if (f.type === "select") {
+      const o = typeof f.options === "function" ? f.options() : f.options;
+      if (v && !o.some((x) => x.value === v)) o.unshift({ value: v, label: v });
+      input = `<select class="select" id="${id}">${o.map((x) => `<option value="${esc(x.value)}" ${x.value === (v ?? "") ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select>`;
+    } else if (["textarea", "lines", "paras", "pairs"].includes(f.type)) {
+      const text = f.type === "lines" ? (v || []).join("\n") : f.type === "paras" ? (v || []).join("\n\n")
+        : f.type === "pairs" ? (v || []).map(([a, b]) => (b ? `${a} - ${b}` : a)).join("\n") : v ?? "";
+      input = `<textarea class="textarea" id="${id}" ${req} ${ph} rows="${f.rows || (f.type === "textarea" ? 4 : 5)}">${esc(text)}</textarea>`;
+    } else {
+      const type = f.type === "list" ? "text" : f.type || "text";
+      const range = f.type === "number" ? ["min", "max", "step"].filter((k) => f[k] != null).map((k) => `${k}="${f[k]}"`).join(" ") : "";
+      input = `<input class="input" id="${id}" type="${type}" value="${esc(f.type === "list" ? (v || []).join(", ") : v ?? "")}" ${req} ${ph} ${range}>`;
+    }
+    return `<div class="field"><label for="${id}">${f.label}${f.required ? " *" : ""}</label>${input}${hint}</div>`;
+  }
+
+  function fieldsHtml(fields, obj) {
+    let html = "", buf = [];
+    const flush = () => { if (buf.length) { html += `<div class="form-row">${buf.join("")}</div>`; buf = []; } };
+    fields.forEach((f) => {
+      if (f.section) { flush(); html += `<h3 class="adm-section">${f.section}</h3>`; return; }
+      const h = fieldHtml(f, getPath(obj, f.k));
+      if (f.half) { buf.push(h); if (buf.length === 2) flush(); } else { flush(); html += h; }
+    });
+    flush();
+    return html;
+  }
+
+  function prepFields(root, fields, obj) {
+    single = {};
+    fields.filter((f) => f.type === "photo").forEach((f) => { single[f.k] = getPath(obj, f.k) || ""; wireSingle(root, f); });
+    photoState = (obj.photos || []).map((ph) => ({ ...ph }));
+    if (fields.some((f) => f.type === "photos")) wirePhotos();
+  }
+
+  // Reads the form into a copy of `base`; returns { out } or { error, el }
+  function readFields(root, fields, base) {
+    const out = JSON.parse(JSON.stringify(base));
+    for (const f of fields) {
+      if (f.section) continue;
+      if (f.type === "photos") { out.photos = photoState.map((ph) => ({ src: ph.src, caption: (ph.caption || "").trim() })); continue; }
+      if (f.type === "photo") {
+        const v = single[f.k] || "";
+        if (f.required && !v) return { error: `${f.label} is required.`, el: root.querySelector(`[data-k="${f.k}"] .po-lib`) };
+        setPath(out, f.k, v); continue;
+      }
+      const el = root.querySelector("#" + fid(f.k));
+      if (f.type === "checkbox") { setPath(out, f.k, el.checked); continue; }
+      const raw = el.value.trim();
+      if (f.required && !raw) return { error: `${f.label} is required.`, el };
+      if (raw && f.type === "email" && !el.checkValidity()) return { error: `${f.label} is not a valid email address.`, el };
+      if (raw && f.type === "url" && !el.checkValidity()) return { error: `${f.label} must be a full link starting with https://`, el };
+      let v = raw;
+      if (f.type === "number") {
+        if (raw && !el.checkValidity()) return { error: `${f.label}: enter a number${f.min != null ? ` from ${f.min}` : ""}${f.max != null ? ` to ${f.max}` : ""}.`, el };
+        v = raw ? Number(raw) : "";
+      } else if (f.type === "list") v = raw.split(",").map((x) => x.trim()).filter(Boolean);
+      else if (f.type === "lines") v = raw.split("\n").map((x) => x.trim()).filter(Boolean);
+      else if (f.type === "paras") v = raw.split(/\n\s*\n/).map((x) => x.replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
+      else if (f.type === "pairs") v = raw.split("\n").map((x) => x.trim()).filter(Boolean).map(splitPair);
+      setPath(out, f.k, v);
+    }
+    return { out };
+  }
+
+  // ---------- Settings forms (on the page) ----------
+  function formPanel(p, name) {
+    const s = SCHEMAS[name], obj = s.load();
+    p.innerHTML = head(s.label, s.intro, s.link ? `<a class="btn btn-outline" href="${s.link()}" target="_blank">${icon("external")} View on the site</a>` : "") +
+      `<form class="card form adm-form" id="page-form" novalidate>${fieldsHtml(s.fields, obj)}
+        <p class="small" id="p-err" style="color:var(--danger)" role="alert" hidden></p>
+        <div class="adm-form-actions"><button class="btn btn-primary" type="submit">${icon("check")} Save changes</button><span class="muted small" id="p-saved" hidden>Saved</span></div></form>`;
+    const f = document.getElementById("page-form");
+    prepFields(f, s.fields, obj);
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      if (activeUploads > 0) return UI.toast("Please wait for the photo upload to finish.");
+      const err = document.getElementById("p-err"), r = readFields(f, s.fields, obj);
+      const msg = r.error || (s.validate && s.validate(r.out));
+      if (msg) { err.textContent = msg; err.hidden = false; r.el?.focus(); return; }
+      err.hidden = true;
+      const btn = f.querySelector('[type="submit"]'), orig = btn.innerHTML;
+      btn.dataset.saving = "1"; btn.disabled = true; btn.textContent = "Saving…";
+      let ok = false;
+      try { ok = await s.save(r.out); }
+      finally { delete btn.dataset.saving; btn.disabled = false; btn.innerHTML = orig; }
+      if (!ok) { err.textContent = Store.lastError() || "Couldn't save changes. Please try again."; err.hidden = false; return; }
+      UI.toast(`${s.label} saved`);
+      render();
+    };
+  }
+
+  // ---------- Edit / create modal (lists) ----------
+  const modal = document.getElementById("modal"), form = document.getElementById("modal-form");
+  document.getElementById("modal-close").innerHTML = icon("x");
+  let lastFocus = null;
+  const closeModal = () => { modal.classList.remove("open"); lastFocus?.focus?.(); };
+  document.getElementById("modal-close").onclick = closeModal;
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && modal.classList.contains("open") && !document.querySelector(".pop")) closeModal(); });
+
+  function edit(name, ref) {
+    const s = SCHEMAS[name], all = s.load();
+    const k = ref == null ? -1 : indexOf(s, all, ref);
+    if (ref != null && k < 0) return;
+    const item = k >= 0 ? all[k] : (s.defaults ? s.defaults() : {});
+    lastFocus = document.activeElement;
+    document.getElementById("modal-title").textContent = (k >= 0 ? "Edit " : "New ") + s.singular;
+    form.setAttribute("novalidate", "");
+    form.innerHTML = fieldsHtml(s.fields, item) + `<p class="small" id="m-err" style="color:var(--danger)" role="alert" hidden></p>
+      <div class="m-actions">${s.formPreview ? `<button type="button" class="btn btn-outline" id="m-preview" style="margin-right:auto">${icon("eye")} Preview</button>` : ""}<button type="button" class="btn btn-outline" id="m-cancel">Cancel</button><button class="btn btn-primary" type="submit">${icon("check")} Save</button></div>`;
+    document.getElementById("m-cancel").onclick = closeModal;
+    prepFields(form, s.fields, item);
+    document.getElementById("m-preview")?.addEventListener("click", () => {
+      const r = readFields(form, s.fields, item), err = document.getElementById("m-err");
+      if (r.error) { err.textContent = r.error; err.hidden = false; r.el?.focus(); return; }
+      err.hidden = true; s.preview(r.out);
+    });
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (activeUploads > 0) return UI.toast("Please wait for the photo upload to finish.");
+      const err = document.getElementById("m-err"), r = readFields(form, s.fields, item);
+      const msg = r.error || (s.validate && s.validate(r.out, all));
+      if (msg) { err.textContent = msg; err.hidden = false; r.el?.focus(); return; }
+      err.hidden = true;
+      const out = r.out, next = [...all];
+      if (k < 0) {
+        if (s.id === "id") out.id = (s.idPrefix || "x") + Date.now();
+        else if (s.id === "slug") {
+          let base = slugify(out.title || out.name) || "item", slug = base, i = 2;
+          while (next.some((x) => x.slug === slug)) slug = `${base}-${i++}`;
+          out.slug = slug;
+        }
+        next.push(out);
+      } else next[k] = out;
+      const btn = form.querySelector('[type="submit"]'), orig = btn.innerHTML;
+      btn.dataset.saving = "1"; btn.disabled = true; btn.textContent = "Saving…";
+      let ok = false;
+      try { ok = await s.save(next); }
+      finally { delete btn.dataset.saving; btn.disabled = false; btn.innerHTML = orig; }
+      if (!ok) { err.textContent = Store.lastError() || "Couldn't save changes. Please try again."; err.hidden = false; return; }
+      closeModal();
+      UI.toast(`${cap(s.singular)} saved`);
+      render();
+    };
+    modal.classList.add("open");
+    form.querySelector("input:not([type=file]),select,textarea")?.focus();
+  }
+
+  async function boot() {
+    render();
+    if (Store.mode === "supabase") {
+      Store.auth.onChange(async (event, session) => {
+        if (event === "SIGNED_OUT") {
+          if (!adminSignedIn) return;
+          await refreshSessionAndData(false);
+          render();
+        } else if (event === "PASSWORD_RECOVERY") {
+          await refreshSessionAndData(false);
+          render();
+        } else if (event === "SIGNED_IN") {
+          const uid = session && session.user && session.user.id;
+          // Ignore spurious SIGNED_IN re-emissions on browser tab focus for the already signed-in admin
+          if (authed() && uid && adminProfile && uid === adminProfile.user_id) return;
+          await refreshSessionAndData(true);
+          render();
+        }
+      });
+      addEventListener("focus", async () => {
+        if (!authed()) return;
+        await Store.loadMeta(false).catch(() => ({}));
+        const c = checkStaleTab(tab);
+        if (c && (!staleBanner || staleBanner.version !== c.version || staleBanner.section !== c.section)) {
+          staleBanner = c;
+          renderTopBar();
+        }
+      });
+      await Store.ready.catch(() => {});
+    }
+    await refreshSessionAndData(false);
+    render();
+  }
+  boot();
+</script>
+</body>
+</html>

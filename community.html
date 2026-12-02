@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Community · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Student projects, achievements and voices from CEC, a place to share ideas, and the student&#x27;s guide.">
+  <link rel="canonical" href="https://your-site-address.example/community.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Community · CEC Student Council">
+  <meta property="og:description" content="Student projects, achievements and voices from CEC, a place to share ideas, and the student&#x27;s guide.">
+  <meta property="og:url" content="https://your-site-address.example/community.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-community.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The CEC community: Student projects, achievements and voices from CEC, a place to share ideas, and the student&#x27;s guide.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Community · CEC Student Council">
+  <meta name="twitter:description" content="Student projects, achievements and voices from CEC, a place to share ideas, and the student&#x27;s guide.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-community.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Community</div>
+      <h1>Community</h1>
+      <p>What CEC students are building, winning and saying, a place to share your ideas, and the links you need on campus.</p>
+    </div>
+  </section>
+
+  <section class="section" id="projects">
+    <div class="container">
+      <nav class="jump" aria-label="On this page"><a href="#projects">Projects</a><a href="#achievements">Achievements</a><a href="#voices">Student voices</a><a href="#share">Share an idea</a><a href="#guide">Student's guide</a></nav>
+      <div class="section-head reveal"><div><h2>Project showcase</h2><p>Things students built in labs, clubs and hackathons. Built something? Send it in below.</p></div></div>
+      <div class="grid grid-3" id="proj"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="achievements">
+    <div class="container">
+      <div class="section-head reveal"><div><h2>Achievements</h2><p>Medals, selections and papers from this year.</p></div><a class="btn btn-outline" id="ach-pdf" target="_blank" rel="noopener" hidden><span data-icon="file"></span>College's full list</a></div>
+      <div class="ach-list" id="ach"></div>
+    </div>
+  </section>
+
+  <section class="section" id="voices">
+    <div class="container">
+      <div class="section-head reveal"><div><h2>Student voices</h2><p>What being part of the council has meant to a few students.</p></div></div>
+      <div class="grid grid-3" id="voice"></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="share">
+    <div class="container detail-grid" style="margin-top:0">
+      <form class="card form" id="form" novalidate style="padding:32px">
+        <div><h2 class="sub-h" style="margin:0">Share an idea or a contribution</h2><p class="muted small" style="margin-top:6px">Ideas for campus, an article for the blog, photos from an event, or a project for the showcase.</p></div>
+        <div class="form-row">
+          <div class="field"><label for="kind">What are you sharing?</label>
+            <select class="select" id="kind"><option>Idea</option><option>Blog article</option><option>Photos</option><option>Project for the showcase</option><option>Opportunity to list</option></select></div>
+          <div class="field"><label for="title">Title</label><input class="input" id="title" maxlength="120" placeholder="A few words"></div>
+        </div>
+        <div class="field"><label for="message">Tell us about it</label>
+          <textarea class="textarea" id="message" minlength="10" maxlength="1500" placeholder="What is it, and why does it matter to students?"></textarea>
+          <div class="hint"><span id="count">0</span>/1500</div></div>
+        <div class="form-row">
+          <div class="field"><label for="name">Your name (optional)</label><input class="input" id="name" autocomplete="name"></div>
+          <div class="field"><label for="email">Email (for a reply)</label><input class="input" type="email" id="email" autocomplete="email" placeholder="you@example.edu"></div>
+        </div>
+        <input type="text" id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+        <p class="small" id="error" style="color:var(--danger)" hidden></p>
+        <div><button class="btn btn-primary" type="submit"><span data-icon="upload"></span>Send it in</button></div>
+      </form>
+      <aside class="card">
+        <h3 style="margin-bottom:16px">Ways to contribute</h3>
+        <ul class="info-list">
+          <li><span data-icon="pen"></span><span>Write for the blog<br><span class="muted small">Event reports, tech explainers, your own story</span></span></li>
+          <li><span data-icon="image"></span><span>Share your photos<br><span class="muted small">Send a link to the album: we credit every photographer</span></span></li>
+          <li><span data-icon="grid"></span><span>Show your project<br><span class="muted small">Lab, club or hackathon work for the showcase</span></span></li>
+          <li><span data-icon="users"></span><span>Volunteer at events<br><span class="muted small"><a href="join.html#volunteer" style="text-decoration:underline">See the open roles</a></span></span></li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="guide">
+    <div class="container">
+      <div class="section-head reveal"><div><h2>Student's guide</h2><p>Portals, schedules and documents you'll need on campus, all in one place.</p></div></div>
+      <div class="grid grid-3" id="links"></div>
+      <h3 class="sub-h" style="margin:48px 0 20px">Rules & documents</h3>
+      <div class="grid grid-2" id="docs"></div>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const { icon, esc } = UI, $ = (id) => document.getElementById(id);
+  $("proj").innerHTML = (SEED.projects || []).map((p) => `<article class="card proj-card reveal">
+      <div class="proj-cover">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy">` : ""}</div>
+      <div class="proj-body"><p class="proj-meta">${esc(p.branch)}</p><h3>${esc(p.title)}</h3><p class="proj-desc">${esc(p.desc)}</p>
+        <p class="proj-team">${icon("users")}${esc(p.team)}</p>
+        ${p.link ? `<a class="btn btn-ghost btn-sm" href="${esc(p.link)}" target="_blank" rel="noopener">See the project ${icon("external")}</a>` : ""}</div></article>`).join("")
+    || `<div class="empty" style="grid-column:1/-1">No projects yet. Be the first to send one in.</div>`;
+  $("ach").innerHTML = (SEED.achievements || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1)).map((a) => `<article class="ach reveal">${UI.dateChip(a.date)}
+      <div><h3>${esc(a.title)}</h3><p class="ach-who">${esc(a.who)}</p><p class="ach-desc">${esc(a.desc)}</p></div></article>`).join("");
+  const pdf = (SEED.guide.docs || []).find((d) => /achievement/i.test(d.title));
+  if (pdf) { $("ach-pdf").href = pdf.url; $("ach-pdf").hidden = false; }
+  $("voice").innerHTML = (SEED.testimonials || []).map((t) => `<figure class="card voice reveal"><blockquote>${esc(t.quote)}</blockquote>
+      <figcaption>${UI.portrait({ name: t.name }, "xs")}<span><strong>${esc(t.name)}</strong><span class="muted small">${esc(t.detail)}</span></span></figcaption></figure>`).join("");
+
+  // Student's guide
+  const card = (x, ic) => `<a class="card link-card reveal" href="${esc(x.url)}" ${x.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>
+    <div class="ico">${icon(ic)}</div>
+    <div><h3 style="margin:0;font-size:1rem">${esc(x.title)}</h3><p class="muted small">${esc(x.desc)}</p></div>
+    <span class="arrow">${icon(x.url.startsWith("http") ? "external" : "arrowRight")}</span></a>`;
+  $("links").innerHTML = SEED.guide.links.map((l) => card(l, l.icon)).join("");
+  $("docs").innerHTML = SEED.guide.docs.map((d) => card(d, "file")).join("");
+
+  // Ideas and contributions go to the admin inbox
+  $("message").addEventListener("input", () => ($("count").textContent = $("message").value.length));
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("error"), fail = (m, el) => { err.textContent = m; err.hidden = false; if (el) el.focus(); };
+    if ($("website").value) return;
+    if ($("message").value.trim().length < 10) return fail("Please write at least 10 characters.", $("message"));
+    if ($("email").value && !$("email").checkValidity()) return fail("That email doesn't look right.", $("email"));
+    err.hidden = true;
+    const kind = $("kind").value;
+    const btn = $("form").querySelector('[type="submit"]'), orig = btn.innerHTML;
+    btn.disabled = true; btn.textContent = "Sending…";
+    let ok = false;
+    try {
+      ok = await Store.send({ type: kind === "Idea" ? "Idea" : "Contribution", kind, title: $("title").value.trim(), name: $("name").value.trim(), email: $("email").value.trim(), message: $("message").value.trim() });
+    } finally {
+      btn.disabled = false; btn.innerHTML = orig;
+    }
+    if (!ok) return fail(Store.lastError() || "Couldn't send. Check your internet and try again.");
+    $("form").reset(); $("count").textContent = 0;
+    UI.toast("Thanks. The council will get back to you");
+  });
+</script>
+</body>
+</html>

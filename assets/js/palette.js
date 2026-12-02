@@ -1,0 +1,205 @@
+/* Site colours (Admin > Colours).
+   A palette is six colours for light and six for dark: background, surface, text, muted, primary, secondary.
+   Everything else on the site (shadows, lines, hover shades, footer, charts, hero drawings, ID cards) is worked
+   out from those here and laid over the variables in styles.css. The default palette changes nothing at all.
+   Loaded in <head> after store.js, so the right colours are there before the page paints.
+   Saved inside the site settings: site.palette (id of the one in use) and site.palettes (the council's own). */
+window.Palette = (function () {
+  const KEYS = ["bg", "surface", "text", "muted", "primary", "secondary"];
+  const P = (id, name, l, d) => ({ id, name, light: Object.fromEntries(KEYS.map((k, i) => [k, l[i]])), dark: Object.fromEntries(KEYS.map((k, i) => [k, d[i]])) });
+  const PRESETS = [
+    P("default", "Campus orange", ["#d8cebd", "#f3eee5", "#16120e", "#5a5247", "#c94d09", "#8a3a19"], ["#000000", "#0b0b0b", "#ededed", "#8a847c", "#f97316", "#ec8f62"]),
+    P("terracotta-sage", "Terracotta and sage", ["#e6e2d6", "#f7f4ec", "#2b2a26", "#66635b", "#c0552d", "#5e7a63"], ["#1c1e1b", "#262a25", "#edeae2", "#a3a89c", "#e07a4f", "#8fae93"]),
+    P("charcoal-sand-blue", "Charcoal, sand and electric blue", ["#dccdb2", "#f6efe2", "#22262b", "#50565d", "#1f4fff", "#3d434a"], ["#171a1e", "#212428", "#efe6d6", "#a39c8f", "#3563ff", "#d3c4a5"]),
+    P("sea-coral", "Vizag sea and coral", ["#d7e0df", "#f1f5f3", "#12262b", "#4b5f64", "#0f6c7a", "#b8482f"], ["#0c1a1e", "#14262b", "#e6efee", "#93a7aa", "#3fb3c2", "#f08d73"]),
+    P("maroon-gold", "Maroon and gold", ["#e6dcc8", "#f8f3e8", "#2a1416", "#655250", "#8c1d2f", "#7d5a12"], ["#1a0f10", "#271819", "#f2e7d6", "#b3a094", "#e0637a", "#d9b25a"]),
+    P("forest-marigold", "Forest and marigold", ["#dde2d3", "#f5f6ee", "#17241b", "#52604f", "#1f6b43", "#a65a00"], ["#101812", "#1a251d", "#e9efe4", "#9bab9c", "#57b982", "#f0a940"])
+  ];
+  const DEFAULT = PRESETS[0];
+
+  // ---------- colour maths ----------
+  const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || ""));
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * k)); };
+  const lum = (h) => { const c = rgb(h).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  function hsl(h) {
+    const [r, g, b] = rgb(h).map((v) => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+    if (!d) return [0, 0, l];
+    const t = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [t * 60, d / (1 - Math.abs(2 * l - 1)), l];
+  }
+  function fromHsl(h, s, l) {
+    s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+    const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
+    return hex([f(0), f(8), f(4)]);
+  }
+  // nudge a colour until it can be read on every given background (4.5 to 1), keeping its hue
+  function readable(c, backs, min = 4.6) {
+    const [h, s, l0] = hsl(c), dir = lum(backs[0]) > 0.3 ? -1 : 1;
+    let out = c;
+    for (let l = l0, i = 0; i < 60 && backs.some((b) => contrast(out, b) < min); i++) { l += dir * 0.015; if (l < 0.02 || l > 0.98) break; out = fromHsl(h, s, l); }
+    return out;
+  }
+  // black-ish or white-ish text for a coloured button, whichever reads better
+  const onColour = (c, ink) => (contrast("#ffffff", c) >= Math.min(4, contrast(ink, c)) ? "#ffffff" : ink);
+
+  // ---------- the colours written into styles.css as --k-<hex>, by what they are ----------
+  const K = {
+    accent: "b4532a ec8f62 5c210c 8c3a1a 3a1407 2a0e05 280e05 461909 f97316 fdba74 fb923c ea580c f0b59a e8946e ea6a12 c94d09 e07a45 8a3a19".split(" "),
+    onaccent: ["1a0d03"],
+    ink: "1f1b16 1a1713 b5ac9f 2c2721 3d362e 5e554a 140a05 180a04 0e0c0a 0c0a08 14100c 0c0702 140a00 140e08 0e0a06 0c0804 100c08 15120f 0a0806 1c1814".split(" "),
+    dark: "000000 1f1f1f 1a1a1a 070707 1c1c1c 050505 121212 161616 0e0e0e 0a0a0a 0d0d0d 0b0b0b".split(" "),
+    pale: ["efe9de"],
+    paper: "f7f4ee f4efe6 f9f5ee fdfbf7 d8cebd f3eee5 efe9df fbf8f3".split(" ")
+  };
+  const ACCENT = new Set(K.accent.map((x) => "#" + x)), BACKS = new Set(["f7f4ee", "d8cebd", "efe9df"]);
+
+  // a built-in orange or brown, moved to the palette's primary colour
+  function accentShade(h, primary) {
+    const [ph, ps, pl] = hsl(primary), [, , l] = hsl("#" + h), base = ["b4532a", "8a3a19"].includes(h) ? 0.435 : 0.53;
+    if (["f97316", "b4532a", "c94d09", "e07a45"].includes(h)) return primary;
+    if (l < 0.28) return fromHsl(ph, ps * 0.85, l);
+    if (l > 0.64) return fromHsl(ph, ps, Math.max(l, Math.min(0.9, pl + 0.12)));
+    return fromHsl(ph, ps, pl + (l - base));
+  }
+  function inkShade(h, text) { const [th, ts] = hsl(text), [, , l] = hsl("#" + h); return fromHsl(th, Math.min(ts, 0.28), Math.max(l, 0.04)); }
+  function darkShade(h, d) { const v = rgb("#" + h)[0]; return v <= 11 ? mix(d.bg, d.surface, v / 11) : mix(d.surface, d.text, (v - 11) / 255); }
+
+  // ---------- every variable for one mode ----------
+  function derive(pal, mode) {
+    const c = pal[mode], L = pal.light, D = pal.dark, dark = mode === "dark";
+    const cardText = readable(c.primary, [c.bg, c.surface]), second = readable(c.secondary, [c.bg, c.surface]);
+    const raised = dark ? mix(c.surface, c.text, 0.06) : mix(mix(c.bg, c.surface, 0.45), c.secondary, 0.07);
+    const band = mix(mix(c.bg, c.surface, dark ? 0.3 : 0.4), c.secondary, dark ? 0.03 : 0.08);
+    const deep = dark ? mix(c.bg, c.surface, 0.5) : inkShade("1a1713", L.text), t = rgb(c.text).join(", "), p = rgb(c.primary).join(", "), s = rgb(c.secondary).join(", ");
+    const on = onColour(c.primary, dark ? c.bg : c.text), hover = dark ? mix(c.primary, "#ffffff", 0.16) : mix(c.primary, "#000000", 0.16);
+    const v = {
+      "--bg": c.bg, "--card": c.surface, "--raised": raised, "--obj": c.surface, "--beige": band, "--beige-line": `rgba(${s}, .2)`,
+      "--line": `rgba(${t}, ${dark ? 0.1 : 0.14})`, "--line-strong": `rgba(${t}, ${dark ? 0.18 : 0.24})`,
+      "--text": c.text, "--text-2": mix(c.text, c.muted, dark ? 0.55 : 0.4), "--muted": c.muted,
+      "--deep": deep, "--deep-2": dark ? mix(c.surface, c.text, 0.04) : inkShade("2c2721", L.text), "--on-deep": D.text, "--on-deep-2": mix(D.text, deep, 0.28),
+      "--accent": c.primary, "--accent-hover": hover, "--accent-ink": cardText, "--accent-soft": `rgba(${p}, ${dark ? 0.18 : 0.16})`, "--on-accent": on,
+      "--cta": c.primary, "--cta-hover": hover, "--cta-ink": on, "--dot": c.primary, "--dot-field": `rgba(${s}, .36)`, "--splash": `rgba(${s}, .13)`,
+      "--second": c.secondary, "--second-ink": second, "--second-soft": `rgba(${s}, .16)`
+    };
+    K.accent.forEach((h) => (v[`--k-${h}`] = rgb(accentShade(h, c.primary)).join(", ")));
+    K.onaccent.forEach((h) => (v[`--k-${h}`] = rgb(dark ? on : c.text).join(", ")));
+    // the water that rises on a hovered card: the primary colour, softened until dark text can be read on it
+    let water = c.primary;
+    if (!dark) for (let i = 0; i < 40 && Math.min(contrast(c.text, water), contrast(c.muted, water) * 1.6) < 5.6; i++) water = mix(water, c.surface, 0.06);
+    const back = dark ? mix(c.primary, "#ffffff", 0.3) : mix(water, c.surface, 0.45), mid = mix(water, back, 0.4);
+    v["--water-front"] = water; v["--water-back"] = back;
+    K.ink.forEach((h) => (v[`--k-${h}`] = rgb(inkShade(h, L.text)).join(", ")));
+    K.dark.forEach((h) => (v[`--k-${h}`] = rgb(darkShade(h, D)).join(", ")));
+    K.pale.forEach((h) => (v[`--k-${h}`] = rgb(D.text).join(", ")));
+    K.paper.forEach((h) => (v[`--k-${h}`] = rgb(BACKS.has(h) ? L.bg : L.surface).join(", ")));
+    // the little waves that rise on a hovered card are pictures, so their colours are swapped inside the picture
+    ["--wave-1", "--wave-2", "--wave-3"].forEach((n) => {
+      const src = WAVES[n]; if (!src) return;
+      v[n] = src.replace(/%23([0-9a-f]{6})/gi, (m, h) => { const w = { f97316: water, fb923c: mid, fdba74: back }[h.toLowerCase()]; return w ? "%23" + w.slice(1) : m; });
+    });
+    return v;
+  }
+
+  const WAVES = {};
+  function readWaves() { // once, before anything is overridden
+    if (WAVES.read) return; WAVES.read = true;
+    const cs = getComputedStyle(document.documentElement);
+    ["--wave-1", "--wave-2", "--wave-3"].forEach((n) => (WAVES[n] = cs.getPropertyValue(n).trim()));
+  }
+  const block = (sel, v) => `${sel}{${Object.entries(v).map(([k, x]) => `${k}:${x}`).join(";")}}`;
+  function css(pal) {
+    const L = ':root:not([data-theme="dark"])', D = '[data-theme="dark"]:root';
+    return block(L, derive(pal, "light")) + block(D, derive(pal, "dark")) + `
+      ${D} body{background:var(--bg)}
+      ${D} .nav,${D} .has-hero .nav.scrolled{background:rgba(${rgb(pal.dark.bg).join(", ")}, .88)}
+      ${D} .has-hero .nav:not(.scrolled){background:transparent}
+      ${D} .loader{background:var(--bg)}
+      .hk-line{background:var(--second)}
+      .date-chip .m{color:var(--second-ink)}
+      .tag.plain{background:var(--second-soft);color:var(--second-ink)}
+      .subnav a[aria-current="page"]::after{background:var(--second)}
+      .dash .dv-htrack i{background:var(--second)}`;
+  }
+
+  // ---------- which palette is in use ----------
+  const same = (a, b) => ["light", "dark"].every((m) => KEYS.every((k) => a[m][k].toLowerCase() === b[m][k].toLowerCase()));
+  const valid = (p) => !!p && ["light", "dark"].every((m) => p[m] && KEYS.every((k) => isHex(p[m][k])));
+  const site = () => (window.SEED && SEED.site) || {};
+  const own = () => (site().palettes || []).filter(valid);
+  const list = () => [...PRESETS, ...own()];
+  const find = (id) => list().find((p) => p.id === id);
+  const saved = () => find(site().palette) || DEFAULT;
+
+  // inside the admin panel's preview frame, the colours being edited are used instead of the saved ones
+  let previewing = false, frame = null;
+  try { frame = window.frameElement; previewing = !!frame && frame.id === "pal-frame"; } catch (e) { /* another site's frame */ }
+  let now = DEFAULT;
+  const isDefault = () => same(now, DEFAULT);
+
+  function apply(pal) {
+    now = valid(pal) ? pal : DEFAULT;
+    let el = document.getElementById("palette-vars");
+    if (isDefault()) { if (el) el.remove(); }
+    else {
+      readWaves();
+      if (!el) { el = document.createElement("style"); el.id = "palette-vars"; document.head.appendChild(el); }
+      el.textContent = css(now);
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = isDefault() ? "#b4532a" : now.light.primary;
+  }
+
+  // ---------- for the drawings (hero, ID cards, confetti) ----------
+  const mode = () => (document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+  // one of the site's built-in oranges in the current palette; any other colour comes back unchanged
+  const map = (h, m) => { h = String(h).toLowerCase(); return isDefault() || !ACCENT.has(h) ? h : accentShade(h.slice(1), now[m || mode()].primary); };
+  const unit = (role, m) => rgb(now[m || mode()][role]).map((x) => x / 255);
+
+  // ---------- readability checks shown in the admin panel ----------
+  function check(pal) {
+    const out = [];
+    for (const m of ["light", "dark"]) {
+      const c = pal[m], on = onColour(c.primary, m === "dark" ? c.bg : c.text), worst = (x) => Math.min(contrast(x, c.bg), contrast(x, c.surface));
+      out.push({ mode: m, key: "text", label: "Text on the page and cards", ratio: worst(c.text), min: 7 });
+      out.push({ mode: m, key: "muted", label: "Small grey text", ratio: worst(c.muted), min: 4.5 });
+      out.push({ mode: m, key: "primary", label: "Text on the main buttons", ratio: contrast(on, c.primary), min: 4.5 });
+      out.push({ mode: m, key: "primary", label: "Buttons against the page", ratio: contrast(c.primary, c.bg), min: 2.5 });
+      out.push({ mode: m, key: "surface", label: "Cards against the page", ratio: contrast(c.surface, c.bg), min: m === "dark" ? 1.04 : 1.15 });
+    }
+    return out.map((x) => ({ ...x, ok: x.ratio >= x.min - 0.005 }));
+  }
+  // moves only what fails, as little as possible
+  function repair(pal) {
+    const p = JSON.parse(JSON.stringify(pal));
+    for (const m of ["light", "dark"]) {
+      const c = p[m];
+      for (let i = 0; i < 30 && contrast(c.surface, c.bg) < (m === "dark" ? 1.04 : 1.15); i++) { if (m === "dark") c.surface = mix(c.surface, "#ffffff", 0.02); else c.bg = mix(c.bg, "#000000", 0.015); }
+      c.text = readable(c.text, [c.bg, c.surface], 7); c.muted = readable(c.muted, [c.bg, c.surface], 4.55);
+      const [h, s, l0] = hsl(c.primary), fine = (x) => contrast(onColour(x, m === "dark" ? c.bg : c.text), x) >= 4.5 && contrast(x, c.bg) >= 2.5;
+      for (let i = 0; i <= 50 && !fine(c.primary); i++) { const step = 0.01 * i, a = fromHsl(h, s, l0 - step), b = fromHsl(h, s, l0 + step); if (fine(a)) c.primary = a; else if (fine(b)) c.primary = b; }
+    }
+    return p;
+  }
+
+  // "Light: background #EDE8DC, surface #F7F4EC, text #2B2A26 ... Dark: ..." -> a palette (missing colours come from base)
+  function parse(text, base) {
+    const p = JSON.parse(JSON.stringify(base)); let m = "light", n = 0;
+    const NAMES = [["muted", /muted|secondary text|subtle|grey|gray/], ["bg", /background|\bbg\b|page/], ["surface", /surface|card|panel/], ["primary", /primary|accent|button|brand/], ["secondary", /secondary/], ["text", /text|ink|foreground/]];
+    const re = /\b(light|dark)\b(?=\s*(?:mode|theme)?\s*[:\-–])|([a-z][a-z \t]*?)\s*[:=]?\s*(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi;
+    let x;
+    while ((x = re.exec(text))) {
+      if (x[1]) { m = x[1].toLowerCase(); continue; }
+      const key = (NAMES.find(([, r]) => r.test(x[2].toLowerCase())) || [])[0]; if (!key) continue;
+      let v = x[3].toLowerCase(); if (v.length === 4) v = "#" + [...v.slice(1)].map((ch) => ch + ch).join("");
+      p[m][key] = v; n++;
+    }
+    return n ? { palette: p, found: n } : null;
+  }
+
+  apply(previewing && frame._palette ? frame._palette : saved());
+  return { KEYS, PRESETS, DEFAULT, list, own, find, saved, valid, same, apply, current: () => now, isDefault, previewing, map, unit, contrast, check, repair, parse, onColour, isHex,
+    refresh() { document.dispatchEvent(new CustomEvent("themechange")); } };
+})();

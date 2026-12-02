@@ -1,0 +1,12 @@
+# Non-runtime backend, planning, and maintenance folders
+supabase/
+docs/
+tools/
+README.md
+
+# Local / OS / Node artifacts
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env*

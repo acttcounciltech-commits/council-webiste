@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Join us · CEC Student Council</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <meta name="theme-color" content="#b4532a">
+  <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
+  <meta name="description" content="Join a Student Council team, volunteer at events, propose a collaboration, or contact the council.">
+  <link rel="canonical" href="https://your-site-address.example/join.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:locale" content="en_IN">
+  <meta property="og:title" content="Join us · CEC Student Council">
+  <meta property="og:description" content="Join a Student Council team, volunteer at events, propose a collaboration, or contact the council.">
+  <meta property="og:url" content="https://your-site-address.example/join.html">
+  <meta property="og:image" content="https://your-site-address.example/assets/img/share/page-join.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Join the Student Council: Join a Student Council team, volunteer at events, propose a collaboration, or contact the council.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Join us · CEC Student Council">
+  <meta name="twitter:description" content="Join a Student Council team, volunteer at events, propose a collaboration, or contact the council.">
+  <meta name="twitter:image" content="https://your-site-address.example/assets/img/share/page-join.jpg">
+  <!-- share-preview:end -->
+  <script src="assets/js/theme.js?v=20261203g"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261218a">
+  <script src="assets/js/data.js?v=20261203g"></script>
+  <script src="assets/js/config.js?v=20261218a"></script>
+  <script src="assets/js/store.js?v=20261218b"></script>
+  <script src="assets/js/palette.js?v=20261217c"></script>
+  <script src="assets/js/layout.js?v=20261218a"></script>
+</head>
+<body class="has-hero">
+<header id="nav"></header>
+<main>
+  <section class="page-header">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Join us</div>
+      <h1>Join the council</h1>
+      <p>Volunteer at events, join a council team, or work with us on something bigger. Everyone is welcome, from the first year on.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="help-cards">
+        <a class="card help-card reveal" href="#apply" data-want="Join a council team"><span class="ico" data-icon="users"></span><span><strong>Join the council</strong><span class="muted small">Work with a council team all year</span></span></a>
+        <a class="card help-card reveal" href="#volunteer" data-want="Volunteer"><span class="ico" data-icon="check"></span><span><strong>Volunteer</strong><span class="muted small">Help out at events when you can</span></span></a>
+        <a class="card help-card reveal" href="#apply" data-want="Collaborate"><span class="ico" data-icon="globe"></span><span><strong>Collaborate</strong><span class="muted small">For clubs, companies and other colleges</span></span></a>
+      </div>
+      <div id="volunteer" class="faq-wrap">
+        <div class="section-head reveal"><div><h2>Volunteer roles</h2><p>Open now. Pick one and apply below: no experience needed.</p></div></div>
+        <div class="grid grid-3" id="roles"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="apply">
+    <div class="container detail-grid" style="margin-top:0">
+      <form class="card form" id="form" novalidate style="padding:32px">
+        <div><h2 class="sub-h" style="margin:0">Tell us about you</h2><p class="muted small" style="margin-top:6px">The council head for your choice replies within a week.</p></div>
+        <div class="form-row">
+          <div class="field"><label for="want">I'd like to</label>
+            <select class="select" id="want"><option>Join a council team</option><option>Volunteer</option><option>Collaborate</option><option>Something else</option></select></div>
+          <div class="field"><label for="interest">With</label><select class="select" id="interest"></select></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="name">Name</label><input class="input" id="name" autocomplete="name" required></div>
+          <div class="field"><label for="branch" id="branch-label">Branch and year</label><input class="input" id="branch" placeholder="CSE, 2nd year"></div>
+        </div>
+        <div class="form-row">
+          <div class="field"><label for="email">Email</label><input class="input" type="email" id="email" autocomplete="email" required placeholder="you@example.edu"></div>
+          <div class="field"><label for="phone">Phone (optional)</label><input class="input" type="tel" id="phone" autocomplete="tel"></div>
+        </div>
+        <div class="field"><label for="message">Anything we should know?</label><textarea class="textarea" id="message" maxlength="1000" placeholder="What you'd like to do, and what you're good at"></textarea></div>
+        <input type="text" id="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+        <p class="small" id="error" style="color:var(--danger)" hidden></p>
+        <div><button class="btn btn-primary" type="submit"><span data-icon="check"></span>Send</button></div>
+      </form>
+      <aside class="card">
+        <h3 style="margin-bottom:16px">How joining works</h3>
+        <ul class="info-list">
+          <li><span data-icon="users"></span><span>Council teams<br><span class="muted small">Each council head picks their team at the start of the year, and adds people as work grows</span></span></li>
+          <li><span data-icon="check"></span><span>Volunteers<br><span class="muted small">Welcome any time, for one event or many</span></span></li>
+          <li><span data-icon="calendar"></span><span>Office bearers<br><span class="muted small">Elected by students at the end of each year. Dates go up on the Notices page</span></span></li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="container">
+      <div class="section-head reveal"><div><h2>Contact us</h2><p>Call, email or drop by. For anything else, the <a href="help.html" style="text-decoration:underline">help desk</a> is the quickest way.</p></div></div>
+      <div class="contact-grid" id="contact-grid"></div>
+    </div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<script>
+  const { icon, esc } = UI, $ = (id) => document.getElementById(id);
+  const roles = SEED.volunteerRoles || [];
+  $("roles").innerHTML = roles.map((r) => `<article class="card role-card reveal">
+      <div class="role-top">${UI.councilTag(r.council)}<span class="muted small">${icon("clock")}${esc(r.commitment)}</span></div>
+      <h3>${esc(r.title)}</h3><p class="muted small">${esc(r.desc)}</p>
+      <a class="btn btn-ghost btn-sm" href="#apply" data-role="${esc(r.title)}">Apply ${icon("arrowRight")}</a></article>`).join("");
+
+  // "With" changes with the choice: councils, volunteer roles, or a short list for partners
+  const CHOICES = {
+    "Join a council team": SEED.councils.map((c) => c.name),
+    "Volunteer": roles.map((r) => r.title),
+    "Collaborate": ["A club or student group", "A company", "Another college", "An NGO or community group"],
+    "Something else": ["The Student Council"]
+  };
+  function fill(want, pick) {
+    $("want").value = want;
+    $("interest").innerHTML = CHOICES[want].map((c) => `<option>${esc(c)}</option>`).join("");
+    if (pick) $("interest").value = pick;
+    $("branch-label").textContent = want === "Collaborate" ? "Organisation" : "Branch and year";
+    $("branch").placeholder = want === "Collaborate" ? "Name of your club, company or college" : "CSE, 2nd year";
+  }
+  $("want").addEventListener("change", () => fill($("want").value));
+  document.querySelectorAll("[data-want]").forEach((a) => a.addEventListener("click", () => fill(a.dataset.want)));
+  $("roles").addEventListener("click", (e) => { const a = e.target.closest("[data-role]"); if (a) fill("Volunteer", a.dataset.role); });
+  fill(CHOICES[UI.param("want")] ? UI.param("want") : "Join a council team");
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("error"), fail = (m, el) => { err.textContent = m; err.hidden = false; if (el) el.focus(); };
+    if ($("website").value) return;
+    if (!$("name").value.trim()) return fail("Please add your name.", $("name"));
+    if (!$("email").value.trim() || !$("email").checkValidity()) return fail("Please add an email we can reply to.", $("email"));
+    err.hidden = true;
+    const want = $("want").value, type = { "Join a council team": "Join", "Volunteer": "Volunteer", "Collaborate": "Collaboration" }[want] || "Question";
+    const btn = $("form").querySelector('[type="submit"]'), orig = btn.innerHTML;
+    btn.disabled = true; btn.textContent = "Sending…";
+    let ok = false;
+    try {
+      ok = await Store.send({ type, name: $("name").value.trim(), email: $("email").value.trim(), phone: $("phone").value.trim(), branch: $("branch").value.trim(), interest: $("interest").value, message: $("message").value.trim() });
+    } finally {
+      btn.disabled = false; btn.innerHTML = orig;
+    }
+    if (!ok) return fail(Store.lastError() || "Couldn't send. Check your internet and try again.");
+    $("form").reset(); fill("Join a council team");
+    UI.toast("Thanks. We'll get back to you within a week");
+  });
+
+  // Contact information and social links
+  const s = Store.site(), year = Object.keys(SEED.bearers).sort().reverse()[0];
+  const key = ["President", "General Secretary"].map((r) => SEED.bearers[year].find((b) => b.role === r)).filter(Boolean);
+  $("contact-grid").innerHTML = `
+    <div class="card contact-card reveal"><h3>Student Council office</h3>
+      <ul class="info-list">
+        <li>${icon("mapPin")}<span>${esc(s.address)}<br><a class="muted small" href="${esc(s.mapUrl)}" target="_blank" rel="noopener" style="text-decoration:underline">Get directions</a></span></li>
+        <li>${icon("phone")}<a href="tel:${esc(s.phone.replace(/\s/g, ""))}">${esc(s.phone)}</a></li>
+        <li>${icon("mail")}<a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>
+      </ul></div>
+    <div class="card contact-card reveal"><h3>Key contacts</h3>
+      <div class="key-list">${key.map((b) => `<div class="key-row">${UI.portrait({ name: b.name }, "xs")}<span><strong>${esc(b.name)}</strong><span class="muted small">${esc(b.role)}</span></span>
+        <span class="key-actions">${b.phone ? `<a class="icon-btn" href="tel:${esc(b.phone.replace(/\s/g, ""))}" aria-label="Call ${esc(b.name)}">${icon("phone")}</a>` : ""}${b.email ? `<a class="icon-btn" href="mailto:${esc(b.email)}" aria-label="Email ${esc(b.name)}">${icon("mail")}</a>` : ""}</span></div>`).join("")}</div>
+      <a class="btn btn-ghost btn-sm" href="office-bearers.html" style="margin-top:12px">All office bearers ${icon("arrowRight")}</a></div>
+    <div class="card contact-card reveal"><h3>Follow us</h3>
+      <div class="social-list">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${icon(x.icon)}<span>${esc(x.label)}</span>${icon("external")}</a>`).join("")}</div></div>`;
+</script>
+</body>
+</html>
