@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261222b">
-  <script src="assets/js/data.js?v=20261222b"></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261222c">
+  <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261222b"></script>
+  <script src="assets/js/layout.js?v=20261222c"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -47,8 +47,9 @@
   <section class="page-header">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / Events</nav>
-      <h1>Events & workshops</h1>
-      <p>Events, workshops and hackathons on campus. Register from any event's page. Past events move down when their date passes.</p>
+      <span class="eyebrow">Explore our activities</span>
+      <h1>Ideas in Action. Experiences That Matter</h1>
+      <p>Discover the events and initiatives organized by CEC ACTT Council. From technical workshops and interactive sessions to hackathons and collaborative activities, explore opportunities to learn, participate and grow.</p>
     </div>
   </section>
   <section class="section">
@@ -57,12 +58,24 @@
         <div class="tabs" id="filters" style="margin:0"></div>
         <a class="btn btn-outline" href="calendar"><span data-icon="calendar"></span>Calendar view</a>
       </div>
-      <h2 style="margin:8px 0 20px">Upcoming</h2>
+      <div class="section-head ev-head" id="up-title"><div><h2>Upcoming Events</h2><p>Stay informed about upcoming sessions, workshops, competitions and other activities organized by CEC ACTT Council.</p></div></div>
       <div class="grid grid-3" id="up"></div>
       <nav id="up-pages"></nav>
-      <div class="past-head" id="past-title"><h2>Past events</h2><a class="btn btn-ghost" href="gallery"><span data-icon="image"></span>Photo gallery</a></div>
+      <div id="now-block" hidden>
+        <div class="section-head ev-head" id="now-title"><div><h2>Happening Now</h2><p>Explore activities and initiatives currently taking place within the CEC ACTT Council community.</p></div></div>
+        <div class="grid grid-3" id="now"></div>
+      </div>
+      <div class="section-head ev-head" id="past-title"><div><h2>Moments We've Created</h2><p>Take a look at the events, learning experiences and activities conducted by CEC ACTT Council.</p></div><a class="btn btn-ghost" href="gallery"><span data-icon="image"></span>Photo gallery</a></div>
       <div class="grid grid-3" id="past"></div>
       <nav id="past-pages"></nav>
+    </div>
+  </section>
+  <section class="section alt">
+    <div class="container">
+      <div class="cta-band reveal">
+        <div><h2>Be Part of What's Next.</h2><p>Every event is an opportunity to discover something new, exchange ideas and connect with others. Stay connected with CEC ACTT Council and be part of upcoming experiences.</p></div>
+        <div class="cta-actions"><a class="btn btn-light" href="calendar">Explore Calendar</a><a class="btn btn-ghost-light" href="join">Join the Community</a></div>
+      </div>
     </div>
   </section>
 </main>
@@ -79,10 +92,12 @@
   function render() {
     f.querySelectorAll(".tab").forEach((t) => { const on = t.dataset.c === council; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
     const ok = (e) => council === "all" || kindOf(e) === council;
-    const up = Store.upcomingEvents().filter(ok), past = Store.pastEvents().filter(ok);
+    const t = Store.todayStr(), coming = Store.upcomingEvents().filter(ok), now = coming.filter((e) => e.start <= t), up = coming.filter((e) => e.start > t), past = Store.pastEvents().filter(ok);
     upPage = Math.min(upPage, Math.max(1, Math.ceil(up.length / PER_UP)));
     pastPage = Math.min(pastPage, Math.max(1, Math.ceil(past.length / PER_PAST)));
     document.getElementById("up").innerHTML = up.length ? UI.page(up, upPage, PER_UP).map(UI.eventCard).join("") : `<div class="empty" style="grid-column:1/-1">No upcoming events in this category.</div>`;
+    document.getElementById("now").innerHTML = now.map(UI.eventCard).join("");
+    document.getElementById("now-block").hidden = !now.length;
     document.getElementById("past").innerHTML = past.length ? UI.page(past, pastPage, PER_PAST).map(UI.eventCard).join("") : `<div class="empty" style="grid-column:1/-1">No past events yet.</div>`;
     UI.setUrlPage(upPage); UI.setUrlPage(pastPage, "past");
     UI.pager(document.getElementById("up-pages"), { total: up.length, per: PER_UP, page: upPage, label: "upcoming events", param: "page", target: "#filters", onChange: (n) => { upPage = n; render(); } });

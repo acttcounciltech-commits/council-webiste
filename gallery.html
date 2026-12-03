@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261222b">
-  <script src="assets/js/data.js?v=20261222b"></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261222c">
+  <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261222b"></script>
+  <script src="assets/js/layout.js?v=20261222c"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -47,15 +47,31 @@
   <section class="page-header">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / Gallery</nav>
-      <h1>Gallery</h1>
-      <p>Moments from Sports Day, Engineer's Day, Teacher's Day, hackathons and more at CEC, Kommadi.</p>
+      <span class="eyebrow">Moments & memories</span>
+      <h1>Experiences Worth Remembering</h1>
+      <p>Explore the moments, people and experiences that shape the CEC ACTT Council community. From learning sessions and technical activities to collaborative initiatives, discover the journey through our gallery.</p>
     </div>
   </section>
   <section class="section">
     <div class="container">
-      <div class="tabs" id="filters"></div>
+      <div class="section-head ev-head" id="moments"><div><h2>Our Moments</h2><p>A collection of photographs capturing the activities, experiences and memorable moments of CEC ACTT Council.</p></div></div>
+      <div class="tabs" id="filters" role="tablist" aria-label="Kind of photo"></div>
       <div class="gallery" id="gallery"></div>
       <nav id="pages"></nav>
+    </div>
+  </section>
+  <section class="section alt" id="highlights">
+    <div class="container">
+      <div class="section-head"><div><h2>Highlights from Our Journey</h2></div></div>
+      <div class="hl-grid" id="hl"></div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="cta-band reveal">
+        <div><h2>Every Moment Adds to Our Story.</h2><p>Every activity brings new experiences, connections and opportunities to learn. Explore our journey and be part of the moments yet to come.</p></div>
+        <div class="cta-actions"><a class="btn btn-light" href="events">Explore Events</a><a class="btn btn-ghost-light" href="join">Join the Community</a></div>
+      </div>
     </div>
   </section>
   <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
@@ -68,18 +84,22 @@
 <footer id="footer"></footer>
 <script>
   const items = SEED.gallery;
-  const cats = ["all", ...new Set(items.map((g) => g.council))];
+  // Only the tabs that have photos
+  const cats = [["all", "All"], ...UI.GALLERY_KINDS.filter(([k]) => items.some((g) => UI.galleryKind(g) === k))];
   const f = document.getElementById("filters"), gal = document.getElementById("gallery");
-  f.innerHTML = cats.map((c) => `<button class="tab" data-c="${c}">${c === "all" ? "All" : UI.COUNCILS[c].name}</button>`).join("");
+  f.innerHTML = cats.map(([c, l]) => `<button class="tab" role="tab" data-c="${c}">${l}</button>`).join("");
   const PER = 12;
-  let cur = "all", pg = UI.urlPage(), shown = [];
+  let cur = cats.some(([k]) => k === UI.param("kind")) ? UI.param("kind") : "all", pg = UI.urlPage(), shown = [];
   function show(c, n = 1) {
     cur = c;
-    f.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.c === c));
-    shown = items.map((g, i) => i).filter((i) => c === "all" || items[i].council === c);
+    f.querySelectorAll(".tab").forEach((t) => { const on = t.dataset.c === c; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
+    shown = items.map((g, i) => i).filter((i) => c === "all" || UI.galleryKind(items[i]) === c);
     pg = Math.min(n, Math.max(1, Math.ceil(shown.length / PER)));
     gal.innerHTML = UI.page(shown, pg, PER).map((i) => { const g = items[i];
       return `<figure class="reveal" data-i="${i}" tabindex="0">${UI.img(g.src, g.caption)}<figcaption>${UI.esc(g.caption)}</figcaption></figure>`; }).join("");
+    const u = new URL(location.href);
+    if (c === "all") u.searchParams.delete("kind"); else u.searchParams.set("kind", c);
+    history.replaceState(null, "", u);
     UI.setUrlPage(pg);
     UI.pager(document.getElementById("pages"), { total: shown.length, per: PER, page: pg, label: "photos", param: "page", target: "#filters", onChange: (k) => show(cur, k) });
     UI.reveal();
@@ -130,7 +150,15 @@
     const dx = e.changedTouches[0].clientX - sx; sx = null;
     if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
   });
-  show("all", pg);
+  show(cur, pg);
+
+  // Highlights: the latest finished events that have a photo, each with its own story when there is one
+  const best = Store.pastEvents().filter((e) => e.image).slice(0, 4);
+  document.getElementById("hl").innerHTML = best.map((e) => {
+    const p = Store.posts().find((x) => x.event === e.slug);
+    return `<a class="hl-card reveal" href="${p ? `post?slug=${encodeURIComponent(p.slug)}` : `event?slug=${encodeURIComponent(e.slug)}`}">
+      <span class="hl-ph">${UI.img(e.image, e.title)}</span><span class="hl-date">${UI.fmtRange(e.start, e.end)}</span><h3>${UI.esc(e.title)}</h3><p>${UI.esc(e.summary || "")}</p></a>`; }).join("");
+  if (!best.length) document.getElementById("highlights").remove();
 </script>
 </body>
 </html>

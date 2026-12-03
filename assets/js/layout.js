@@ -107,18 +107,41 @@
     return `<img src="${p[0]}.webp" srcset="${p[0]}-640.webp 640w, ${p[0]}.webp ${p[1]}w" sizes="${o.sizes || "(max-width: 700px) 92vw, 420px"}" width="${p[1]}" height="${p[2]}"${a}>`;
   }
 
+  // The Gallery page tabs. A photo's tab is the one picked in Admin, or is worked out from its caption.
+  const GALLERY_KINDS = [["events", "Events"], ["workshops", "Workshops"], ["competitions", "Competitions"], ["guests", "Guest Sessions"], ["campus", "Campus Activities"]];
+  function galleryKind(g) {
+    if (GALLERY_KINDS.some(([k]) => k === g.kind)) return g.kind;
+    const t = String(g.caption || "").toLowerCase();
+    if (/workshop|masterclass|hands-on|training/.test(t)) return "workshops";
+    if (/hackathon|ideathon|\bsih\b|competition|contest|quiz|league|tournament/.test(t)) return "competitions";
+    if (/guest|lecture|\btalk\b|speaker|expert/.test(t)) return "guests";
+    if (/awareness|campaign|\bdrive\b|\bnss\b|\bcamp\b|campus|students at|\blab\b/.test(t)) return "campus";
+    return "events";
+  }
+  // Whether a student can still sign up: ["open" | "closed" | "ask" | "", words]
+  function regStatus(e) {
+    const t = Store.todayStr();
+    if ((e.end || e.start) < t) return ["", "Completed"];
+    if ((e.reg || "site") === "none") return ["ask", "Sign up with the council"];
+    if (e.regClose && e.regClose < t) return ["closed", "Registration closed"];
+    return ["open", e.regClose ? `Registration open until ${fmtDate(e.regClose)}` : "Registration open"];
+  }
+  // Past events lead to their photo story when there is one
   function eventCard(e) {
-    return `<a class="card event-card reveal" href="event?slug=${encodeURIComponent(e.slug)}">
+    const past = (e.end || e.start) < Store.todayStr(), story = past && Store.posts().find((p) => p.event === e.slug), [st, words] = regStatus(e);
+    return `<a class="card event-card reveal" href="${story ? `post?slug=${encodeURIComponent(story.slug)}` : `event?slug=${encodeURIComponent(e.slug)}`}">
       <div class="event-cover cover-${e.council}">${e.image ? `${img(e.image, `${e.title}, ${e.venue}`, { cls: "cover-img" })}${dateChip(e.start)}` : coverDate(e.start)}</div>
       <div class="event-body">
         <div class="ev-tags">${councilTag(e.council)}${e.type && e.type !== "Event" ? `<span class="tag plain">${esc(e.type)}</span>` : ""}</div>
         <h3>${esc(e.title)}</h3>
         <p class="muted small">${esc(e.summary)}</p>
         <div class="meta" style="margin-top:auto;padding-top:8px">
-          ${e.end && e.end !== e.start ? `<span>${icon("calendar")}${fmtRange(e.start, e.end)}</span>` : ""}
-          <span>${icon("mapPin")}${esc(e.venue)}</span>
+          <span>${icon("calendar")}${fmtRange(e.start, e.end)}</span>
+          ${e.time && !past ? `<span>${icon("clock")}${esc(e.time)}</span>` : ""}
+          ${past ? "" : `<span>${icon("mapPin")}${esc(e.venue)}</span>`}
         </div>
-        <span class="post-more">View Details ${icon("arrowRight")}</span>
+        ${past ? "" : `<span class="ev-status ${st}">${words}</span>`}
+        <span class="post-more">${past ? "View Highlights" : "View Details"} ${icon("arrowRight")}</span>
       </div></a>`;
   }
 
@@ -980,7 +1003,7 @@
     setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
   }
 
-  window.UI = { isOldDefault, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
+  window.UI = { isOldDefault, regStatus, GALLERY_KINDS, galleryKind, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
     side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   document.addEventListener("DOMContentLoaded", () => {

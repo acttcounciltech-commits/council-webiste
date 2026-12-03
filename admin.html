@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261222b">
-  <script src="assets/js/data.js?v=20261222b"></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261222c">
+  <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261222b"></script>
+  <script src="assets/js/layout.js?v=20261222c"></script>
   <script src="assets/js/popup.js?v=20261221a"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
@@ -116,6 +116,7 @@
         { k: "venue", label: "Venue", required: true },
         { k: "start", label: "Start date", type: "date", required: true, half: true },
         { k: "end", label: "End date", type: "date", half: true },
+        { k: "time", label: "Time (optional)", half: true, placeholder: "10:00 AM to 4:00 PM" },
         { k: "summary", label: "Short summary", required: true },
         { k: "description", label: "Full description", type: "textarea" },
         { k: "image", label: "Cover photo", type: "photo", hint: "Leave empty for a coloured cover.", ratio: RATIO.event },
@@ -230,7 +231,8 @@
       fields: [
         { k: "src", label: "Photo", type: "photo", required: true, ratio: RATIO.gallery },
         { k: "caption", label: "Caption", required: true },
-        { k: "council", label: "Council", type: "select", options: councilOpts }
+        { k: "council", label: "Council", type: "select", options: councilOpts, half: true },
+        { k: "kind", label: "Gallery tab", type: "select", half: true, options: () => [{ value: "", label: "Choose from the caption" }, ...UI.GALLERY_KINDS.map(([k, l]) => ({ value: k, label: l }))] }
       ],
       heads: ["Photo", "Council"],
       columns: (g) => [withThumb(g.src, `<strong>${esc(g.caption)}</strong>`), UI.councilTag(g.council)],
