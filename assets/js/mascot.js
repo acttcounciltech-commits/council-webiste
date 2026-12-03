@@ -50,8 +50,8 @@
   // the places he likes, in page order: what he stands by, where, and what he says there
   const PLACES = [
     { id: "modal", modal: true, at: () => $(".modal.open #reg-form") && $(".modal.open .modal-box"), spots: ["side-r", "side-l"], say: "Fill this in to register.", label: "Start", act: focus("#r-name") },
-    { id: "hero", at: () => lastOf("#hero .hero-actions .btn"), spots: ["right", "left", "under"], say: "Want to see what's on?", label: "See events", act: go("events") },
-    { id: "head", at: () => $(".page-header .container"), box: () => $(".page-header .has-panel > :last-child"), spots: ["top", "corner"], say: HELLO[pageKey] },
+    { id: "hero", at: () => lastOf("#hero .hero-actions .btn"), spots: ["perch", "right", "left", "under"], say: "Want to see what's on?", label: "See events", act: go("events") },
+    { id: "head", at: () => $(".page-header .container"), box: () => $(".page-header .has-panel > :last-child"), spots: ["top", "corner", "title"], say: HELLO[pageKey] },
     { id: "reg", at: () => { const b = $("#reg-btn"); return b && b.offsetWidth && !b.disabled && b; }, spots: ["right", "left", "top"], say: "Want to come? Register here.", label: "Register", act: () => $("#reg-btn").click() },
     {
       id: "form", at: () => $("form#form [type=submit]"), box: () => $("form#form"), spots: ["floor", "right", "inner", "top"],
@@ -180,6 +180,8 @@
       top: () => (b ? [b.right - w - Math.min(40, b.width * .08), b.top - h + 5] : [r.right - w - 8, r.top - h + 5]),
       floor: () => [r.right + 12, (b || r).bottom - h + 4], inner: () => [(b || r).right - w - 24, r.bottom - h + 3],
       on: () => [r.right - w - 8, r.top - h + 5], under: () => [r.right - w - 8, r.bottom + 6],
+      title: () => { const t = $("h1", el), q = t && t.getBoundingClientRect(); return t ? [html.clientWidth - w - 12, q.bottom - h + 3] : [-999, 0]; }, // phones: at the end of the title's line
+      perch: () => { const s = window.CEC_PERCH && window.CEC_PERCH(), q = s && el.closest("section").getBoundingClientRect(); return s ? [q.left + s.right - w, q.top + s.feet - h + 3] : [-999, 0]; },
       corner: () => { const s = el.closest("section").getBoundingClientRect(); return [r.right - parseFloat(getComputedStyle(el).paddingRight) - w, s.bottom - h + 4]; },
       "side-r": () => [r.right + 14, Math.min(r.bottom, vh) - h - 24], "side-l": () => [r.left - w - 14, Math.min(r.bottom, vh) - h - 24],
     };
@@ -230,7 +232,7 @@
   const tell = (id) => { try { sessionStorage.setItem(SEEN, JSON.stringify([...new Set(told().concat(id))])); } catch (e) {} };
   function arrive() {
     if (pending) { const f = pending; pending = null; f(); return; }
-    if (!here || !here.say) return;
+    if (!here || !here.say || (/^(hero|head)$/.test(here.id) && html.clientWidth <= 760)) return; // on phones his bubble would hide the picture or the title: he speaks when tapped
     const id = pageKey + ":" + here.id, a = document.activeElement;
     if (told().includes(id) || (a && a.matches("input,textarea,select"))) return;
     tell(id);
@@ -380,6 +382,7 @@
         const id = here && pageKey + ":" + here.id;
         feel("wave", first ? 2600 : 1300);
         if (!first && (!here || told().includes(id))) return;
+        if (here && /^(hero|head)$/.test(here.id) && html.clientWidth <= 760) return;
         tell("hello"); if (here) tell(id);
         const h = here || {};
         speak(first ? HELLO[pageKey] || "Hello! I'm Acto, the council's owl." : bare(h.say), { label: h.label, act: h.act, off: true, ms: 8000 });

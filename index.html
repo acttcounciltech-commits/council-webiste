@@ -49,15 +49,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261222c">
+  <link rel="stylesheet" href="assets/css/phone.css?v=20261225a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261222c"></script>
-  <script src="assets/js/manta.js?v=20261220r" defer></script>
-  <script src="assets/js/mascot.js?v=20261224a" defer></script>
-  <script src="assets/js/hero-lines.js?v=20261220q" defer></script>
-  <script src="assets/js/hero-crowd.js?v=20261220q" defer></script>
+  <script src="assets/js/manta.js?v=20261225a" defer></script>
+  <script src="assets/js/mascot.js?v=20261225a" defer></script>
+  <script src="assets/js/hero-lines.js?v=20261225a" defer></script>
+  <script src="assets/js/hero-crowd.js?v=20261225a" defer></script>
   <script src="assets/js/popup.js?v=20261221a" defer></script>
 </head>
 <body class="has-hero is-loading">
@@ -333,6 +334,17 @@
             ${list.length ? `<ul>${list.map((e) => `<li><a class="${d(e.end || e.start) < today ? "past" : ""}" href="event?slug=${encodeURIComponent(e.slug)}" style="--c:${UI.COUNCILS[e.council]?.hex || "#f97316"}"><small>${d(e.start).getDate()} ${UI.MONTHS[m.getMonth()]}</small>${esc(e.title)}<span class="mt-sum">${esc(e.summary)}</span><small class="mt-st">${d(e.end || e.start) < today ? "Completed" : "Upcoming"}</small></a></li>`).join("")}</ul>` : `<p class="mt-none">No events</p>`}
           </div>`; }).join("")}
       </div></div>`;
+    // phones: this month and the next one with events; a button shows the rest
+    if (matchMedia("(max-width: 760px)").matches) {
+      const cols = [...box.querySelectorAll(".mt-m")], at = Math.max(0, months.findIndex((m) => key(m) >= nowKey)), keep = [at, cols.findIndex((c, i) => i > at && c.querySelector("ul"))];
+      const start = nowKey > key(months[n - 1]) ? [n - 1] : keep;
+      if (cols.length > 2) {
+        const set = (short) => { cols.forEach((c, i) => c.classList.toggle("mt-off", short && !start.includes(i))); box.classList.toggle("mt-cut", short); };
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-outline mt-all"; b.setAttribute("aria-expanded", "false"); b.textContent = "Show the whole semester";
+        b.onclick = () => { const open = b.getAttribute("aria-expanded") !== "true"; set(!open); b.setAttribute("aria-expanded", open); b.textContent = open ? "Show less" : "Show the whole semester"; if (!open) box.scrollIntoView({ block: "start" }); };
+        box.append(b); set(true);
+      }
+    }
   })();
 
   // ---- Full-screen slideshow with a numbered photo rail ----
@@ -349,7 +361,7 @@
     heroEl.classList.add("hl-on", `hero-style-${style}`); // first, so the animation reads the right background colour
     lines = style === "crowd" ? HeroCrowd.create(heroEl) : window.HeroLines ? HeroLines.create(heroEl) : null;
     if (lines) document.body.classList.add("nav-light-top");
-    if (lines && lines.sky) window.CEC_SKY = lines.sky; // the manta flies there (assets/js/manta.js)
+    if (lines && lines.sky) { window.CEC_SKY = lines.sky; window.CEC_PERCH = lines.perch; } // the manta flies there (assets/js/manta.js); on phones Acto stands there (assets/js/mascot.js)
     // weather switch: only for the wave; the choice is remembered in this browser
     const wx = document.getElementById("weather");
     if (lines && lines.setWeather) {

@@ -289,7 +289,7 @@
     function paintScenery() {
       sc.width = cv.width; sc.height = cv.height;
       const g = sc.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-      const S = h0 / 100, us = phone ? S * 0.5 : Math.min(S * 0.74, (W * 0.3) / 260), gy = roadY;
+      const S = h0 / 100, us = phone ? campusU : Math.min(S * 0.74, (W * 0.3) / 260), gy = roadY;
       let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       const SI = dark ? "rgba(239, 233, 222, .74)" : "rgba(31, 27, 22, .82)", lw = Math.max(1.1, us * 0.85);
       const F = (hex) => `rgb(${hexRgb(hex).map((v, i) => Math.round(v + (bgRGB[i] - v) * (dark ? 0.26 : 0.04))).join(",")})`;
@@ -426,7 +426,7 @@
       };
 
       live = { clock: null, flag: null, us, gy };
-      const L0 = phone ? -70 * us : W * 0.012, R0 = phone ? W + 95 * us : W * 0.988;
+      const L0 = phone ? -14 * us : W * 0.012, R0 = phone ? W - 6 * us : W * 0.988;
       // far to near: buildings, trees, then things on the ground
       academic(L0 + 20 * us, 200 * us, 175 * us);
       if (!phone) library(L0 + 252 * us, 128 * us, 88 * us);
@@ -493,12 +493,19 @@
       p.x = first ? rand(-p.h * 0.2, W + p.h * 0.2) : p.dir > 0 ? -p.h * 0.3 : W + p.h * 0.3;
       p.ph = rand(0, TAU); p.wave = 0; p.say = "";
     }
+    // phones: the words are on top and the picture gets the rest of the screen to itself (the "stage", under the buttons)
+    const words = host.querySelector(".hero-text");
+    const stageTop = (r) => (words && r.width < 760 ? Math.round(words.getBoundingClientRect().bottom - r.top) : 0);
+    let campusU = 1, roof = 0;
     function resize() {
       const r = host.getBoundingClientRect();
       dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; phone = W < 760;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); crowdCv.width = cv.width; crowdCv.height = cv.height;
       h0 = Math.max(110, Math.min(phone ? 190 : 250, H * (phone ? 0.24 : 0.28)));
+      const st = phone ? Math.max(230, H - stageTop(r) - 14) : 0;
+      if (phone) h0 = Math.max(100, Math.min(170, st * 0.4));
       roadY = H - h0 * (phone ? 0.5 : 0.46); // the far kerb of the road; the buildings stand behind it
+      campusU = Math.min((st - h0 * 0.5) / 352, W / 478); roof = phone ? roadY - campusU * 200 : roadY - h0 * 1.3; // the whole campus fits: 352 units to the top of the flag, 478 from side to side
       readTheme();
       const n = Math.max(10, Math.min(60, Math.round(W / (phone ? 34 : 38))));
       peeps = Array.from({ length: n }, () => { const p = {}; place(p, true); return p; });
@@ -586,14 +593,15 @@
     document.addEventListener("themechange", () => requestAnimationFrame(() => { readTheme(); if (still) frame(performance.now()); else wake(); }));
     // re-lay out when the hero changes size (window resize, or a page that loaded hidden becoming visible)
     let rt, lastSize = "";
-    const relayout = () => { clearTimeout(rt); rt = setTimeout(() => { const r = host.getBoundingClientRect(), key = `${Math.round(r.width)}x${Math.round(r.height)}`; if (key === lastSize) return; lastSize = key; resize(); if (still) frame(performance.now()); else wake(); }, 120); };
+    const sizeKey = (r) => `${Math.round(r.width)}x${Math.round(r.height)}x${stageTop(r)}`;
+    const relayout = () => { clearTimeout(rt); rt = setTimeout(() => { const r = host.getBoundingClientRect(), key = sizeKey(r); if (key === lastSize) return; lastSize = key; resize(); if (still) frame(performance.now()); else wake(); }, 120); };
     addEventListener("resize", relayout);
-    if (window.ResizeObserver) new ResizeObserver(relayout).observe(host);
-    resize(); { const r = host.getBoundingClientRect(); lastSize = `${Math.round(r.width)}x${Math.round(r.height)}`; }
+    if (window.ResizeObserver) { const ro = new ResizeObserver(relayout); ro.observe(host); if (words) ro.observe(words); }
+    resize(); { const r = host.getBoundingClientRect(); lastSize = sizeKey(r); }
     if (still) { frame(performance.now()); setInterval(() => frame(performance.now()), 30000); } else wake();
     // the loading screen may still be up; start walking in once it has gone
     const waitLoaded = setInterval(() => { if (document.body.classList.contains("loaded")) { clearInterval(waitLoaded); if (still) frame(performance.now()); else wake(); } }, 100);
-    return { redraw: () => frame(performance.now()), sky: () => (H ? (roadY - h0 * (phone ? 0.95 : 1.3)) / H : 0.6) }; // sky: how far down it reaches (0 top, 1 bottom)
+    return { redraw: () => frame(performance.now()), perch: () => (phone ? { right: 190 * campusU, feet: roadY - 181 * campusU } : null), sky: () => (H ? roof / H : 0.6) }; // sky: how far down it reaches (0 top, 1 bottom)
   }
 
   window.HeroCrowd = { create };

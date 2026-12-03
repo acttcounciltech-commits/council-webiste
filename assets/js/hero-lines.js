@@ -691,6 +691,7 @@
       if (window.Palette && !Palette.isDefault()) { ink = Palette.unit("text"); hotCol = Palette.unit("primary"); } // colours chosen in the admin panel
     }
     let phoneNow = null;
+    const words = host.querySelector(".hero-text"), roofY = () => blds.reduce((a, b) => Math.min(a, project(0, b.h, b.z)[1]), H);
     function resize() {
       const r = host.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), phone = r.width < 760;
       W = r.width; H = r.height; aspect = W / H;
@@ -700,8 +701,12 @@
       readTheme();
       // camera: low over the wave, looking across it; on phones a little higher so the wave sits lower
       const eye = phone ? [0, 1.05, 1.9] : [0, 0.78, 1.7], at = phone ? [0, 0.43, -1.6] : [0, 0.48, -1.6]; // horizon just under the text
-      const proj = perspective(phone ? 0.95 : 0.78, aspect, 0.05, 20);
-      mvp = mul(proj, lookAt(eye, at, [0, 1, 0]));
+      const proj = perspective(phone ? 0.95 : 0.78, aspect, 0.05, 20), view = lookAt(eye, at, [0, 1, 0]);
+      mvp = mul(proj, view);
+      if (phone && words) { // phones: slide the whole scene down until the rooftops are clear of the buttons above
+        const down = words.getBoundingClientRect().bottom - r.top + Math.max(64, H * 0.09) - roofY();
+        if (down > 0) { proj[9] = (down * 2) / H; mvp = mul(proj, view); }
+      }
       gl.uniformMatrix4fv(U.uMVP, false, new Float32Array(mvp));
       // world height of 1 px at middle distance, so sizes can be given in pixels
       unitH = (2.3 * 2) / ((1 / Math.tan((phone ? 0.95 : 0.78) / 2)) * H);
@@ -960,7 +965,8 @@
     new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible) wake(); }).observe(host);
     document.addEventListener("visibilitychange", wake);
     document.addEventListener("themechange", () => requestAnimationFrame(() => { readTheme(); wake(); }));
-    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { resize(); wake(); }, 120); });
+    let rt; const again = () => { clearTimeout(rt); rt = setTimeout(() => { resize(); wake(); }, 120); }; addEventListener("resize", again);
+    if (words && window.ResizeObserver) { let was = 0; new ResizeObserver(() => { const b = Math.round(words.offsetHeight); if (was && b !== was && W < 760) again(); was = b; }).observe(words); }
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); host.classList.remove("hl-on"); cv.remove(); });
     // the wave rises once the loading screen has gone; check for that for a few seconds
     const waitLoaded = setInterval(() => { if (document.body.classList.contains("loaded")) { clearInterval(waitLoaded); wake(); } }, 100);
@@ -973,6 +979,7 @@
       redraw: wake,
       setWeather, weather: () => weatherName,
       // how far down the manta may fly (0 top, 1 bottom): a little below the rooftops
+      perch: () => (W < 760 ? { right: W / 2 + 42, feet: H - 14 } : null),
       sky: () => { if (!mvp) return 0.4; const base = project(0, 0, -9)[1], roof = blds.reduce((a, b) => Math.min(a, project(0, b.h, b.z)[1]), base); return (roof * 0.5 + base * 0.5) / H; },
       // read-out for checking the skyline: counts, and where building i sits on screen with how many of its windows are on
       city: () => ({ lit: wins.filter((w) => w.on || w.next).length, total: wins.length, buildings: blds.length }),

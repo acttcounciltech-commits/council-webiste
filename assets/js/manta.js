@@ -99,7 +99,9 @@
       region.t = 0; region.b = H; region.sky = 0;
       if (hero && window.CEC_SKY) {
         const r = hero.getBoundingClientRect(), end = r.top + r.height * window.CEC_SKY();
-        if (end > H * 0.3) { region.t = 70; region.b = Math.min(H, end); region.sky = 1; region.hero = r.bottom; }
+        if (end > H * 0.3) { region.t = 70; region.b = Math.min(H, end); region.sky = 1; region.hero = r.bottom;
+          const words = phone && hero.querySelector(".hero-text"); // phones: it flies in the clear sky under the words, not behind them
+          if (words) region.t = Math.max(70, Math.min(words.getBoundingClientRect().bottom, region.b - 90)); }
       }
       zones = [];
       const u = unit(), range = document.createRange();
