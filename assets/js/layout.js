@@ -940,7 +940,7 @@
     if (pageFile() === "admin.html") { renderNav(); renderFooter(); return; }
     const typing = Array.from(document.querySelectorAll("main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), main textarea"))
       .some((el) => el.value !== el.defaultValue);
-    if (typing) { renderNav(); renderFooter(); renderAnnouncement(); return; }
+    if (typing || window.CEC_LIVE_RENDER) { renderNav(); renderFooter(); renderAnnouncement(); return; }
     const v = String((ev && ev.detail && ev.detail.version) ?? SEED._version ?? "");
     const key = "cec-cache:reloaded-v";
     try {
