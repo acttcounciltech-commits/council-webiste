@@ -3473,3 +3473,17 @@ body.is-loading #nav { opacity: 0; }
 
 /* Uploaded portraits: keep the face when a tall photo is cut to a square or circle */
 .portrait > img:not(.portrait-bg) { object-position: 50% 22%; }
+
+/* =====================================================================
+   The manta (assets/js/manta.js): one canvas under the whole page.
+   Order from the back: page colour, hero colour (-2), manta (-1), everything else.
+   ===================================================================== */
+#manta { position: fixed; left: 0; top: 0; z-index: -1; pointer-events: none; }
+/* Home hero: its colour moves to ::before, under the manta, so the manta can fly in the sky behind the skyline */
+:root .hero-lines.hl-on.hl-on.hl-on { isolation: auto; background: transparent; }
+.hero-lines.hl-on::before { content: ""; position: absolute; inset: 0; z-index: -2; background-color: rgb(var(--k-0b0b0b)); pointer-events: none; }
+:root:not([data-theme="dark"]) .hero-lines.hl-on::before { background-color: var(--bg); }
+/* tinted bands keep their colour but let the manta show through */
+:root:not([data-theme="dark"]) .section.alt { background: color-mix(in srgb, var(--card) 36%, transparent); }
+[data-theme="dark"] .section.alt { background: color-mix(in srgb, var(--text) 3%, transparent); }
+@media print { #manta { display: none; } }

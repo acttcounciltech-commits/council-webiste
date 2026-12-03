@@ -273,7 +273,7 @@
     function readTheme() {
       dark = document.documentElement.getAttribute("data-theme") === "dark";
       ink = dark ? "#15110d" : "#1f1b16";
-      bg = getComputedStyle(host).backgroundColor || bg;
+      bg = getComputedStyle(host, "::before").backgroundColor || bg; // the hero's colour sits on ::before, under the manta
       const m = bg.match(/\d+(\.\d+)?/g); if (m) bgRGB = [+m[0], +m[1], +m[2]];
       font = getComputedStyle(document.body).fontFamily;
       cache = {};
@@ -593,7 +593,7 @@
     if (still) { frame(performance.now()); setInterval(() => frame(performance.now()), 30000); } else wake();
     // the loading screen may still be up; start walking in once it has gone
     const waitLoaded = setInterval(() => { if (document.body.classList.contains("loaded")) { clearInterval(waitLoaded); if (still) frame(performance.now()); else wake(); } }, 100);
-    return { redraw: () => frame(performance.now()) };
+    return { redraw: () => frame(performance.now()), sky: () => (H ? (roadY - h0 * (phone ? 0.95 : 1.3)) / H : 0.6) }; // sky: how far down it reaches (0 top, 1 bottom)
   }
 
   window.HeroCrowd = { create };

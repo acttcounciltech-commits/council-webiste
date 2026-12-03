@@ -416,7 +416,7 @@
     const cv = document.createElement("canvas");
     cv.className = "hl-canvas";
     cv.setAttribute("aria-hidden", "true");
-    const gl = cv.getContext("webgl", { antialias: true, alpha: false, premultipliedAlpha: false, powerPreference: "low-power" });
+    const gl = cv.getContext("webgl", { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: "low-power" });
     if (!gl) return null;
 
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
@@ -505,6 +505,12 @@
       gl.enableVertexAttribArray(cP);
       const draw = (buf, mode) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf.b); gl.vertexAttribPointer(cP, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(mode, 0, buf.n); };
       const fade = 0.3 + 0.7 * rise;
+      // The hills are only marked in depth, never filled, so they still hide the sun's lower half but the manta
+      // (under this canvas) flies in front of them
+      gl.uniform1f(CU.uMode, 0); gl.uniform1f(CU.uPointMode, 0); gl.depthMask(true); gl.colorMask(false, false, false, false);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 2);
+      cityLayers.forEach((L) => { if (L.name === "hills") draw(L.fill, gl.TRIANGLES); });
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
       drawSky(t, fade, dark);
       gl.enableVertexAttribArray(cP);
       cityLayers.forEach((L) => {
@@ -512,7 +518,7 @@
         // solid silhouette in the hero colour, so the front layer hides the back one
         gl.uniform1f(CU.uMode, 0); gl.uniform1f(CU.uPointMode, 0); gl.uniform3f(CU.uCol, bg[0], bg[1], bg[2]); gl.uniform1f(CU.uA, 1);
         gl.depthMask(true); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 2);
-        draw(L.fill, gl.TRIANGLES);
+        if (!far) draw(L.fill, gl.TRIANGLES);
         gl.disable(gl.POLYGON_OFFSET_FILL);
         // the wave-style lines across the shapes, then the outline on top
         gl.depthMask(false);
@@ -678,7 +684,7 @@
     let ink = [0.937, 0.914, 0.871], inkAlpha = 0.78, hotCol = [0.976, 0.451, 0.086];
     function readTheme() {
       const dark = document.documentElement.getAttribute("data-theme") === "dark";
-      bg = rgb(getComputedStyle(host).backgroundColor);
+      bg = rgb(getComputedStyle(host, "::before").backgroundColor); // the hero's colour sits on ::before, under the manta
       ink = dark ? [0.937, 0.914, 0.871] : [0.122, 0.106, 0.086];
       inkAlpha = dark ? 0.78 : 0.72;
       hotCol = dark ? [0.976, 0.451, 0.086] : [0.918, 0.42, 0.07];
@@ -803,7 +809,7 @@
       if (sun > 0.01) {
         gl.uniform3f(CU.uOff, S.pos[0], sy, S.pos[2]);
         gl.uniform1f(CU.uMode, 0); gl.uniform3f(CU.uCol, bg[0], bg[1], bg[2]); gl.uniform1f(CU.uA, 1);
-        gl.depthMask(true); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 2); draw(S.fill, gl.TRIANGLES); gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.depthMask(true); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 2); draw(S.fill, gl.TRIANGLES); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true);
         gl.depthMask(false);
         gl.uniform1f(CU.uMode, 1); gl.uniform3f(CU.uCol, hotCol[0], hotCol[1], hotCol[2]);
         gl.uniform1f(CU.uA, (dark ? 0.55 : 0.5) * fade); draw(S.scan, gl.LINES);
@@ -901,7 +907,7 @@
     const m = { x: 0, y: -2, tx: 0, ty: -2, k: 0, tk: 0 };
     let start = performance.now(), riseAt = 0, raf = 0, visible = true, last = start;
     gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
     function frame(now) {
       raf = 0;
@@ -914,7 +920,7 @@
       let wBusy = false;
       for (let i = 0; i < 3; i++) { const d = wTarget[i] - wNow[i]; if (Math.abs(d) > 0.002) { wNow[i] += d * Math.min(1, dt * 0.0026); wBusy = true; } else wNow[i] = wTarget[i]; }
 
-      gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); // the sky is see-through: the hero's colour and the manta (manta.js) are behind it
       // 0. the campus skyline on the horizon; the water drawn next hides the foot of each building
       stepWindows(dt);
       drawCity(t, rise);
@@ -966,6 +972,8 @@
     return {
       redraw: wake,
       setWeather, weather: () => weatherName,
+      // how far down the manta may fly (0 top, 1 bottom): a little below the rooftops
+      sky: () => { if (!mvp) return 0.4; const base = project(0, 0, -9)[1], roof = blds.reduce((a, b) => Math.min(a, project(0, b.h, b.z)[1]), base); return (roof * 0.5 + base * 0.5) / H; },
       // read-out for checking the skyline: counts, and where building i sits on screen with how many of its windows are on
       city: () => ({ lit: wins.filter((w) => w.on || w.next).length, total: wins.length, buildings: blds.length }),
       building: (i) => { const b = blds[i]; if (!b) return null; const [ax, ay] = screenOf(b.x0, 0, b.z), [bx, by] = screenOf(b.x1, b.h, b.z);
