@@ -5,6 +5,7 @@ tools/
 README.md
 
 # Local / OS / Node / Vercel artifacts
+_site/
 .vercel/
 node_modules/
 .DS_Store

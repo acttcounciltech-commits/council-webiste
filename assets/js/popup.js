@@ -42,7 +42,7 @@ window.Popup = (function () {
     const words = esc(a.title).split(/\s+/).map((w, k) => `<span class="pop-word" style="--w:${k}"><span>${w}</span></span>`).join(" ");
     return `<div class="pop-slide" data-i="${i}">
       <div class="pop-media ${a.image ? "has-img" : ""}">
-        ${a.image ? `<img src="${esc(a.image)}" alt="">` : `<div class="pop-badge" aria-hidden="true"><span class="pop-ring"></span><span class="pop-ring"></span><span class="pop-ring"></span><span class="pop-badge-in">${icon("megaphone")}</span><span class="pop-sound"><i></i><i></i><i></i></span></div>`}
+        ${a.image ? UI.img(a.image, a.title, { first: true, sizes: "(max-width: 700px) 92vw, 520px" }) : `<div class="pop-badge" aria-hidden="true"><span class="pop-ring"></span><span class="pop-ring"></span><span class="pop-ring"></span><span class="pop-badge-in">${icon("megaphone")}</span><span class="pop-sound"><i></i><i></i><i></i></span></div>`}
         <span class="pop-stars" aria-hidden="true">${STAR.repeat(4)}</span>
       </div>
       <div class="pop-body">
@@ -149,7 +149,7 @@ window.Popup = (function () {
   const loaded = {};
   function preload(a) {
     if (!a || !a.image || loaded[a.image]) return loaded[a?.image];
-    return (loaded[a.image] = new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = a.image; }));
+    return (loaded[a.image] = new Promise((res) => { const im = new Image(); im.onload = im.onerror = res; im.src = UI.photo(a.image); }));
   }
   function pause(on) {
     if (!root || items.length < 2 || on === paused) return;

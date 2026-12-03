@@ -32,12 +32,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261220q">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
-  <script src="assets/js/store.js?v=20261218b"></script>
-  <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261219a"></script>
+  <script src="assets/js/store.js?v=20261221a"></script>
+  <script src="assets/js/palette.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221a"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
   <script src="assets/js/share.js?v=20261218c"></script>
 </head>
@@ -102,9 +102,9 @@
           : `<button class="btn btn-primary btn-reg" id="reg-btn" type="button"></button><p class="muted small" id="reg-seats" style="margin-top:8px" hidden></p>`;
     main.innerHTML = `
       <section class="container" style="padding-top:24px">
-        <div class="breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / ${esc(e.title)}</div>
+        <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / ${esc(e.title)}</nav>
         <div class="detail-cover cover-${e.council} ${e.image ? "has-img" : ""}" style="display:flex;align-items:flex-end;padding:32px;height:${e.image ? 360 : 240}px">
-          ${e.image ? `<img class="cover-img" src="${esc(e.image)}" alt="${esc(e.title)} at ${esc(e.venue)}">` : `<div class="cover-pattern"></div>`}
+          ${e.image ? UI.img(e.image, `${e.title} at ${e.venue}`, { cls: "cover-img", first: true, sizes: "(max-width: 1240px) 94vw, 1180px" }) : `<div class="cover-pattern"></div>`}
           <div style="position:relative;color:#fff">
             <span class="tag plain" style="background:rgba(255,255,255,.2);color:#fff">${esc(COUNCILS[e.council]?.name)} · ${isPast ? "Past event" : "Upcoming"}</span>
             <h1 style="color:#fff;margin-top:12px">${esc(e.title)}</h1>

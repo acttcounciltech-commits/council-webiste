@@ -96,9 +96,20 @@
   // Events without a photo get a poster-like date instead of an empty block
   const coverDate = (s) => { const d = parseDate(s); return `<div class="cover-date"><span class="cd-d">${d.getDate()}</span><span class="cd-m">${FULL_MONTHS[d.getMonth()]}</span></div>`; };
 
+  // Photos. The college photos have WebP copies in two sizes (see DIMS: [width, height]), which are 3 to 8 times lighter than the
+  // JPGs; link previews keep the JPGs. Photos uploaded in Admin are WebP already. Width and height keep the page from jumping.
+  const DIMS = { "awareness-1": [1152, 648], "awareness-2": [1152, 648], "awareness-3": [1152, 648], "computer-lab": [1024, 683], "engineers-day-1": [1400, 756], "engineers-day-2": [1400, 756], "engineers-day-3": [1400, 756], "engineers-day-4": [1400, 756], "felicitation": [1400, 788], "guest-lecture": [1152, 648], "hackathon-1": [1400, 756], "hackathon-2": [1400, 756], "hackathon-3": [1400, 756], "hackathon-4": [1400, 756], "hackathon-5": [1400, 756], "hero-1": [1600, 864], "hero-2": [1600, 864], "hero-3": [1600, 864], "hero-4": [1600, 864], "hero-5": [1024, 576], "sih-2026-poster": [1400, 933], "sports-day-1": [1400, 756], "sports-day-2": [1400, 756], "sports-day-3": [1400, 756], "students": [1024, 683], "teachers-day-1": [1400, 756], "teachers-day-2": [1400, 756], "teachers-day-3": [1400, 756], "teachers-day-4": [1400, 756] };
+  const local = (src) => { const m = /^\/?(assets\/img\/photos\/([\w-]+))\.jpe?g$/i.exec(src || ""); return m && DIMS[m[2]] ? [m[1], ...DIMS[m[2]]] : null; };
+  const photo = (src, small) => { const p = local(src); return p ? `${p[0]}${small ? "-640" : ""}.webp` : src || ""; };
+  function img(src, alt, o = {}) {
+    const p = local(src), a = `${o.cls ? ` class="${o.cls}"` : ""} alt="${esc(alt || "")}"${o.first ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"${o.more || ""}`;
+    if (!p) return `<img src="${esc(src)}"${a}>`;
+    return `<img src="${p[0]}.webp" srcset="${p[0]}-640.webp 640w, ${p[0]}.webp ${p[1]}w" sizes="${o.sizes || "(max-width: 700px) 92vw, 420px"}" width="${p[1]}" height="${p[2]}"${a}>`;
+  }
+
   function eventCard(e) {
     return `<a class="card event-card reveal" href="event?slug=${encodeURIComponent(e.slug)}">
-      <div class="event-cover cover-${e.council}">${e.image ? `<img class="cover-img" src="${esc(e.image)}" alt="" loading="lazy">${dateChip(e.start)}` : coverDate(e.start)}</div>
+      <div class="event-cover cover-${e.council}">${e.image ? `${img(e.image, `${e.title}, ${e.venue}`, { cls: "cover-img" })}${dateChip(e.start)}` : coverDate(e.start)}</div>
       <div class="event-body">
         <div class="ev-tags">${councilTag(e.council)}${e.type && e.type !== "Event" ? `<span class="tag plain">${esc(e.type)}</span>` : ""}</div>
         <h3>${esc(e.title)}</h3>
@@ -131,7 +142,7 @@
   function postCard(p, big) {
     const n = p.photos?.length || 0, cover = postCover(p);
     return `<a class="card post-card ${big ? "post-big" : ""} reveal" href="post?slug=${encodeURIComponent(p.slug)}">
-      <div class="post-cover">${cover ? `<img class="cover-img" src="${esc(cover)}" alt="" loading="lazy">` : ""}
+      <div class="post-cover">${cover ? img(cover, p.photos[0].caption || p.title, { cls: "cover-img", sizes: big ? "(max-width: 900px) 92vw, 720px" : "" }) : ""}
         ${n ? `<span class="post-count">${icon("image")}${n} ${n === 1 ? "photo" : "photos"}</span>` : ""}</div>
       <div class="post-body">
         <div class="post-meta"><span class="post-cat">${esc(p.category || "Event reports")}</span><span>${fmtDate(p.date)}</span></div>
@@ -139,6 +150,17 @@
         <p class="muted small">${esc(p.excerpt || "")}</p>
         <span class="post-more">Read the story ${icon("arrowRight")}</span>
       </div></a>`;
+  }
+
+  // Who wrote a story: a council or the Student Council ("Media Council"), or a student ("Sowmya, CSE, 3rd year").
+  // The bio is the one typed in Admin > Blog posts, or the council's own description.
+  function author(p) {
+    const full = String(p.author || "Student Council").trim(), [name, ...rest] = full.split(/\s*,\s*/);
+    const c = (SEED.councils || []).find((x) => x.name.toLowerCase() === full.toLowerCase());
+    const team = !!c || /council|team|club/i.test(full);
+    const bio = String(p.authorBio || "").trim() || (c ? c.description : team ? "The Student Council of Chaitanya Engineering College, Kommadi, is elected by students every year." : "");
+    return { name, team, bio, line: rest.join(" · "), initials: name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
+      link: c ? ["about#councils", `About the ${c.name}`] : team ? ["about", "About the council"] : ["blog", "More stories"] };
   }
 
   // Opportunities: what it is, who runs it, and how long is left to apply
@@ -202,7 +224,7 @@
       <div class="nav-right">
         <button class="search-btn" type="button" aria-label="Search the site" title="Search (Ctrl + K)">${icon("search")}<span class="sb-label">Search</span><kbd>Ctrl K</kbd></button>
         <button class="theme-toggle" type="button" aria-label="Switch theme">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
-        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">${icon("menu")}</button>
+        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">${icon("menu", "i-menu")}${icon("x", "i-x")}</button>
       </div>
       <ul class="nav-links"><li class="nav-search-li"><button class="nav-search-item" type="button">${icon("search")} Search</button></li>${NAV.map(([h, l]) => `<li${h === "/" ? ' class="nav-home"' : ""}><a href="${h}" class="${h === current ? "active" : ""}"${h === current ? ' aria-current="page"' : ""}>${l}${h === current ? '<span class="nav-ind" aria-hidden="true"></span>' : ""}</a></li>`).join("")}<li><a href="join" class="nav-cta ${current === "join" ? "active" : ""}">Join us</a></li></ul>
     </div>`;
@@ -212,7 +234,6 @@
       links.classList.toggle("open", open);
       btn.setAttribute("aria-expanded", open);
       btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-      btn.innerHTML = icon(open ? "x" : "menu");
       document.documentElement.classList.toggle("menu-open", open);
       onScroll();
     }
@@ -236,7 +257,7 @@
         if (e.key === "Escape" && ul?.classList.contains("open")) {
           ul.classList.remove("open");
           const b = nav.querySelector(".nav-toggle");
-          if (b) { b.setAttribute("aria-expanded", "false"); b.innerHTML = icon("menu"); b.focus(); }
+          if (b) { b.setAttribute("aria-expanded", "false"); b.focus(); }
           document.documentElement.classList.remove("menu-open");
         }
       });
@@ -384,15 +405,16 @@
     const group = PAGE_GROUPS.find(([, items]) => items.some(([h]) => h === slug));
     const header = document.querySelector(".page-header");
     if (!group || !header) return;
-    const nav = document.createElement("nav");
-    nav.className = "subnav";
-    nav.setAttribute("aria-label", `${group[0]} pages`);
-    nav.innerHTML = `<div class="container"><span class="subnav-label">${esc(group[0])}</span>${group[1].map(([h, l]) =>
-      `<a href="${h}"${h === slug ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</div>`;
-    header.after(nav);
+    let nav = document.querySelector(".subnav"); // already there when the page was rendered before publishing (build/build.mjs)
+    if (!nav) { header.insertAdjacentHTML("afterend", subnavHtml(slug)); nav = header.nextElementSibling; }
     // on a narrow phone, slide the bar so the current page's tab is in view (without moving the page)
     const cur = nav.querySelector('[aria-current="page"]'), box = nav.firstElementChild;
     if (cur && box.scrollWidth > box.clientWidth) box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2;
+  }
+  function subnavHtml(slug) {
+    const group = PAGE_GROUPS.find(([, items]) => items.some(([h]) => h === slug));
+    return !group ? "" : `<nav class="subnav" aria-label="${esc(group[0])} pages"><div class="container"><span class="subnav-label">${esc(group[0])}</span>${group[1].map(([h, l]) =>
+      `<a href="${h}"${h === slug ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</div></nav>`;
   }
 
   // ---- Announcement banner (turned on in Admin > Site settings) ----
@@ -423,7 +445,7 @@
   function portrait(l, cls = "") {
     return l.photo
       ? `<div class="portrait ${cls}"><img src="${esc(l.photo)}" alt="${esc(l.name)}" data-initials="${esc(initials(l.name))}" loading="lazy" onerror="var p=this.parentNode,i=document.createElement('span');i.textContent=this.dataset.initials;p.replaceChild(i,this)"></div>`
-      : `<div class="portrait ${cls}" aria-hidden="true">${l.backdrop && /big|d|sm/.test(cls) ? `<img class="portrait-bg" src="${esc(l.backdrop)}" alt="" loading="lazy">` : ""}<span>${initials(l.name)}</span></div>`;
+      : `<div class="portrait ${cls}" aria-hidden="true">${l.backdrop && /big|d|sm/.test(cls) ? img(l.backdrop, "", { cls: "portrait-bg" }) : ""}<span>${initials(l.name)}</span></div>`;
   }
 
   function toast(msg) {
@@ -600,7 +622,7 @@
     "gallery.html": () => {
       const pics = SEED.gallery.slice(0, 3);
       return `<a class="pp-prints" href="#gallery" aria-label="${SEED.gallery.length} photos in the gallery">
-        <div class="pg-stack">${pics.map((g, i) => `<figure style="--i:${i}"><img src="${esc(g.src)}" alt="" loading="lazy"></figure>`).join("")}</div>
+        <div class="pg-stack">${pics.map((g, i) => `<figure style="--i:${i}">${img(g.src, g.caption, { sizes: "220px" })}</figure>`).join("")}</div>
         <p class="pg-cap"><b class="ph-count" data-to="${SEED.gallery.length}">0</b> photos from this semester</p></a>`;
     }
   };
@@ -617,19 +639,23 @@
     const file = pageFile();
     const header = document.querySelector(".page-header"), box = header?.querySelector(".container");
     if (!box) return;
-    if (HEADER_PHOTOS[file]) {
+    if (HEADER_PHOTOS[file] && !header.querySelector(".ph-bg")) {
       header.classList.add("has-photo");
-      header.insertAdjacentHTML("afterbegin", `<img class="ph-bg" src="${PHOTO(HEADER_PHOTOS[file])}" alt="" aria-hidden="true">`);
+      header.insertAdjacentHTML("afterbegin", img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }));
     }
     const build = PANELS[file];
     if (!build) return;
     const html = build();
     if (!html) return;
-    const text = document.createElement("div");
-    text.className = "ph-text";
-    while (box.firstChild) text.appendChild(box.firstChild);
-    box.appendChild(text);
-    box.insertAdjacentHTML("beforeend", `<div class="ph-side">${html}</div>`);
+    let side = box.querySelector(".ph-side"); // already there when the page was rendered before publishing (build/build.mjs)
+    if (side) side.innerHTML = html;
+    else {
+      const text = document.createElement("div");
+      text.className = "ph-text";
+      while (box.firstChild) text.appendChild(box.firstChild);
+      box.appendChild(text);
+      box.insertAdjacentHTML("beforeend", `<div class="ph-side">${html}</div>`);
+    }
     box.classList.add("has-panel");
     // Councils: jump buttons press the page's own tabs
     box.querySelectorAll("[data-jump]").forEach((b) => b.addEventListener("click", () => {
@@ -909,7 +935,8 @@
     setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
   }
 
-  window.UI = { OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
+  window.UI = { author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
+    side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   document.addEventListener("DOMContentLoaded", () => {
     renderNav(); renderFooter(); renderAnnouncement(); renderToTop(); prefetchPages(); renderPageSchema();

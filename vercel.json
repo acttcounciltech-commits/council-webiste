@@ -2,6 +2,50 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": true,
   "trailingSlash": false,
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node build/build.mjs",
+  "outputDirectory": "_site",
+  "redirects": [
+    { "source": "/feedback", "destination": "/help#ask", "permanent": true },
+    { "source": "/feedback.html", "destination": "/help#ask", "permanent": true },
+    { "source": "/guide", "destination": "/community#guide", "permanent": true },
+    { "source": "/guide.html", "destination": "/community#guide", "permanent": true },
+    { "source": "/leaders", "destination": "/about#leadership", "permanent": true },
+    { "source": "/leaders.html", "destination": "/about#leadership", "permanent": true },
+    { "source": "/councils", "destination": "/about#councils", "permanent": true },
+    { "source": "/councils.html", "destination": "/about#councils", "permanent": true },
+    { "source": "/event.html", "destination": "/event", "permanent": true },
+    { "source": "/post.html", "destination": "/post", "permanent": true }
+  ],
+  "rewrites": [
+    {
+      "source": "/event",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "(?<page>[a-z0-9-]+)"
+        }
+      ],
+      "destination": "/pages/event/:page"
+    },
+    { "source": "/pages/event/:page", "destination": "/pages/event" },
+    { "source": "/event", "destination": "/pages/event" },
+    {
+      "source": "/post",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "(?<page>[a-z0-9-]+)"
+        }
+      ],
+      "destination": "/pages/post/:page"
+    },
+    { "source": "/pages/post/:page", "destination": "/pages/post" },
+    { "source": "/post", "destination": "/pages/post" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -10,10 +54,7 @@
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://anqbyupijvpgoslwxplm.supabase.co wss://anqbyupijvpgoslwxplm.supabase.co https://cdn.jsdelivr.net; form-action 'self'"
-        }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://anqbyupijvpgoslwxplm.supabase.co wss://anqbyupijvpgoslwxplm.supabase.co https://cdn.jsdelivr.net; form-action 'self'" }
       ]
     },
     {

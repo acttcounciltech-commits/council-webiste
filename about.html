@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261220q">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
-  <script src="assets/js/store.js?v=20261218b"></script>
-  <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261219a"></script>
+  <script src="assets/js/store.js?v=20261221a"></script>
+  <script src="assets/js/palette.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221a"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -46,7 +46,7 @@
 <main>
   <section class="page-header">
     <div class="container">
-      <div class="breadcrumb"><a href="/">Home</a> / About us</div>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / About us</nav>
       <h1>About us</h1>
       <p>Who we are, what we stand for, and the students who run the council this year.</p>
     </div>
@@ -143,8 +143,8 @@
           <span class="id-clip" aria-hidden="true"></span>
           <button class="id-card" type="button" data-i="${i}" aria-pressed="false" aria-label="Turn over ${esc(l.name)}'s council ID card">
             <span class="id-inner">
-              <span class="id-face id-front">${portrait({ ...l, photo: "" }, "big")}<img alt=""></span>
-              <span class="id-face id-back"><img alt=""></span>
+              <span class="id-face id-front">${portrait({ ...l, photo: "" }, "big")}<img alt="${esc(l.name)}, ID card, front"></span>
+              <span class="id-face id-back"><img alt="${esc(l.name)}, ID card, back"></span>
             </span>
           </button>
         </div>

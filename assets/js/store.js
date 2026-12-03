@@ -100,7 +100,8 @@ window.Store = (function () {
     _readyPromise = Promise.resolve(false);
   } else {
     const cached = readJson(localStorage, CACHE_KEY);
-    if (cached && cached.data && typeof cached.data === "object") {
+    // (a published page carries the content it was built with: SEED._version. An older copy in this browser is ignored.)
+    if (cached && cached.data && typeof cached.data === "object" && !(Number(SEED._version) > Number(cached.version))) {
       PUBLIC_KEYS.forEach((k) => { if (cached.data[k] !== undefined) SEED[k] = cached.data[k]; });
       if (cached.data._version != null) SEED._version = cached.data._version;
     }
@@ -164,7 +165,8 @@ window.Store = (function () {
     const cached = readJson(localStorage, CACHE_KEY);
     if (!force) {
       const v = await anonRpc("get_site_version");
-      if (cached && cached.version != null && String(cached.version) === String(v)) return false;
+      const have = SEED._version != null ? SEED._version : cached && cached.version;
+      if (have != null && String(have) === String(v)) return false;
     }
     const bundle = await anonRpc("get_site_bundle");
     if (bundle) {

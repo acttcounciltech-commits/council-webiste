@@ -13,14 +13,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261220q">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
-  <script src="assets/js/store.js?v=20261218b"></script>
-  <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261219a"></script>
-  <script src="assets/js/popup.js?v=20261218c"></script>
+  <script src="assets/js/store.js?v=20261221a"></script>
+  <script src="assets/js/palette.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/popup.js?v=20261221a"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
 <body class="admin-body">
@@ -163,6 +163,7 @@
         { k: "date", label: "Date", type: "date", required: true, half: true },
         { k: "event", label: "Event (optional)", type: "select", options: () => [{ value: "", label: "Not about one event" }, ...Store.events().map((e) => ({ value: e.slug, label: `${e.title} · ${fmtRange(e.start, e.end)}` }))], half: true },
         { k: "author", label: "Posted by", required: true, half: true },
+        { k: "authorBio", label: "About the author (optional)", type: "textarea", hint: "One or two sentences shown under the story. Left empty, a council's own description is used." },
         { k: "excerpt", label: "One-line summary", required: true },
         { k: "body", label: "Story", type: "textarea", hint: "Leave an empty line between paragraphs." },
         { k: "photos", label: "Photos", type: "photos", ratio: RATIO.post }
@@ -1439,9 +1440,11 @@
   async function processPhoto(file, max = 1280, nameHint = "photo") {
     const { canvas, dims } = await resizeToCanvas(file, max);
     if (Store.mode !== "supabase") {
-      return { src: canvas.toDataURL("image/jpeg", 0.8), dims };
+      return { src: canvas.toDataURL("image/webp", 0.8), dims };
     }
-    const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.84));
+    // WebP is much lighter; browsers that cannot make it (older Safari) hand back a PNG, so those use JPEG
+    let blob = await new Promise((res) => canvas.toBlob(res, "image/webp", 0.82));
+    if (!blob || blob.type !== "image/webp") blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.84));
     if (!blob) throw new Error("Could not encode photo");
     const url = await Store.upload(blob, PHOTO_FOLDER[tab] || "gallery", nameHint);
     if (!url) throw new Error(Store.lastError() || "Could not upload photo");

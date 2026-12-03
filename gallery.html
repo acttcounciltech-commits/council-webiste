@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261220q">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
-  <script src="assets/js/store.js?v=20261218b"></script>
-  <script src="assets/js/palette.js?v=20261217c"></script>
-  <script src="assets/js/layout.js?v=20261219a"></script>
+  <script src="assets/js/store.js?v=20261221a"></script>
+  <script src="assets/js/palette.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221a"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -46,7 +46,7 @@
 <main>
   <section class="page-header">
     <div class="container">
-      <div class="breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / Gallery</div>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / Gallery</nav>
       <h1>Gallery</h1>
       <p>Moments from Sports Day, Engineer's Day, Teacher's Day, hackathons and more at CEC, Kommadi.</p>
     </div>
@@ -61,7 +61,7 @@
   <div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer">
     <button class="lb-btn lb-close" id="lb-close" aria-label="Close"></button>
     <button class="lb-btn lb-prev" id="lb-prev" aria-label="Previous photo"></button>
-    <figure class="lb-stage"><img id="lb-img" alt=""><figcaption><span id="lb-cap"></span><span class="lb-count" id="lb-count"></span></figcaption></figure>
+    <figure class="lb-stage"><img id="lb-img" alt="Photo from the gallery"><figcaption><span id="lb-cap"></span><span class="lb-count" id="lb-count"></span></figcaption></figure>
     <button class="lb-btn lb-next" id="lb-next" aria-label="Next photo"></button>
   </div>
 </main>
@@ -79,7 +79,7 @@
     shown = items.map((g, i) => i).filter((i) => c === "all" || items[i].council === c);
     pg = Math.min(n, Math.max(1, Math.ceil(shown.length / PER)));
     gal.innerHTML = UI.page(shown, pg, PER).map((i) => { const g = items[i];
-      return `<figure class="reveal" data-i="${i}" tabindex="0"><img src="${UI.esc(g.src)}" alt="${UI.esc(g.caption)}" loading="lazy"><figcaption>${UI.esc(g.caption)}</figcaption></figure>`; }).join("");
+      return `<figure class="reveal" data-i="${i}" tabindex="0">${UI.img(g.src, g.caption)}<figcaption>${UI.esc(g.caption)}</figcaption></figure>`; }).join("");
     UI.pager(document.getElementById("pages"), { total: shown.length, per: PER, page: pg, label: "photos", target: "#filters", onChange: (k) => show(cur, k) });
     UI.setUrlPage(pg);
     UI.reveal();
@@ -95,7 +95,7 @@
     const g = items[list[pos]];
     im.classList.remove("lb-in-l", "lb-in-r"); void im.offsetWidth;
     if (dir) im.classList.add(dir > 0 ? "lb-in-r" : "lb-in-l");
-    im.src = g.src; im.alt = g.caption;
+    im.src = UI.photo(g.src); im.alt = g.caption;
     document.getElementById("lb-cap").textContent = g.caption;
     document.getElementById("lb-count").textContent = `${pos + 1} / ${list.length}`;
   }

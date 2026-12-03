@@ -21,25 +21,30 @@ window.Palette = (function () {
   const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || ""));
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-  const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * k)); };
+  // Shades are worked out in OKLCH (lightness, colourfulness, hue as the eye sees them), so a lighter or darker step of any
+  // colour looks like the same colour, and mixes never go muddy.
+  const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)), gam = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
+  function lab(h) {
+    const [r, g, b] = rgb(h).map(lin), l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+  }
+  function fromLab([L, A, B]) { // may be outside 0..255: see fromLch
+    const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3), m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3), s = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(gam);
+  }
+  const mix = (a, b, k) => { const x = lab(a), y = lab(b); return hex(fromLab(x.map((v, i) => v + (y[i] - v) * k))); };
+  const lch = (h) => { const [L, A, B] = lab(h); return [L, Math.hypot(A, B), Math.atan2(B, A)]; };
+  function fromLch(L, C, H) { // too colourful for a screen at this lightness: less colour, same hue
+    L = Math.max(0, Math.min(1, L));
+    for (let c = Math.max(0, C); ; c -= 0.004) { const x = fromLab([L, Math.max(0, c) * Math.cos(H), Math.max(0, c) * Math.sin(H)]); if (c <= 0 || x.every((v) => v > -1 && v < 256)) return hex(x); }
+  }
   const lum = (h) => { const c = rgb(h).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  function hsl(h) {
-    const [r, g, b] = rgb(h).map((v) => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
-    if (!d) return [0, 0, l];
-    const t = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    return [t * 60, d / (1 - Math.abs(2 * l - 1)), l];
-  }
-  function fromHsl(h, s, l) {
-    s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
-    const a = s * Math.min(l, 1 - l), f = (n) => { const k = (n + h / 30) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); };
-    return hex([f(0), f(8), f(4)]);
-  }
   // nudge a colour until it can be read on every given background (4.5 to 1), keeping its hue
   function readable(c, backs, min = 4.6) {
-    const [h, s, l0] = hsl(c), dir = lum(backs[0]) > 0.3 ? -1 : 1;
+    const [l0, ch, hue] = lch(c), dir = lum(backs[0]) > 0.3 ? -1 : 1;
     let out = c;
-    for (let l = l0, i = 0; i < 60 && backs.some((b) => contrast(out, b) < min); i++) { l += dir * 0.015; if (l < 0.02 || l > 0.98) break; out = fromHsl(h, s, l); }
+    for (let l = l0, i = 0; i < 60 && backs.some((b) => contrast(out, b) < min); i++) { l += dir * 0.015; if (l < 0.02 || l > 0.98) break; out = fromLch(l, ch, hue); }
     return out;
   }
   // black-ish or white-ish text for a coloured button, whichever reads better
@@ -58,13 +63,13 @@ window.Palette = (function () {
 
   // a built-in orange or brown, moved to the palette's primary colour
   function accentShade(h, primary) {
-    const [ph, ps, pl] = hsl(primary), [, , l] = hsl("#" + h), base = ["b4532a", "8a3a19"].includes(h) ? 0.435 : 0.53;
+    const [pl, pc, ph] = lch(primary), [l, c] = lch("#" + h), base = ["b4532a", "8a3a19"].includes(h) ? 0.55 : 0.705;
     if (["f97316", "b4532a", "c94d09", "e07a45"].includes(h)) return primary;
-    if (l < 0.28) return fromHsl(ph, ps * 0.85, l);
-    if (l > 0.64) return fromHsl(ph, ps, Math.max(l, Math.min(0.9, pl + 0.12)));
-    return fromHsl(ph, ps, pl + (l - base));
+    if (l < 0.42) return fromLch(l, Math.min(pc, c) * 0.9, ph);
+    if (l > 0.77) return fromLch(Math.max(l, Math.min(0.93, pl + 0.1)), Math.min(pc, c), ph);
+    return fromLch(pl + (l - base), pc, ph);
   }
-  function inkShade(h, text) { const [th, ts] = hsl(text), [, , l] = hsl("#" + h); return fromHsl(th, Math.min(ts, 0.28), Math.max(l, 0.04)); }
+  function inkShade(h, text) { const [, tc, th] = lch(text), [l] = lch("#" + h); return fromLch(Math.max(l, 0.12), Math.min(tc, 0.03), th); }
   function darkShade(h, d) { const v = rgb("#" + h)[0]; return v <= 11 ? mix(d.bg, d.surface, v / 11) : mix(d.surface, d.text, (v - 11) / 255); }
 
   // ---------- every variable for one mode ----------
@@ -178,8 +183,8 @@ window.Palette = (function () {
       const c = p[m];
       for (let i = 0; i < 30 && contrast(c.surface, c.bg) < (m === "dark" ? 1.04 : 1.15); i++) { if (m === "dark") c.surface = mix(c.surface, "#ffffff", 0.02); else c.bg = mix(c.bg, "#000000", 0.015); }
       c.text = readable(c.text, [c.bg, c.surface], 7); c.muted = readable(c.muted, [c.bg, c.surface], 4.55);
-      const [h, s, l0] = hsl(c.primary), fine = (x) => contrast(onColour(x, m === "dark" ? c.bg : c.text), x) >= 4.5 && contrast(x, c.bg) >= 2.5;
-      for (let i = 0; i <= 50 && !fine(c.primary); i++) { const step = 0.01 * i, a = fromHsl(h, s, l0 - step), b = fromHsl(h, s, l0 + step); if (fine(a)) c.primary = a; else if (fine(b)) c.primary = b; }
+      const [l0, ch, hue] = lch(c.primary), fine = (x) => contrast(onColour(x, m === "dark" ? c.bg : c.text), x) >= 4.5 && contrast(x, c.bg) >= 2.5;
+      for (let i = 0; i <= 50 && !fine(c.primary); i++) { const step = 0.01 * i, a = fromLch(l0 - step, ch, hue), b = fromLch(l0 + step, ch, hue); if (fine(a)) c.primary = a; else if (fine(b)) c.primary = b; }
     }
     return p;
   }
