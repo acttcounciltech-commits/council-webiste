@@ -118,6 +118,7 @@
           ${e.end && e.end !== e.start ? `<span>${icon("calendar")}${fmtRange(e.start, e.end)}</span>` : ""}
           <span>${icon("mapPin")}${esc(e.venue)}</span>
         </div>
+        <span class="post-more">View Details ${icon("arrowRight")}</span>
       </div></a>`;
   }
 
@@ -148,7 +149,7 @@
         <div class="post-meta"><span class="post-cat">${esc(p.category || "Event reports")}</span><span>${fmtDate(p.date)}</span></div>
         <h3>${esc(p.title)}</h3>
         <p class="muted small">${esc(p.excerpt || "")}</p>
-        <span class="post-more">Read the story ${icon("arrowRight")}</span>
+        <span class="post-more">Read Story ${icon("arrowRight")}</span>
       </div></a>`;
   }
 
@@ -158,7 +159,7 @@
     const full = String(p.author || "Student Council").trim(), [name, ...rest] = full.split(/\s*,\s*/);
     const c = (SEED.councils || []).find((x) => x.name.toLowerCase() === full.toLowerCase());
     const team = !!c || /council|team|club/i.test(full);
-    const bio = String(p.authorBio || "").trim() || (c ? c.description : team ? "The Student Council of Chaitanya Engineering College, Kommadi, is elected by students every year." : "");
+    const bio = String(p.authorBio || "").trim() || (c ? c.description : team ? "CEC ACTT Council, the student council of Chaitanya Engineering College, Kommadi, is elected by students every year." : "");
     return { name, team, bio, line: rest.join(" · "), initials: name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase(),
       link: c ? ["about#councils", `About the ${c.name}`] : team ? ["about", "About the council"] : ["blog", "More stories"] };
   }
@@ -206,6 +207,17 @@
     ["help", "Help desk"]
   ];
 
+  // Wording the site first came with. If Admin still holds it, the newer wording is shown; anything typed in Admin since then wins.
+  const OLD_DEFAULTS = ["Student Council", "Campus life at CEC, run by its students",
+    "The student body of Chaitanya Engineering College, Kommadi. We bring students together through events, sports and student welfare.",
+    "The Student Council is the student body of Chaitanya Engineering College (CEC), Kommadi, Visakhapatnam. It brings students from every branch together for all-round growth: technical, cultural, social and sporting.",
+    "A campus where every student, from any branch or year, has a say in how college life works and a fair chance to lead, build and perform.",
+    "We plan events students want to attend, carry student concerns to the management and follow them up, and open doors to internships, competitions and clubs.",
+    "Represent every branch and year through elected office bearers"];
+  const isOldDefault = (t) => OLD_DEFAULTS.includes(String(t || "").trim());
+  const siteName = (s) => (!s.name || isOldDefault(s.name) ? "CEC ACTT Council" : s.name);
+  const siteTagline = (s) => (!s.tagline || isOldDefault(s.tagline) ? "A student-led initiative fostering technological exploration, continuous learning, innovation and collaboration." : s.tagline);
+
   let _navBound = false;
   function renderNav() {
     const site = Store.site();
@@ -220,7 +232,7 @@
     el.className = "nav nav-instant";
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("nav-instant")));
     el.innerHTML = `<div class="container nav-inner">
-      <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(site.name)}<small>${esc(site.institute)}</small></span></a>
+      <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(siteName(site))}<small>${esc(site.institute)}</small></span></a>
       <div class="nav-right">
         <button class="search-btn" type="button" aria-label="Search the site" title="Search (Ctrl + K)">${icon("search")}<span class="sb-label">Search</span><kbd>Ctrl K</kbd></button>
         <button class="theme-toggle" type="button" aria-label="Switch theme">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
@@ -290,25 +302,25 @@
     el.innerHTML = `<div class="container">
       <div class="footer-grid">
         <div>
-          <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(s.name)}<small>${esc(s.institute)}</small></span></a>
-          <p class="small" style="max-width:300px">${esc(s.tagline)}</p>
+          <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(siteName(s))}<small>${esc(s.institute)}</small></span></a>
+          <p class="small" style="max-width:300px">${esc(siteTagline(s))}</p>
           <div class="socials">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.label)}">${icon(x.icon)}</a>`).join("")}</div>
         </div>
-        <div><h4>On campus</h4><ul>
-          <li><a href="events">Events & workshops</a></li><li><a href="calendar">Calendar</a></li>
-          <li><a href="notices">Notices</a></li><li><a href="blog">Blogs & insights</a></li>
-          <li><a href="gallery">Gallery</a></li><li><a href="opportunities">Opportunities</a></li></ul></div>
+        <div><h4>On Campus</h4><ul>
+          <li><a href="about">About Us</a></li><li><a href="calendar">Calendar</a></li>
+          <li><a href="notices">Notices</a></li><li><a href="gallery">Gallery</a></li>
+          <li><a href="opportunities">Opportunities</a></li><li><a href="help">Help Desk</a></li></ul></div>
         <div><h4>Student Council</h4><ul>
-          <li><a href="about">About us</a></li><li><a href="about#leadership">Leadership & team</a></li>
-          <li><a href="community">Community</a></li><li><a href="community#guide">Student's guide</a></li>
-          <li><a href="help">Help desk</a></li><li><a href="join">Join the council</a></li></ul></div>
+          <li><a href="about">About the Council</a></li><li><a href="office-bearers">Office Bearers</a></li>
+          <li><a href="faculty">Faculty Advisors</a></li><li><a href="community">Community</a></li>
+          <li><a href="join">Join Us</a></li></ul></div>
         <div><h4>Contact</h4><ul class="footer-contact">
           <li>${icon("mapPin")}<span>${esc(s.address)}<br><a href="${esc(s.mapUrl)}" target="_blank" rel="noopener" style="color:var(--on-deep);text-decoration:underline;text-underline-offset:3px">Get directions</a></span></li>
           <li>${icon("phone")}<a href="tel:${esc(s.phone.replace(/\s/g, ""))}">${esc(s.phone)}</a></li>
           <li>${icon("mail")}<a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li></ul></div>
       </div>
       <div class="footer-wordmark" aria-hidden="true">Chaitanya Engineering College</div>
-      <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(s.name)}, ${esc(s.institute)}</span><span>${Store.mode === "supabase" ? `<a href="admin">Admin</a>` : `Demo build · Photos from the college gallery, names and contacts are samples · <a href="admin">Admin</a>`}</span></div>
+      <div class="footer-bottom"><span>© ${new Date().getFullYear()} ${esc(siteName(s))}. All rights reserved.</span><span>${Store.mode === "supabase" ? `<a href="admin">Admin</a>` : `Demo build · Photos from the college gallery, names and contacts are samples · <a href="admin">Admin</a>`}</span></div>
     </div>`;
   }
 
@@ -604,7 +616,7 @@
         <div class="pv-card">
           <div class="pv-top"><span class="brand-mark" aria-hidden="true">SC</span><span class="pv-year">${esc(year)}</span></div>
           <strong class="pv-name">${esc(pres.name)}</strong>
-          <span class="pv-role">${esc(pres.role)}, Student Council</span>
+          <span class="pv-role">${esc(pres.role)}, CEC ACTT Council</span>
           <div class="pv-lines">
             ${pres.phone ? `<a href="tel:${esc(pres.phone.replace(/\s/g, ""))}">${icon("phone")}${esc(pres.phone)}</a>` : ""}
             ${pres.email ? `<a href="mailto:${esc(pres.email)}">${icon("mail")}${esc(pres.email)}</a>` : ""}
@@ -869,8 +881,8 @@
     return {
       "@type": "Organization",
       "@id": `${base}/#organization`,
-      "name": s.name || "CEC Student Council",
-      "alternateName": s.short || "CEC Student Council",
+      "name": siteName(s),
+      "alternateName": "CEC Student Council",
       "url": `${base}/`,
       "email": s.email || undefined,
       "telephone": s.phone || undefined,
@@ -925,7 +937,7 @@
           "addressCountry": "IN"
         }
       },
-      "organizer": { "@type": "Organization", "name": "CEC Student Council", "url": `${base}/` }
+      "organizer": { "@type": "Organization", "name": "CEC ACTT Council", "url": `${base}/` }
     };
   }
   function renderPageSchema() {
@@ -938,7 +950,7 @@
     const graph = [];
     if (file === "index.html") {
       graph.push(orgSchema(base));
-      graph.push({ "@type": "WebSite", "@id": `${base}/#website`, "name": "CEC Student Council", "url": `${base}/`, "inLanguage": "en-IN", "publisher": { "@id": `${base}/#organization` } });
+      graph.push({ "@type": "WebSite", "@id": `${base}/#website`, "name": "CEC ACTT Council", "url": `${base}/`, "inLanguage": "en-IN", "publisher": { "@id": `${base}/#organization` } });
       setJsonLd("ld-site", { "@context": "https://schema.org", "@graph": graph });
       return;
     }
@@ -968,7 +980,7 @@
     setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
   }
 
-  window.UI = { author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
+  window.UI = { isOldDefault, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
     side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   document.addEventListener("DOMContentLoaded", () => {

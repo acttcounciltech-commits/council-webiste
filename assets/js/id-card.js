@@ -1,4 +1,4 @@
-/* Draws the CEC Student Council ID card (front and back) and the lanyard strap as images.
+/* Draws the CEC ACTT Council ID card (front and back) and the lanyard strap as images.
    The card is 1024 x 1440 (the lanyard card's 1.6 : 2.25 shape). The lanyard cuts a slot
    about 60-110px from the top, so nothing important is drawn there. */
 
@@ -12,8 +12,8 @@ function colours() {
   ORANGE = P.current().light.primary; ORANGE_INK = P.onColour(ORANGE, P.current().light.text);
 }
 const dots = (a) => { const n = parseInt(ORANGE.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-const SERIF = '"Instrument Serif", Georgia, serif';
-const SANS = '"Instrument Sans", system-ui, sans-serif';
+const SERIF = '"DM Serif Display", Georgia, serif';
+const SANS = '"Inter", system-ui, sans-serif';
 
 let fontsReady = null;
 function loadFonts() {
@@ -103,8 +103,8 @@ export async function drawFront(l, { year, councilName, index }) {
   ctx.fillStyle = "#efe9de"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   fitText(ctx, "Chaitanya Engineering College", `400 {s}px ${SERIF}`, 64, W - 140);
   ctx.fillText("Chaitanya Engineering College", W / 2, 205);
-  fitText(ctx, "Student Council · Kommadi, Visakhapatnam", `500 {s}px ${SANS}`, 40, W - 140); ctx.fillStyle = "#e2d9cb";
-  ctx.fillText(`Student Council · Kommadi, Visakhapatnam`, W / 2, 262);
+  fitText(ctx, "CEC ACTT Council · Kommadi, Visakhapatnam", `500 {s}px ${SANS}`, 40, W - 140); ctx.fillStyle = "#e2d9cb";
+  ctx.fillText(`CEC ACTT Council · Kommadi, Visakhapatnam`, W / 2, 262);
   ctx.fillStyle = ORANGE; ctx.fillRect(0, 298, W, 8);
 
   // portrait tile: real photo if there is one, otherwise a faded campus photo with serif initials
@@ -160,7 +160,7 @@ export async function drawBack(l) {
   ctx.save(); ctx.globalAlpha = 0.45; dotGrid(ctx, 40, 980, 300, 260, dots(.6)); ctx.restore();
 
   ctx.textAlign = "center"; ctx.fillStyle = "#efe9de"; ctx.font = `400 60px ${SERIF}`;
-  const lines = wrap(ctx, "If found, please return to the Student Council office", W - 200);
+  const lines = wrap(ctx, "If found, please return to the CEC ACTT Council office", W - 200);
   lines.forEach((t, i) => ctx.fillText(t, W / 2, 330 + i * 70));
   ctx.fillStyle = "#e2d9cb";
   fitText(ctx, "Kommadi, Madhurawada, Visakhapatnam 530048", `500 {s}px ${SANS}`, 38, W - 140);
@@ -194,7 +194,7 @@ export async function drawStrap() {
   ctx.fillStyle = ORANGE; ctx.fillRect(0, 0, c.width, c.height);
   ctx.fillStyle = "rgba(26,13,3,.25)"; ctx.fillRect(0, 14, c.width, 3); ctx.fillRect(0, c.height - 17, c.width, 3);
   ctx.fillStyle = ORANGE_INK; ctx.textBaseline = "middle"; ctx.font = `600 60px ${SANS}`;
-  const unit = "CEC Student Council";
+  const unit = "CEC ACTT Council";
   let x = 40;
   while (x < c.width) {
     ctx.fillText(unit, x, c.height / 2 + 2);

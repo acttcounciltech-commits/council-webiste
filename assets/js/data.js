@@ -5,16 +5,16 @@ const P = "assets/img/photos/";
 window.SEED = {
   site: {
     name: "Student Council",
-    short: "CEC Student Council",
+    short: "CEC ACTT Council",
     institute: "Chaitanya Engineering College",
-    tagline: "The student body of Chaitanya Engineering College, Kommadi. We bring students together through events, sports and student welfare.",
+    tagline: "A student-led initiative fostering technological exploration, continuous learning, innovation and collaboration.",
     address: "Chaitanya Valley, Kommadi, Madhurawada, Visakhapatnam, Andhra Pradesh 530048",
     mapUrl: "https://www.google.com/maps/search/?api=1&query=Chaitanya+Engineering+College+Kommadi+Visakhapatnam",
     phone: "1800 889 9455",
     email: "studentcouncil@example.edu",
     collegeUrl: "https://cec.ac.in/",
     // Home page hero text. Leave heroSub empty to use the default line.
-    heroTitle: "Campus life at CEC, run by its students",
+    heroTitle: "Explore Ideas. Embrace Technology. Advance Together",
     // Animation behind the Home headline: "wave" (lines with floating things) or "crowd" (students walking)
     heroStyle: "wave",
     heroSub: "",

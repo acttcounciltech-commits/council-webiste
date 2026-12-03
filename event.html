@@ -3,41 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Event Details · CEC Student Council, Kommadi</title>
+  <title>Event Details · CEC ACTT Council, Kommadi</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <meta name="theme-color" content="#b4532a">
   <link rel="manifest" href="site.webmanifest">
   <!-- share-preview:start (made by tools/share_previews.py: run it again after changes) -->
-  <meta name="description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
+  <meta name="description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC ACTT Council at Chaitanya Engineering College, Kommadi.">
   <script>(function () { var s = new URLSearchParams(location.search).get("slug"), l; if (!s) return; l = document.createElement("link"); l.rel = "canonical"; l.href = "https://councilwebiste.vercel.app/event?slug=" + encodeURIComponent(s); document.head.appendChild(l); })();</script>
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="CEC Student Council">
+  <meta property="og:site_name" content="CEC ACTT Council">
   <meta property="og:locale" content="en_IN">
-  <meta property="og:title" content="Event Details · CEC Student Council, Kommadi">
-  <meta property="og:description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
+  <meta property="og:title" content="Event Details · CEC ACTT Council, Kommadi">
+  <meta property="og:description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC ACTT Council at Chaitanya Engineering College, Kommadi.">
   <meta property="og:image" content="https://councilwebiste.vercel.app/assets/img/share/page-event.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Events &amp; workshops: Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
+  <meta property="og:image:alt" content="Events &amp; workshops: Schedule, venue, registration details, and highlights for campus events organized by the CEC ACTT Council at Chaitanya Engineering College, Kommadi.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Event Details · CEC Student Council, Kommadi">
-  <meta name="twitter:description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC Student Council at Chaitanya Engineering College, Kommadi.">
+  <meta name="twitter:title" content="Event Details · CEC ACTT Council, Kommadi">
+  <meta name="twitter:description" content="Schedule, venue, registration details, and highlights for campus events organized by the CEC ACTT Council at Chaitanya Engineering College, Kommadi.">
   <meta name="twitter:image" content="https://councilwebiste.vercel.app/assets/img/share/page-event.jpg">
   <!-- share-preview:end -->
   <script src="assets/js/theme.js?v=20261203g"></script>
   <link rel="preconnect" href="https://anqbyupijvpgoslwxplm.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
-  <script src="assets/js/data.js?v=20261218c"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261222b">
+  <script src="assets/js/data.js?v=20261222b"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221b"></script>
+  <script src="assets/js/layout.js?v=20261222b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
   <script src="assets/js/share.js?v=20261218c"></script>
 </head>
@@ -60,10 +60,10 @@
 
   function draw() {
   if (!e) {
-    UI.setSeo({ title: "Event not found · CEC Student Council", noindex: Store.mode !== "supabase" || SEED._version != null });
+    UI.setSeo({ title: "Event not found · CEC ACTT Council", noindex: Store.mode !== "supabase" || SEED._version != null });
     main.innerHTML = `<section class="section"><div class="container empty"><h2>Event not found</h2><p style="margin:12px 0 20px">It may have been removed or renamed.</p><a class="btn btn-primary" href="events">See all events</a></div></section>`;
   } else {
-    const evTitle = `${e.title} · CEC Student Council, Kommadi`;
+    const evTitle = `${e.title} · CEC ACTT Council, Kommadi`;
     const evDesc = `${fmtRange(e.start, e.end)} at ${e.venue}. ${e.summary || ""}`.trim().slice(0, 158);
     const evCan = `event?slug=${encodeURIComponent(e.slug)}`;
     const base = UI.seoBase();
