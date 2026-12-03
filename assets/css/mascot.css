@@ -2,14 +2,17 @@
 .acto { --w: 76px; position: fixed; left: 0; top: 0; z-index: 45; width: var(--w); height: calc(var(--w) * 1.1); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s var(--ease), visibility 0s .25s; }
 .acto.on { opacity: 1; visibility: visible; transition-delay: 0s; }
 .acto.docked { z-index: 60; }
-.acto.gone { opacity: 0; visibility: hidden; transition-delay: 0s, .25s; }
+.acto.flying { z-index: 60; will-change: transform; }
+.acto.flying .acto-hop { will-change: transform; }
+.acto.flying .acto-btn { pointer-events: none; }
 .acto.in-modal { z-index: 155; }
 .acto-fly, .acto-hop { width: 100%; height: 100%; }
 .acto-btn { appearance: none; display: block; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 40% 40% 24% 24%; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 .acto-btn:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 4px; }
 .acto svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .acto-fly { transition: transform .35s var(--ease); }
-.acto.peek .acto-fly { transform: translateY(46%); }
+.acto.peek-r .acto-fly { transform: translateX(26%) rotate(-6deg); }
+.acto.peek-l .acto-fly { transform: translateX(-26%) rotate(6deg); }
 .acto.peek:has(.acto-say.show) .acto-fly { transform: none; }
 
 /* ---------- the drawing ---------- */
@@ -99,9 +102,9 @@
 [data-mood="party"] .ac-wr { animation: ac-flap-r .31s ease-in-out infinite alternate; }
 @keyframes ac-party { 0%, 100% { transform: translateY(0) scale(1.08, .9); } 40% { transform: translateY(-22px) scale(.95, 1.06); } 60% { transform: translateY(-22px) scale(.96, 1.04); } }
 /* flying to the next place */
-[data-mood="fly"] .ac-body { animation: none; transform: rotate(var(--lean, 0deg)); }
-[data-mood="fly"] .ac-wl { animation: ac-flap-l .17s ease-in-out infinite alternate; }
-[data-mood="fly"] .ac-wr { animation: ac-flap-r .17s ease-in-out infinite alternate; }
+[data-mood="fly"] .ac-body { animation: none; }
+[data-mood="fly"] .ac-wl { animation: ac-flap-l var(--flap, .17s) ease-in-out infinite alternate; }
+[data-mood="fly"] .ac-wr { animation: ac-flap-r var(--flap, .17s) ease-in-out infinite alternate; }
 [data-mood="fly"] .ac-shadow { opacity: 0; }
 @keyframes ac-flap-l { from { transform: rotate(30deg); } to { transform: rotate(112deg); } }
 @keyframes ac-flap-r { from { transform: rotate(-30deg); } to { transform: rotate(-112deg); } }
@@ -128,53 +131,56 @@
 @keyframes ac-bit { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 
 /* ---------- the speech bubble ---------- */
-.acto-say { position: absolute; z-index: 2; width: max-content; max-width: 232px; padding: 12px 32px 12px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px -8px rgba(0, 0, 0, .28); color: var(--text); font-size: .875rem; line-height: 1.4; opacity: 0; visibility: hidden; scale: .86; transition: opacity .18s var(--ease), scale .28s var(--ease), visibility 0s .28s; pointer-events: none; }
+.acto-say { position: absolute; z-index: 2; width: max-content; max-width: 248px; padding: 11px 30px 11px 13px; border-radius: 14px; background: color-mix(in srgb, var(--card) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line-strong); box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .24); color: var(--text); font-size: .84375rem; line-height: 1.4; opacity: 0; visibility: hidden; scale: .9; transition: opacity .18s var(--ease), scale .26s var(--ease), visibility 0s .26s; pointer-events: none; }
 .acto-say.show { opacity: 1; visibility: visible; scale: 1; pointer-events: auto; transition-delay: 0s; }
 .acto-say::before, .acto-say::after { content: ""; position: absolute; border-radius: 50%; background: var(--card); border: 1px solid var(--line-strong); }
-.acto-say::before { width: 11px; height: 11px; }
-.acto-say::after { width: 6px; height: 6px; }
-.acto-say[data-at="right"] { left: calc(100% + 14px); bottom: 42%; transform-origin: 0 100%; }
-.acto-say[data-at="right"]::before { left: -6px; bottom: -5px; }
-.acto-say[data-at="right"]::after { left: -12px; bottom: -13px; }
-.acto-say[data-at="left"] { right: calc(100% + 14px); bottom: 42%; transform-origin: 100% 100%; }
-.acto-say[data-at="left"]::before { right: -6px; bottom: -5px; }
-.acto-say[data-at="left"]::after { right: -12px; bottom: -13px; }
-.acto-say[data-at="right-low"] { left: calc(100% + 14px); top: 42%; transform-origin: 0 0; }
-.acto-say[data-at="right-low"]::before { left: -6px; top: -5px; }
-.acto-say[data-at="right-low"]::after { left: -12px; top: -11px; }
-.acto-say[data-at="left-low"] { right: calc(100% + 14px); top: 42%; transform-origin: 100% 0; }
-.acto-say[data-at="left-low"]::before { right: -6px; top: -5px; }
-.acto-say[data-at="left-low"]::after { right: -12px; top: -11px; }
-.acto-say[data-at="top-right"] { left: 8px; bottom: calc(100% + 12px); transform-origin: 0 100%; }
-.acto-say[data-at="top-right"]::before { left: 20px; bottom: -8px; }
-.acto-say[data-at="top-right"]::after { left: 16px; bottom: -16px; }
-.acto-say[data-at="top-left"] { right: 8px; bottom: calc(100% + 12px); transform-origin: 100% 100%; }
-.acto-say[data-at="top-left"]::before { right: 20px; bottom: -8px; }
-.acto-say[data-at="top-left"]::after { right: 16px; bottom: -16px; }
-.acto-say[data-at="bottom-right"] { left: 8px; top: calc(100% + 12px); transform-origin: 0 0; }
-.acto-say[data-at="bottom-right"]::before { left: 20px; top: -8px; }
-.acto-say[data-at="bottom-right"]::after { left: 16px; top: -16px; }
-.acto-say[data-at="bottom-left"] { right: 8px; top: calc(100% + 12px); transform-origin: 100% 0; }
-.acto-say[data-at="bottom-left"]::before { right: 20px; top: -8px; }
-.acto-say[data-at="bottom-left"]::after { right: 16px; top: -16px; }
+.acto-say::before { width: 10px; height: 10px; }
+.acto-say::after { width: 5px; height: 5px; }
+.acto-say[data-at="right"] { left: calc(100% + 12px); bottom: 42%; transform-origin: 0 100%; }
+.acto-say[data-at="right"]::before { left: -6px; bottom: -4px; }
+.acto-say[data-at="right"]::after { left: -11px; bottom: -11px; }
+.acto-say[data-at="left"] { right: calc(100% + 12px); bottom: 42%; transform-origin: 100% 100%; }
+.acto-say[data-at="left"]::before { right: -6px; bottom: -4px; }
+.acto-say[data-at="left"]::after { right: -11px; bottom: -11px; }
+.acto-say[data-at="right-low"] { left: calc(100% + 12px); top: 42%; transform-origin: 0 0; }
+.acto-say[data-at="right-low"]::before { left: -6px; top: -4px; }
+.acto-say[data-at="right-low"]::after { left: -11px; top: -10px; }
+.acto-say[data-at="left-low"] { right: calc(100% + 12px); top: 42%; transform-origin: 100% 0; }
+.acto-say[data-at="left-low"]::before { right: -6px; top: -4px; }
+.acto-say[data-at="left-low"]::after { right: -11px; top: -10px; }
+.acto-say[data-at="top-right"] { left: 8px; bottom: calc(100% + 10px); transform-origin: 0 100%; }
+.acto-say[data-at="top-right"]::before { left: 18px; bottom: -7px; }
+.acto-say[data-at="top-right"]::after { left: 14px; bottom: -14px; }
+.acto-say[data-at="top-left"] { right: 8px; bottom: calc(100% + 10px); transform-origin: 100% 100%; }
+.acto-say[data-at="top-left"]::before { right: 18px; bottom: -7px; }
+.acto-say[data-at="top-left"]::after { right: 14px; bottom: -14px; }
+.acto-say[data-at="bottom-right"] { left: 8px; top: calc(100% + 10px); transform-origin: 0 0; }
+.acto-say[data-at="bottom-right"]::before { left: 18px; top: -7px; }
+.acto-say[data-at="bottom-right"]::after { left: 14px; top: -14px; }
+.acto-say[data-at="bottom-left"] { right: 8px; top: calc(100% + 10px); transform-origin: 100% 0; }
+.acto-say[data-at="bottom-left"]::before { right: 18px; top: -7px; }
+.acto-say[data-at="bottom-left"]::after { right: 14px; top: -14px; }
 .acto-say p { margin: 0; }
-.acto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
+.acto-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 7px; }
 .acto-row:empty { display: none; }
-.acto-go { appearance: none; border: 0; border-radius: 999px; padding: 6px 14px; min-height: 32px; background: var(--accent); color: var(--on-accent); font-size: .8125rem; font-weight: 600; cursor: pointer; }
+.acto-go { appearance: none; border: 0; border-radius: 999px; padding: 5px 12px; min-height: 28px; background: var(--accent); color: var(--on-accent); font-size: .78rem; font-weight: 600; cursor: pointer; }
 .acto-go:hover { background: var(--accent-hover); }
-.acto-off { appearance: none; border: 0; background: none; padding: 6px 0; min-height: 32px; color: var(--text-2); font-size: .75rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.acto-off:hover { color: var(--text); }
-.acto-x { appearance: none; position: absolute; right: 4px; top: 4px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-2); font-size: 18px; line-height: 1; cursor: pointer; }
-.acto-x:hover { color: var(--text); background: var(--raised); }
+.acto-off { appearance: none; border: 0; background: none; padding: 4px 0; min-height: 28px; color: var(--text-2); font-size: .72rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; opacity: .82; }
+.acto-off:hover { color: var(--text); opacity: 1; }
+.acto-x { appearance: none; position: absolute; right: 4px; top: 4px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-2); font-size: 16px; line-height: 1; cursor: pointer; opacity: .78; }
+.acto-x:hover { color: var(--text); background: var(--raised); opacity: 1; }
 .acto-go:focus-visible, .acto-off:focus-visible, .acto-x:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 .acto-toggle { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .acto-toggle:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
-  .acto { --w: 58px; }
-  .acto-say { max-width: min(232px, calc(100vw - 96px)); }
-  .acto-x { width: 36px; height: 36px; right: 0; top: 0; }
-  .acto-go, .acto-off { min-height: 40px; }
+  .acto { --w: 56px; }
+  .acto-say { max-width: min(228px, calc(100vw - 84px)); padding: 9px 28px 9px 11px; border-radius: 12px; font-size: .8125rem; line-height: 1.36; }
+  .acto-say::before, .acto-say::after { display: none; }
+  .acto-row { gap: 4px 10px; margin-top: 6px; }
+  .acto-x { width: 28px; height: 28px; right: 2px; top: 2px; }
+  .acto-go { padding: 4px 10px; min-height: 26px; font-size: .75rem; }
+  .acto-off { min-height: 26px; font-size: .7rem; }
   .acto-toggle { padding: 10px 0; margin: -10px 0; }
 }
 @media print { .acto { display: none; } }

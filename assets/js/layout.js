@@ -1051,3 +1051,51 @@
     renderNav(); renderFooter(); renderAnnouncement();
   });
 })();
+
+/* Phones and tablets: the water in a card rises as you pass or tap it (styles.css, wave-on) */
+(function () {
+  if (!window.matchMedia || !("IntersectionObserver" in window)) return;
+  const touch = matchMedia("(hover: none), (pointer: coarse), (max-width: 760px)"), CARDS = ".notice, .event-card, .post-card";
+  const timers = new WeakMap(), dropTimers = new WeakMap(), shownAt = new WeakMap(), mid = new Set();
+  function wave(card, on) {
+    clearTimeout(timers.get(card));
+    clearTimeout(dropTimers.get(card));
+    if (on) {
+      if (!card.classList.contains("wave-on")) shownAt.set(card, performance.now());
+      card.classList.add("wave-live", "wave-on");
+      return;
+    }
+    const elapsed = performance.now() - (shownAt.get(card) || 0);
+    const hold = Math.max(0, 900 - elapsed); // keep the wave visible long enough to see on fast swipes
+    const lower = () => {
+      if (mid.has(card)) return;
+      card.classList.remove("wave-on");
+      timers.set(card, setTimeout(() => { if (!card.classList.contains("wave-on")) card.classList.remove("wave-live"); }, 1100));
+    };
+    if (hold > 40) dropTimers.set(card, setTimeout(lower, hold));
+    else lower();
+  }
+  const io = new IntersectionObserver((list) => list.forEach((e) => {
+    const active = touch.matches && e.isIntersecting && (e.intersectionRatio >= 0.25 || e.intersectionRect.height >= (window.innerHeight || 700) * 0.35);
+    if (active) mid.add(e.target); else mid.delete(e.target);
+    if (active || e.target.classList.contains("wave-on")) wave(e.target, active);
+  }), { rootMargin: "-10% 0px -10% 0px", threshold: [0, 0.25, 0.5] });
+  const known = new WeakSet();
+  const look = () => document.querySelectorAll(CARDS).forEach((c) => { if (!known.has(c)) { known.add(c); io.observe(c); } });
+  const refresh = () => {
+    mid.clear();
+    document.querySelectorAll(CARDS).forEach((c) => { io.unobserve(c); io.observe(c); });
+  };
+  let t = 0;
+  function begin() {
+    look();
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(look, 120); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("pointerdown", (e) => {
+      const c = touch.matches && e.target.closest && e.target.closest(CARDS); if (!c) return;
+      wave(c, true);
+      setTimeout(() => { if (!mid.has(c)) wave(c, false); }, 1800);
+    }, { passive: true });
+    if (touch.addEventListener) touch.addEventListener("change", refresh);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", begin, { once: true }); else begin();
+})();

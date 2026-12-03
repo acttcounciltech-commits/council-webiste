@@ -1817,6 +1817,41 @@ body.loaded .hero-v2 .hero-rail { transition-delay: .44s; }
   .notice::before, .event-card .event-body::before, .post-card .post-body::before, .notice::after, .event-card .event-body::after , .post-card .post-body::after { animation: none; transition-duration: .2s; }
 }
 
+/* ---------- The same water on phones and tablets: a card fills as it passes or is touched (layout.js adds wave-on) ---------- */
+@media (hover: none), (pointer: coarse), (max-width: 760px) {
+  .notice, .event-card .event-body, .post-card .post-body { position: relative; overflow: hidden; isolation: isolate; }
+  :is(.notice, .event-card .event-body, .post-card .post-body)::before, :is(.notice, .event-card .event-body, .post-card .post-body)::after {
+    content: ""; position: absolute; left: 0; right: auto; bottom: 0; z-index: -1; pointer-events: none;
+    width: calc(100% + 720px); height: calc(100% + 36px); transform: translateY(calc(100% + 10px)); background-repeat: repeat-x, no-repeat;
+  }
+  :is(.notice, .event-card .event-body, .post-card .post-body)::before {
+    background-image: var(--wave-1), linear-gradient(var(--water-back), var(--water-back)); background-size: 720px 36px, 100% 100%; background-position: 0 0, 0 35px;
+    transition: transform .7s cubic-bezier(.33, 1, .68, 1); animation: none; will-change: auto;
+  }
+  :is(.notice, .event-card .event-body, .post-card .post-body)::after {
+    background-image: var(--wave-3), linear-gradient(var(--water-front), var(--water-front)); background-size: 520px 36px, 100% 100%; background-position: 0 6px, 0 41px;
+    transition: transform .82s cubic-bezier(.33, 1, .68, 1) .05s; animation: none; will-change: auto;
+  }
+  .wave-live:is(.notice)::before, .wave-live :is(.event-body, .post-body)::before { animation: wave-drift-back 11s linear infinite; animation-play-state: running; will-change: transform, translate; }
+  .wave-live:is(.notice)::after, .wave-live :is(.event-body, .post-body)::after { animation: wave-drift-front 7.5s linear infinite; animation-play-state: running; will-change: transform, translate; }
+  .wave-on:is(.notice)::before, .wave-on :is(.event-body, .post-body)::before { transform: translateY(calc(50% - 36px)); }
+  .wave-on:is(.notice)::after, .wave-on :is(.event-body, .post-body)::after { transform: translateY(calc(50% - 26px)); }
+  @keyframes wave-drift-back { from { translate: -720px 0; } 50% { translate: -360px 3px; } to { translate: 0 0; } }
+  @keyframes wave-drift-front { from { translate: 0 2px; } 50% { translate: -260px -2px; } to { translate: -520px 2px; } }
+  :is(.notice, .event-card, .post-card) :is(.muted, .meta, .date-chip, .tag, .post-meta, .post-more) { transition: color .35s var(--ease) .15s, background-color .35s var(--ease) .15s, border-color .35s var(--ease) .15s; }
+  .notice.wave-on, a.card.event-card.wave-on, a.card.post-card.wave-on { border-color: rgba(var(--k-f97316), .55); }
+  :root:not([data-theme="dark"]) .wave-on :is(.muted, .meta, .post-meta) { color: rgba(var(--k-1a0d03), .78); }
+  :root:not([data-theme="dark"]) .wave-on .post-more { color: rgb(var(--k-1a0d03)); }
+  :root:not([data-theme="dark"]) .wave-on .date-chip, :root:not([data-theme="dark"]) .wave-on :is(.tag.plain, .tag-pinned) { background: rgba(255, 255, 255, .6) !important; }
+  [data-theme="dark"] :is(.notice, .event-card .event-body, .post-card .post-body)::before { opacity: .32; }
+  [data-theme="dark"] :is(.notice, .event-card .event-body, .post-card .post-body)::after { opacity: .42; }
+  [data-theme="dark"] .wave-on :is(.muted, .meta, .post-meta) { color: rgba(255, 255, 255, .86); }
+  [data-theme="dark"] .wave-on .post-more { color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice::before, .notice::after, :is(.event-body, .post-body)::before, :is(.event-body, .post-body)::after { animation: none !important; transition-duration: .2s !important; }
+}
+
 /* ---------- Blog: story cards ---------- */
 .post-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .post-cover { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--deep-2); }

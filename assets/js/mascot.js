@@ -18,48 +18,153 @@
   // ---------- what he says ----------
   const go = (href) => () => { location.href = href; };
   const focus = (sel) => () => { const f = $(sel); if (!f) return; f.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" }); f.focus({ preventScroll: true }); };
-  const HELLO = {
-    index: "Hello! I'm Acto, the council's owl. Want to see what's on?",
-    about: "Hello! I'm Acto. This page is about the people I work with.",
-    events: "Hello! I'm Acto. Pick an event to read more.",
-    calendar: "Hello! I'm Acto. Every date is on this page.",
-    gallery: "Hello! I'm Acto. Tap a photo to see it bigger.",
-    blog: "Hello! I'm Acto. These are stories from campus.",
-    notices: "Hello! I'm Acto. New notices are kept here.",
-    opportunities: "Hello! I'm Acto. Check the closing dates first.",
-    help: "Hello! I'm Acto. Ask the council anything here.",
-    join: "Hello! I'm Acto. Want to join the council?",
-    community: "Hello! I'm Acto. Share what you have made.",
+  const S = window.Store, D = window.SEED || {};
+  const counts = () => ({
+    councils: (D.councils || []).length || 6,
+    upcoming: S && S.upcomingEvents ? S.upcomingEvents().length : 0,
+    events: S && S.events ? S.events().length : 0,
+    notices: S && S.notices ? S.notices().length : 0,
+    posts: S && S.posts ? S.posts().length : 0,
+    opps: S && S.opportunities ? S.opportunities().length : 0,
+    photos: (D.gallery || []).length,
+    roles: (D.volunteerRoles || []).length,
+    faqs: (D.faqs || []).length
+  });
+  const socialItems = () => (((S && S.site ? S.site() : D.site) || {}).socials || []).filter((x) => x && x.label && !/college/i.test(x.label));
+  const socialList = () => {
+    const names = socialItems().map((x) => x.label.trim()).filter(Boolean);
+    if (!names.length) return "Instagram, YouTube & LinkedIn";
+    if (names.length === 1) return names[0];
+    return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
   };
-  const TIPS = {
-    index: ["Scroll down. I'll come with you.", "Tap the moon or sun at the top to change the colours."],
-    about: ["Want to work with them? Look at the Join page."],
-    events: ["Use the buttons to see one kind of event.", "Old events are further down the page."],
-    calendar: ["Use the arrows to change the month."],
-    gallery: ["The buttons above the photos choose one kind."],
-    help: ["Messages are anonymous unless you change that.", "Your question may already be answered above."],
-    join: ["Only the name and email are a must."],
-    community: ["You can send an idea too."],
-    event: ["You can share this event with a friend.", "Add it to your calendar so you don't forget."],
-    any: ["Hoo-hoo! That tickles.", "You can search the whole site from the top of the page.", "I'm an owl. I work best at night.", "Leave me alone for a while and I fall asleep."],
+  const socialMsg = (label) => {
+    const t = String(label || "").trim().toLowerCase();
+    if (t.includes("insta")) return "Instagram: event reels, campus stories & quick updates!";
+    if (t.includes("you")) return "YouTube: aftermovies, cultural nights & stage highlights!";
+    if (t.includes("linked")) return "LinkedIn: placements, hackathons & official council news!";
+    if (/(^|\W)fb(\W|$)|face/.test(t)) return "Facebook: community photos, albums & alumni updates!";
+    if (/\bx\b|twit/.test(t)) return "X: real-time campus announcements & live event threads!";
+    if (/college|official web/.test(t)) return "Official CEC website: academics, notices & campus portals.";
+    return `Follow CEC ACTT Council on ${label || socialList()}!`;
   };
-  const bare = (t) => (t || "").replace("Hello! I'm Acto. ", ""); // he says his name once a visit
-  const tips = (TIPS[pageKey] || []).concat(TIPS.any);
+  const slugNow = () => new URLSearchParams(location.search).get("slug");
+  const helloFor = (key) => {
+    const c = counts();
+    if (key === "event") {
+      const ev = S && S.findEvent ? S.findEvent(slugNow()) : null;
+      return ev
+        ? `Hello! I'm Acto. Viewing ${ev.title} at ${ev.venue || "campus"} — check timing, registration status & Google Calendar links here.`
+        : "Hello! I'm Acto. Here you'll find event timings, venue, organising council, live seat counts, and quick registration.";
+    }
+    if (key === "post") {
+      const po = S && S.findPost ? S.findPost(slugNow()) : null;
+      return po
+        ? `Hello! I'm Acto. Reading "${po.title}" — check author details in the sidebar and tap any photo below for full-screen view.`
+        : "Hello! I'm Acto. Read this campus story, see the author profile, and tap any photo to open the light-box viewer.";
+    }
+    const map = {
+      index: `Hello! I'm Acto. Welcome to CEC ACTT Council — ${c.upcoming} events, ${c.notices} notices & ${c.opps} opportunities await.`,
+      about: `Hello! I'm Acto. Explore ${c.councils} student councils, secretaries & 8 CEC branches here.`,
+      "office-bearers": "Hello! I'm Acto. Switch academic years or call/email any office bearer directly.",
+      faculty: "Hello! I'm Acto. Meet the faculty advisors mentoring CEC ACTT Council's teams.",
+      events: `Hello! I'm Acto. Filter ${c.events} events & workshops, or open Calendar view.`,
+      calendar: "Hello! I'm Acto. Colour-coded campus dates by council — tap any event for info.",
+      gallery: `Hello! I'm Acto. Browse ${c.photos} campus photos by tab, or tap any photo to zoom.`,
+      blog: `Hello! I'm Acto. Read ${c.posts} campus stories, tech explainers & hackathon recaps.`,
+      notices: `Hello! I'm Acto. ${c.notices} official notices — pinned circulars stay right on top.`,
+      opportunities: `Hello! I'm Acto. ${c.opps} open internships, hackathons & scholarships listed by due date.`,
+      help: `Hello! I'm Acto. Check ${c.faqs} campus FAQs or message a council officer anonymously.`,
+      join: `Hello! I'm Acto. ${c.roles} volunteer roles & council teams — all branches welcome!`,
+      community: "Hello! I'm Acto. Student projects, achievements & Student's Guide links live here.",
+    };
+    return map[key] || "Hello! I'm Acto, the council's owl.";
+  };
+  const tipsFor = (key) => {
+    const c = counts();
+    const pageTips = {
+      index: [
+        `Home of CEC ACTT Council: ${c.councils} student councils serving CEC, Kommadi.`,
+        "Scroll down for What's On, Opportunities, Campus Stories & Semester Timeline.",
+        "Switch hero weather (Sunny, Rain, Snow) or tap Alerts at the bottom right.",
+      ],
+      about: [
+        "Tap any leader's ID card or row below for office hours, room & team.",
+        "Use 'Two-up' or swipe horizontally to browse every council leader.",
+      ],
+      "office-bearers": [
+        "Use year tabs above to view past and current executive councils.",
+        "See About Us for club leads, timings, and council descriptions.",
+      ],
+      faculty: [
+        "Faculty advisors mentor technical clubs, Cultural Day, NSS & Sports Day.",
+      ],
+      events: [
+        "Past events open 'View Highlights' with full event photo stories.",
+        "Filter by Events, Workshops & Masterclasses, or Hackathons.",
+      ],
+      calendar: [
+        "Switch Month / List view or use Left/Right arrows to change months.",
+        "Click any colour-coded event to see venue, registration & Calendar save.",
+      ],
+      gallery: [
+        "Filter by Workshops, Competitions, Guest Sessions, or Campus Activities.",
+        "Scroll down to 'Highlights from Our Journey' for recap galleries.",
+      ],
+      blog: [
+        "Filter by AI & Tech, Student Articles, Industry Insights, or Event Reports.",
+      ],
+      notices: [
+        "Filter by category or search keywords — recent posts show a 'New' tag.",
+        "Look for 'View attachment' on official circulars and exam schedules.",
+      ],
+      opportunities: [
+        "Amber deadlines close within 10 days — pitch missed ones on Community.",
+      ],
+      help: [
+        "Replies take ~3 working days; safety complaints go to college the same day.",
+        "Pick 'Event support' to attach an event directly to your message.",
+      ],
+      join: [
+        "Tap 'Apply' on any role to pre-fill the application form below.",
+        "Only your name and email are needed — first-years are welcome!",
+        `Follow us on ${socialList()} via the 'Follow us' links!`,
+      ],
+      community: [
+        "Scroll to Student's Guide for Exam Section, Library, Hostel & T&P portals.",
+        "Submit projects, ideas, or photo albums right in the form below.",
+      ],
+      event: [
+        "Save dates with 'Add to Google Calendar' or share a WhatsApp preview card.",
+        "Need team info or certificates? Use the Help Desk link in the sidebar.",
+      ],
+      post: [
+        "Swipe or use arrow keys inside the photo viewer; press Esc to close.",
+        "Linked events appear in the sidebar so you can jump to details.",
+      ],
+    };
+    return (pageTips[key] || []).concat([
+      `Live snapshot: ${c.upcoming} upcoming events, ${c.notices} notices, ${c.opps} opportunities.`,
+      `Follow CEC ACTT Council on ${socialList()} — links are in the footer!`,
+      "Press Ctrl + K (or '/') anytime to search events, notices, leaders & FAQs.",
+      "Tap the sun/moon icon for Dark Mode, or 'Hide Acto' to hide me anytime.",
+    ]);
+  };
+  const bare = (t) => String(t || "").replace(/^Hello!\s*I'm Acto(?:\.|!|\s*[—-])\s*/i, ""); // he says his name once a visit
   const lastOf = (sel) => { const l = [...document.querySelectorAll(sel)].filter((e) => e.offsetWidth); return l[l.length - 1]; };
   const ctaBtn = () => $(".cta-band .cta-actions .btn");
   // the places he likes, in page order: what he stands by, where, and what he says there
   const PLACES = [
-    { id: "modal", modal: true, at: () => $(".modal.open #reg-form") && $(".modal.open .modal-box"), spots: ["side-r", "side-l"], say: "Fill this in to register.", label: "Start", act: focus("#r-name") },
-    { id: "hero", at: () => lastOf("#hero .hero-actions .btn"), spots: ["perch", "right", "left", "under"], say: "Want to see what's on?", label: "See events", act: go("events") },
-    { id: "head", at: () => $(".page-header .container"), box: () => $(".page-header .has-panel > :last-child"), spots: ["top", "corner", "title"], say: HELLO[pageKey] },
-    { id: "reg", at: () => { const b = $("#reg-btn"); return b && b.offsetWidth && !b.disabled && b; }, spots: ["right", "left", "top"], say: "Want to come? Register here.", label: "Register", act: () => $("#reg-btn").click() },
+    { id: "modal", modal: true, at: () => $(".modal.open #reg-form") && $(".modal.open .modal-box"), spots: ["side-r", "side-l"], say: "Fill in your name, roll number, branch & email to register.", label: "Start", act: focus("#r-name") },
+    { id: "hero", at: () => lastOf("#hero .hero-actions .btn"), spots: ["perch", "right", "left", "under"], say: () => `Explore ${counts().upcoming} upcoming events, notices & campus stories.`, label: "See events", act: go("events") },
+    { id: "head", at: () => $(".page-header .container"), box: () => $(".page-header .has-panel > :last-child"), spots: ["top", "corner", "title"], say: () => helloFor(pageKey) },
+    { id: "reg", at: () => { const b = $("#reg-btn"); return b && b.offsetWidth && !b.disabled && b; }, spots: ["right", "left", "top"], say: "Spots open — register with your roll number and email.", label: "Register", act: () => $("#reg-btn").click() },
     {
       id: "form", at: () => $("form#form [type=submit]"), box: () => $("form#form"), spots: ["floor", "right", "inner", "top"],
-      say: { help: "Ask the council. You can stay anonymous.", join: "Want to join? Start with your name.", community: "Made something? Show everyone." }[pageKey] || "Fill this in.",
+      say: { help: "Keep Anonymous checked to send without saving your email.", join: "Pick a team or volunteer role — only name & email needed.", community: "Share a student project, campus idea, or event photos here." }[pageKey] || "Fill this in to reach the council.",
       label: { help: "Write a message", community: "Share it" }[pageKey] || "Start",
       act: focus(pageKey === "help" ? "#message" : "form#form input:not([type=hidden]):not([type=checkbox]):not([tabindex='-1'])"),
     },
-    { id: "cta", at: () => lastOf(".cta-band .cta-actions .btn"), box: () => $(".cta-band"), spots: ["right", "inner", "on", "top"], say: pageKey === "index" ? "Got an idea? Tell the council." : "Want to do more? Start here.", label: () => (ctaBtn() || {}).textContent || "Go", act: () => { const b = ctaBtn(); if (b) b.click(); } },
+    { id: "cta", at: () => lastOf(".cta-band .cta-actions .btn"), box: () => $(".cta-band"), spots: ["right", "inner", "on", "top"], say: pageKey === "index" ? "Got an idea or want to join a council? Start here." : "Want to take part in CEC ACTT Council? Jump in here.", label: () => (ctaBtn() || {}).textContent || "Go", act: () => { const b = ctaBtn(); if (b) b.click(); } },
   ];
 
   // ---------- the drawing ----------
@@ -112,38 +217,86 @@
   const feel = (m, ms) => { clearTimeout(moodT); paint(m); if (ms) moodT = setTimeout(() => paint(base), ms); };
   const rest = (m) => { base = m; clearTimeout(moodT); paint(m); };
 
+  // ---------- sound (soft synthesized owl tones, zero external files) ----------
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ac = null;
+  function unlockAudio() {
+    if (!AC) return null;
+    if (!ac) try { ac = new AC(); } catch (e) { return null; }
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  function sound(kind, fromGesture) {
+    if (!AC) return;
+    const ctx = fromGesture ? unlockAudio() : ac;
+    if (!ctx || ctx.state !== "running") return;
+    const tone = (start, f1, f2, dur, peak, type = "sine") => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, start);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), start + dur);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(peak, start + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(start); osc.stop(start + dur + 0.02);
+    };
+    const t = ctx.currentTime + 0.01;
+    if (kind === "hoot") { // double warm owl hoo-hoooo
+      tone(t, 540, 425, 0.095, 0.055);
+      tone(t + 0.145, 485, 340, 0.19, 0.07);
+    } else if (kind === "chirp") {
+      tone(t, 640, 820, 0.065, 0.028);
+    } else if (kind === "party") {
+      tone(t, 523.25, 523.25, 0.09, 0.04, "triangle");
+      tone(t + 0.085, 659.25, 659.25, 0.09, 0.04, "triangle");
+      tone(t + 0.17, 783.99, 783.99, 0.16, 0.05, "triangle");
+    } else if (kind === "hmm") {
+      tone(t, 430, 330, 0.14, 0.035);
+    }
+  }
+
   // ---------- speech ----------
-  let sayT = 0, sayY = 0;
+  let sayT = 0;
   let offT = 0;
+  let lastSpoken = null;
   const hush = () => { clearTimeout(sayT); clearTimeout(offT); say.classList.remove("show"); offT = setTimeout(() => { say.style.display = "none"; }, 320); };
   function speak(text, o) {
     o = o || {};
-    if (!text || !root.classList.contains("on") || root.classList.contains("gone")) return;
+    if (!text || !root.classList.contains("on")) return;
     clearTimeout(sayT);
+    lastSpoken = { text, o };
     $("p", say).textContent = text;
     const row = $(".acto-row", say); row.textContent = "";
     const add = (cls, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.onclick = fn; row.append(b); };
     if (o.act) add("acto-go", typeof o.label === "function" ? o.label() : o.label, () => { hush(); feel("happy", 900); o.act(); });
     if (o.off) add("acto-off", "Hide Acto", () => show(false));
-    clearTimeout(offT); say.style.display = ""; placeSay(); void say.offsetWidth; sayY = scrollY;
+    clearTimeout(offT); say.style.display = ""; placeSay(); void say.offsetWidth;
     say.classList.add("show");
-    sayT = setTimeout(function end() { if (say.matches(":hover") || say.contains(document.activeElement)) sayT = setTimeout(end, 1500); else hush(); }, o.ms || Math.max(5200, text.length * 85));
+    sayT = setTimeout(function end() {
+      if ((fine.matches && say.matches(":hover")) || say.contains(document.activeElement)) sayT = setTimeout(end, 800);
+      else hush();
+    }, o.ms || 2000);
   }
-  function placeSay() { // the side with the fewest words underneath
-    const r = root.getBoundingClientRect(), w = say.offsetWidth, h = say.offsetHeight, vw = html.clientWidth;
-    const box = { right: [r.right + 14, r.top + r.height * .58 - h], left: [r.left - 14 - w, r.top + r.height * .58 - h], "right-low": [r.right + 14, r.top + r.height * .42], "left-low": [r.left - 14 - w, r.top + r.height * .42], "top-right": [r.left + 8, r.top - 12 - h], "top-left": [r.right - 8 - w, r.top - 12 - h], "bottom-right": [r.left + 8, r.bottom + 12], "bottom-left": [r.right - 8 - w, r.bottom + 12] };
-    const roof = here && here.modal ? 6 : navEnd() + 6, floor = innerHeight - 6;
-    let best = "right", cost = 1e9;
+  function placeSay() { // keep bubble sleek, on-screen, and strictly clear of buttons & floating bottom pills
+    const r = root.getBoundingClientRect(), w = say.offsetWidth, h = say.offsetHeight, vw = html.clientWidth, vh = vpHeight();
+    const box = { right: [r.right + 12, r.top + r.height * .58 - h], left: [r.left - 12 - w, r.top + r.height * .58 - h], "right-low": [r.right + 12, r.top + r.height * .42], "left-low": [r.left - 12 - w, r.top + r.height * .42], "top-right": [r.left + 8, r.top - 10 - h], "top-left": [r.right - 8 - w, r.top - 10 - h], "bottom-right": [r.left + 8, r.bottom + 10], "bottom-left": [r.right - 8 - w, r.bottom + 10] };
+    const roof = here && here.modal ? 6 : navEnd() + 6, floor = vh - floorPad();
+    const popEl = $(".pop-launch.show"), topEl = $(".to-top.show");
+    const avoid = [popEl, topEl].filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
+    let best = "right", bestDx = 0, bestDy = 0, cost = 1e9;
     for (const k in box) {
-      if (/^[rl]/.test(k)) box[k][2] = box[k][1] < roof ? roof - box[k][1] : Math.min(0, floor - box[k][1] - h); // slide it down or up to fit
-      box[k][1] += box[k][2] || 0;
-      const x = box[k][0], y = box[k][1], out = (x < 6 ? 6 - x : 0) + (x + w > vw - 6 ? x + w - vw + 6 : 0) + (y < roof - 1 ? roof - y : 0) + (y + h > floor + 1 ? y + h - floor : 0);
-      const c = out * 100 + covered(x, y, w, h, 6, 3) * 10 + (/^[tb]/.test(k) ? 1 : 0);
-      if (c < cost) { cost = c; best = k; }
+      let x = box[k][0], y = box[k][1], dx = 0, dy = 0;
+      if (/^[rl]/.test(k)) dy = y < roof ? roof - y : Math.min(0, floor - y - h);
+      if (/^[tb]/.test(k)) dx = x < 8 ? 8 - x : Math.min(0, vw - 8 - w - x);
+      const fx = x + dx, fy = y + dy;
+      const out = (fx < 6 ? 6 - fx : 0) + (fx + w > vw - 6 ? fx + w - vw + 6 : 0) + (fy < roof - 1 ? roof - fy : 0) + (fy + h > floor + 1 ? fy + h - floor : 0);
+      const hitCorner = avoid.some((b) => fx < b.right + 8 && fx + w > b.left - 8 && fy < b.bottom + 8 && fy + h > b.top - 8) ? 500 : 0;
+      const c = hitCorner + out * 100 + covered(fx, fy, w, h, 6, 3) * 10 + (/^[tb]/.test(k) ? 1 : 0);
+      if (c < cost) { cost = c; best = k; bestDx = dx; bestDy = dy; }
     }
-    say.dataset.at = best; say.style.translate = "";
-    if (box[best][2]) say.style.translate = "0 " + box[best][2] + "px";
-    if (/^[tb]/.test(best)) { const x = box[best][0]; if (x < 8) say.style.translate = 8 - x + "px"; else if (x + w > vw - 8) say.style.translate = vw - 8 - x - w + "px"; }
+    say.dataset.at = best;
+    say.style.translate = bestDx || bestDy ? `${bestDx}px ${bestDy}px` : "";
   }
 
   // ---------- is this patch of the page free? (counts the points that sit on text, pictures or controls) ----------
@@ -155,25 +308,35 @@
     }
     return false;
   };
-  function covered(x, y, w, h, n, strict) {
+  function covered(x, y, w, h, n, strict, small) { // small: a big card that is one link does not count as a control
     let hit = 0; n = n || 4;
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       const px = x + 3 + (w - 6) * i / (n - 1), py = y + 3 + (h - 10) * j / (n - 1);
       if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
       const els = document.elementsFromPoint(px, py).filter((e) => !root.contains(e) && e !== html && e !== document.body);
-      const near = els.slice(0, 8), ctrl = near.some((e) => e.matches(CTRL) && !e.closest("#slides") && !e.matches(".ph-bg"));
+      const near = els.slice(0, 8), ctrl = near.some((e) => e.matches(CTRL) && !(small && e.matches("a, img") && e.offsetWidth > 100) && !e.closest("#slides") && !e.matches(".ph-bg"));
       if (ctrl) hit += strict || 1; else if (near.some((e) => onText(e, px, py))) hit++;
     }
     return hit;
   }
 
   // ---------- where he stands ----------
-  let here = null, mode = "", flight = null, ready = false, pending = null;
+  let here = null, flight = "", ready = false, pending = null;
   const W = () => root.offsetWidth, H = () => root.offsetHeight;
   const navEnd = () => { const n = $("#nav"); return n ? Math.max(0, n.getBoundingClientRect().bottom) : 0; };
+  const vpHeight = () => (window.visualViewport ? window.visualViewport.height : innerHeight);
+  const floorPad = () => {
+    const a = $(".announce"), ar = a && a.offsetWidth && a.getBoundingClientRect();
+    const popUp = $(".pop-launch.show"), topBtn = $(".to-top.show");
+    let pad = 8;
+    if (ar && ar.top > vpHeight() / 2) pad = Math.max(pad, vpHeight() - ar.top + 6);
+    if (popUp && popUp.offsetWidth) pad = Math.max(pad, vpHeight() - popUp.getBoundingClientRect().top + 8);
+    if (topBtn && topBtn.offsetWidth) pad = Math.max(pad, vpHeight() - topBtn.getBoundingClientRect().top + 8);
+    return pad;
+  };
   function spotFor(p) {
     const el = p.at(); if (!el) return null;
-    const r = el.getBoundingClientRect(), box = p.box && p.box(), b = box && box.getBoundingClientRect(), w = W(), h = H(), vw = html.clientWidth, vh = innerHeight;
+    const r = el.getBoundingClientRect(), box = p.box && p.box(), b = box && box.getBoundingClientRect(), w = W(), h = H(), vw = html.clientWidth, vh = vpHeight();
     if (!r.width || r.bottom < navEnd() || r.top > vh) return null;
     const at = {
       right: () => [r.right + 10, r.bottom - h + 3], left: () => [r.left - w - 10, r.bottom - h + 3],
@@ -193,81 +356,246 @@
     }
     return null;
   }
-  function dockSpot() {
-    const a = $(".announce"), ar = a && a.offsetWidth && a.getBoundingClientRect(), narrow = html.clientWidth < 1180;
-    const bottom = ar && ar.top > innerHeight / 2 ? innerHeight - ar.top - 4 : 6, w = W(), h = H(), y = innerHeight - bottom - h, peek = narrow && bottom === 6, cut = peek ? h * .46 : 0;
-    const free = (x) => !covered(x, y + cut, w, h - cut), left = narrow ? 8 : 18, right = html.clientWidth - w - left;
-    const x = free(left) ? left : free(right) ? right : null; // nowhere free: he stays out of sight
-    return { x: x === null ? left : x, y, k: "dock", peek, gone: x === null };
+  // any card he can stand on: the free top edge nearest to him
+  const ledges = new WeakMap();
+  function ledge() {
+    const w = W(), h = H(), vw = html.clientWidth, vh = vpHeight(), top = navEnd() + 4, list = [];
+    document.querySelectorAll("main .card, main .notice, main .event-card, main .post-card, main details, main figure").forEach((e) => {
+      const r = e.getBoundingClientRect(), y = r.top - h + 5;
+      if (r.width < 120 || y < top || r.top > vh - 24) return;
+      for (const x of [r.right - w - 10, r.left + 10]) if (x > 4 && x + w < vw - 4) list.push({ e, x, y, k: "top", d: Math.hypot(x - px, y - py) });
+    });
+    for (const s of list.sort((a, b) => a.d - b.d).slice(0, 8)) if (!covered(s.x, s.y, w, h)) {
+      if (!ledges.has(s.e)) ledges.set(s.e, { id: "ledge" });
+      return { p: ledges.get(s.e), s };
+    }
+    return null;
   }
-  function put(m, x, y) { // m: "page" scrolls with the page, "win" stays in the window
-    mode = m; root.style.position = m === "page" ? "absolute" : "fixed";
-    root.style.left = root.style.top = "0px";
-    if (m === "page") { const o = root.getBoundingClientRect(); x -= o.left; y -= o.top; }
-    root.style.left = Math.round(x) + "px"; root.style.top = Math.round(y) + "px";
+  function dockSpot() {
+    const vw = html.clientWidth, vh = vpHeight(), w = W(), h = H(), bottom = floorPad();
+    const lo = navEnd() + 10, hi = Math.max(lo, vh - bottom - h);
+    const margin = vw <= 760 ? 10 : 18, rightFirst = px + w / 2 >= vw / 2;
+    const cornerY = hi, sides = rightFirst ? [vw - w - margin, margin] : [margin, vw - w - margin];
+    // Try keeping Acto fully visible in the clearest margin or corner on every device size
+    const freeX = sides.find((q) => !covered(q, cornerY, w, h, 4, 2, true));
+    if (freeX !== undefined) return { x: freeX, y: cornerY, k: "dock" };
+    const at = Math.max(lo, Math.min(hi, py));
+    let best = null, cost = 1e9;
+    for (let i = 0; i < 9; i++) for (const r of [rightFirst, !rightFirst]) {
+      const y = at + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 48; if (y < lo || y > hi) continue;
+      const x = r ? vw - w - margin : margin;
+      const c = covered(x, y, w, h, 4, 2, true) * 100 + Math.abs(y - at) + (r === rightFirst ? 0 : 24);
+      if (c < cost) { cost = c; best = { x, y, k: "dock", hit: c }; }
+      if (cost < 1) return best;
+    }
+    if (best && best.hit < 250) return best;
+    // Only lightly tuck at the viewport edge on cramped mobile views when every spot hits text
+    const tuckX = rightFirst ? vw - w : 0;
+    return { x: tuckX, y: at, k: vw >= 900 ? "dock" : "peek", peek: vw >= 900 ? undefined : (rightFirst ? "r" : "l") };
+  }
+  // He is always fixed to the window and moved with one transform. flight: "" standing, "travel" following the scroll, "land" going to a place
+  let px = 0, py = 0, vx = 0, vy = 0, gx = 0, gy = 0, aim = { x: 0, y: 0, page: false }, lean = 0, loop = 0, lastT = 0, lastY = 0, lastScroll = 0, baseY = 0, soft = false, sidePref = null;
+  const stamp = () => { root.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`; };
+  function jump() { // stand exactly on the place
+    flight = ""; px = Math.round(aim.x); py = Math.round(aim.y - (aim.page ? scrollY : 0)); vx = vy = lean = 0; baseY = scrollY;
+    root.classList.remove("flying"); root.style.removeProperty("--flap"); hop.style.transform = ""; stamp();
   }
   function mark(p, s) {
     here = p;
-    root.classList.toggle("docked", !p); root.classList.toggle("in-modal", !!(p && p.modal)); root.classList.toggle("peek", !!s.peek); root.classList.toggle("gone", !!s.gone);
+    root.classList.toggle("docked", !p); root.classList.toggle("in-modal", !!(p && p.modal));
+    root.classList.toggle("peek", !!s.peek); root.classList.toggle("peek-r", s.peek === "r"); root.classList.toggle("peek-l", s.peek === "l");
     root.dataset.side = s.k === "left" || s.k === "on" || s.k === "side-l" ? "left" : "right";
-    put(p && !p.modal ? "page" : "win", s.x, s.y);
+    const page = !!p && !p.modal; aim = { x: s.x, y: s.y + (page ? scrollY : 0), page };
+  }
+  function fly(how) { // start the loop (preserving current velocity so transitions feel seamless)
+    flight = how; gx = px; gy = py; lastY = baseY = scrollY; root.classList.add("flying");
+    if (!loop) { lastT = performance.now(); loop = requestAnimationFrame(tick); }
   }
   function moveTo(p, s) {
-    const from = root.getBoundingClientRect(), fresh = p !== here;
+    const fresh = p !== here, was = flight;
     if (fresh) hush();
     mark(p, s);
-    if (say.classList.contains("show")) placeSay();
-    const dx = from.left - s.x, dy = from.top - s.y, far = Math.hypot(dx, dy);
-    if (calm.matches || far < 14) { if (fresh) arrive(); return; }
-    if (!fresh && far < 90) { hop.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: 260, easing: "ease-out" }); return; } // the page grew a little: just step over
-    if (flight) { flight.onfinish = null; flight.cancel(); }
-    const ms = Math.min(1100, 420 + far * .55), up = Math.min(90, 26 + far * .12), N = 14, fr = [];
-    clearTimeout(moodT); paint("fly");
-    svg.style.setProperty("--lean", Math.max(-16, Math.min(16, -dx / 30)) + "deg");
-    for (let i = 0; i <= N; i++) { const t = i / N, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; fr.push({ transform: `translate(${(dx * (1 - e)).toFixed(1)}px, ${(dy * (1 - e) - Math.sin(Math.PI * t) * up).toFixed(1)}px)` }); }
-    flight = hop.animate(fr, { duration: ms });
-    flight.onfinish = () => { flight = null; paint(base); arrive(); soon(120); };
+    const dx = s.x - px, dy = s.y - py, far = Math.hypot(dx, dy);
+    if (calm.matches || far < 3 || (!was && far < 14)) { jump(); if (was) paint(base); if (say.classList.contains("show")) placeSay(); if (fresh || was) arrive(); return; }
+    soft = !was && !fresh && far < 90; // the page grew a little: just step over
+    if (!soft) { clearTimeout(moodT); paint("fly"); if (!was) vy -= Math.min(220, 50 + far * .4); }
+    fly("land");
+  }
+  function takeoff() { // visitor scrolls: follow immediately along the live scroll lane
+    hush(); clearTimeout(moodT); paint("fly"); here = null; soft = false;
+    root.classList.remove("peek", "peek-r", "peek-l", "in-modal"); root.classList.add("docked");
+    sidePref = px + W() / 2 < html.clientWidth * .32;
+    fly("travel");
+  }
+  function lane(y) { // live scroll-coupled flight corridor scaled across phones, tablets and desktops
+    const vw = html.clientWidth, vh = vpHeight(), w = W(), h = H(), top = navEnd() + 10;
+    const span = Math.max(1, html.scrollHeight - vh), narrow = vw <= 760;
+    const edge = narrow ? 8 : Math.max(16, Math.min(48, vw * .028));
+    const sway = (narrow ? 10 : 28) * (.5 + .5 * Math.sin(y / 190));
+    const p = Math.max(0, Math.min(1, y / span)), bottomSafe = narrow ? Math.max(92, floorPad() + 6) : Math.max(82, floorPad());
+    const room = Math.max(48, vh - top - h - bottomSafe);
+    const tx = sidePref ? edge + sway : vw - w - edge - sway;
+    const ty = Math.max(top, Math.min(vh - h - bottomSafe, top + room * (.14 + .68 * p) + Math.sin(y / 130) * (narrow ? 6 : 11)));
+    return [tx, ty];
+  }
+  function damp(c, t, v, time, dt, max) { // a soft spring without overshoot: [place, speed]
+    const o = 2 / time, x = o * dt, e = 1 / (1 + x + .48 * x * x + .235 * x * x * x), lim = max * time, d = Math.max(-lim, Math.min(lim, c - t)), q = (v + o * d) * dt;
+    return [c - d + (d + q) * e, (v - o * q) * e];
+  }
+  function tick(now) {
+    loop = 0;
+    if (!flight) return;
+    const dt = Math.max(.001, Math.min(.04, (now - lastT) / 1000)), sy = scrollY, ds = sy - lastY, go = flight === "travel";
+    lastT = now; lastY = sy;
+    let tx = aim.x, ty = aim.y - (aim.page ? sy : 0);
+    if (go) [tx, ty] = lane(sy);
+    const k = 1 - Math.exp(-dt / (go ? .055 : soft ? .03 : .08)), time = go ? .17 : soft ? .1 : .15;
+    gx += (tx - gx) * k; gy += (ty - gy) * k;
+    [px, vx] = damp(px, gx, vx, time, dt, 2800); [py, vy] = damp(py, gy, vy, time, dt, 2800);
+    if (go) {
+      const vh = vpHeight(), lo = navEnd() + 4, hi = Math.max(lo, vh - H() - 6);
+      if (py < lo) { py = lo; vy = Math.max(0, vy); }
+      else if (py > hi) { py = hi; vy = Math.min(0, vy); }
+    }
+    const vScroll = ds / dt;
+    const speed = Math.hypot(vx, vy) + (go ? Math.min(900, Math.abs(vScroll) * .35) : 0);
+    if (!soft) root.style.setProperty("--flap", Math.max(105, Math.min(185, Math.round(185 - speed * .09))) + "ms");
+    const tilt = soft ? 0 : Math.max(-20, Math.min(20, vx * .026 + (go ? Math.max(-14, Math.min(14, ds * .24)) * (sidePref ? 1 : -1) : 0)));
+    lean += (tilt - lean) * (1 - Math.exp(-dt / .085));
+    stamp();
+    if (!soft) hop.style.transform = `translate3d(0, ${(Math.sin(now / 160) * (go ? 3.5 : 2)).toFixed(2)}px, 0) rotate(${lean.toFixed(2)}deg)`;
+    if (!go && Math.hypot(tx - px, ty - py) < 1.6 && Math.hypot(vx, vy) < 30) { const step = soft; jump(); if (!step) paint(base); if (say.classList.contains("show")) placeSay(); arrive(); soon(120); return; }
+    loop = requestAnimationFrame(tick);
   }
   const told = () => { try { return JSON.parse(sessionStorage.getItem(SEEN) || "[]"); } catch (e) { return []; } };
   const tell = (id) => { try { sessionStorage.setItem(SEEN, JSON.stringify([...new Set(told().concat(id))])); } catch (e) {} };
+  const sayText = (p) => (p ? (typeof p.say === "function" ? p.say() : p.say) : "");
+  let lastSpotKey = "";
+  function stopDetails() {
+    if (here && /^(modal|reg|form)$/.test(here.id)) {
+      const txt = bare(sayText(here));
+      if (txt) return { key: `${pageKey}:${here.id}`, text: txt, label: here.label, act: here.act };
+    }
+    const c = counts(), vh = vpHeight(), topEdge = navEnd(), probe = topEdge + (vh - topEdge) * 0.42;
+    const blocks = [...document.querySelectorAll("main section, main > article, main > .container, .page-header, .cta-band, .quick-tiles, #timeline, .who-block, #mission, #up, #now-block, #past, #faq, #volunteer, .socials, .contact-card:has(.social-list), button#share, footer#footer")].filter((e) => e.offsetHeight > 0);
+    let active = null, bestScore = 1e9;
+    for (const el of blocks) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= topEdge + 12 || r.top >= vh - 12) continue;
+      const inside = probe >= r.top && probe <= r.bottom;
+      const dist = inside ? 0 : Math.min(Math.abs(probe - r.top), Math.abs(probe - r.bottom)) + 1000;
+      const score = dist + Math.min(999, r.height * 0.25); // prefer specific inner sections containing probe
+      if (score < bestScore) { bestScore = score; active = el; }
+    }
+    if (!active) return null;
+    if (active.matches(".socials, .contact-card:has(.social-list)")) return { key: `${pageKey}:socials`, text: `Follow CEC ACTT Council on ${socialList()} for reels & updates!`, noAct: true };
+    if (active.matches("button#share")) return { key: `${pageKey}:share-btn`, text: "Share this link with friends — ready for WhatsApp & social apps!", noAct: true };
+    if (active.matches("footer#footer")) return { key: `${pageKey}:footer`, text: `Links, ${socialList()} socials, dark mode & Hide Acto live here.`, noAct: true };
+    if (active.matches(".quick-tiles")) return { key: `${pageKey}:quick`, text: "Quick Links: jump straight to About, Calendar, Gallery, Opportunities, Help or Blog.", noAct: true };
+    if (active.matches(".cta-band")) {
+      const b = ctaBtn();
+      return { key: `${pageKey}:cta`, text: pageKey === "index" ? "Got an idea or want to join a council? Start here." : "Want to take part in CEC ACTT Council? Jump in here.", label: b ? b.textContent : "Go", act: () => { if (b) b.click(); } };
+    }
+    if (active.matches("#hero, .page-header")) return { key: `${pageKey}:top`, text: bare(helloFor(pageKey)), noAct: true };
+    const id = active.id || [...active.querySelectorAll("[id]")].map((x) => x.id).find((x) => /^(whats-on|opps|posts|about|timeline|gallery|story|vision|mission|principles|what-we-do|leadership|departments|up|now-block|past|moments|highlights|projects|achievements|voices|share|guide|faq|ask|volunteer|apply|contact|featured|view|people|list|photos)$/.test(x)) || "";
+    const MAP = {
+      "whats-on": `What's On: ${c.upcoming} upcoming events & ${c.notices} campus updates — tap a card!`,
+      events: `What's On: ${c.upcoming} upcoming events & ${c.notices} campus updates — tap a card!`,
+      opps: `Opportunities: ${c.opps} open internships, challenges & fellowships.`,
+      posts: `Campus Stories: ${c.posts} student articles, AI explainers & event recaps.`,
+      about: `About Us: CEC ACTT Council connects 8 engineering branches across ${c.councils} councils.`,
+      timeline: `Semester at a Glance: ${c.events} events mapped month by month.`,
+      gallery: `Campus Moments: explore ${c.photos} photos or tap Gallery to filter by activity.`,
+      story: `Our Story: CEC ACTT Council brings all 8 branches together at CEC, Kommadi.`,
+      vision: "Our Vision: build an active culture of learning, innovation & collaboration.",
+      mission: "Our Mission: student-run events, workshops & open communication with management.",
+      principles: "Core Principles: curiosity, innovation, collaboration & integrity.",
+      "what-we-do": "What We Do: workshops, hackathons, technical talks & student collaborations.",
+      leadership: "Leadership: tap any council ID card or 'Who to talk to' for room, timings & team.",
+      departments: `6 Councils: General, Technical, Cultural, Sports, Media & Hostel/Canteen.`,
+      up: "Upcoming Events: pick a tab above or open any card for venue & registration.",
+      "now-block": "Happening Now: live campus sessions & events running right now.",
+      past: "Past Events: tap completed events to read full photo-story highlights.",
+      moments: `Photo Gallery: filter ${c.photos} photos by Events, Workshops, Competitions or Guests.`,
+      highlights: "Journey Highlights: curated photo recaps of major CEC ACTT Council events.",
+      projects: "Project Showcase: student-built tech, hardware & software projects at CEC.",
+      achievements: "Achievements: Smart India Hackathon teams, sports medals & NSS honours.",
+      voices: "Student Voices: stories from members on how the council helped them grow.",
+      share: "Contribute: share an idea, project, article, or event photo album.",
+      guide: "Student's Guide: quick portals for Exam Section, Library, Hostel, Canteen & T&P.",
+      faq: `FAQs: ${c.faqs} common answers on events, certificates, council rules & feedback.`,
+      ask: "Ask the Council: message an office bearer (anonymous mode keeps email hidden).",
+      volunteer: `Volunteer Roles: ${c.roles} open teams — tap Apply on any card to pre-fill.`,
+      apply: "Join Us: pick a council team or volunteer role — only name & email needed.",
+      contact: "Contact Info: CEC council office timings, key officers & official socials.",
+      featured: `Featured Story: tap above for ${c.posts} student stories, or filter by category.`,
+      photos: "Story Photos: tap any photo here to browse full-screen with captions.",
+      view: "Campus Calendar: switch Month/List view or click an event for full details.",
+      people: pageKey === "faculty" ? "Faculty Advisors: coordinators mentoring our 6 student councils." : "Office Bearers: switch year tabs above or tap Phone/Email to reach out.",
+      list: pageKey === "notices" ? `Official Notices: ${c.notices} notices — pinned items stay on top.` : `Open Opportunities: ${c.opps} listings sorted by upcoming deadlines.`
+    };
+    const key = `${pageKey}:${id || (active.classList.contains("who-block") ? "who" : active.className.split(" ")[0]) || "sec"}`;
+    if (active.classList.contains("who-block")) return { key: `${pageKey}:who`, text: "Who to talk to: pick an issue to open the responsible secretary's profile.", noAct: true };
+    if (id && MAP[id]) return { key, text: MAP[id], noAct: true };
+    if (active.querySelector(".more-events")) return { key: `${pageKey}:more`, text: `More Upcoming Events: explore ${c.upcoming} upcoming campus activities.`, noAct: true };
+    if (active.querySelector("#photos")) return { key: `${pageKey}:photos`, text: "Story Photos: tap any photo here to browse full-screen with captions.", noAct: true };
+    if (active.classList.contains("post-more-sec")) return { key: `${pageKey}:more-posts`, text: `More Stories: explore all ${c.posts} campus stories and event reports.`, noAct: true };
+    if (pageKey === "event" && S && S.findEvent) {
+      const ev = S.findEvent(slugNow());
+      if (ev) return { key: `${pageKey}:detail`, text: `${ev.title} (${ev.venue || "CEC"}) — check schedule, Google Calendar & sharing options.`, noAct: true };
+    }
+    const h2 = $("h2, h1", active);
+    if (h2 && h2.textContent.trim()) return { key: `${pageKey}:${slugify(h2.textContent)}`, text: `${h2.textContent.trim()} — tap any item here to explore details.`, noAct: true };
+    return { key, text: bare(helloFor(pageKey)), noAct: true };
+  }
+  const slugify = (s) => String(s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").slice(0, 24);
   function arrive() {
     if (pending) { const f = pending; pending = null; f(); return; }
-    if (!here || !here.say || (/^(hero|head)$/.test(here.id) && html.clientWidth <= 760)) return; // on phones his bubble would hide the picture or the title: he speaks when tapped
-    const id = pageKey + ":" + here.id, a = document.activeElement;
-    if (told().includes(id) || (a && a.matches("input,textarea,select"))) return;
-    tell(id);
-    if (here.id !== "head") feel("point", 2600);
-    speak(bare(here.say), { label: here.label, act: here.act, off: true });
+    const a = document.activeElement;
+    if (a && a.matches("input,textarea,select")) return;
+    const info = stopDetails();
+    if (!info || !info.text || info.key === lastSpotKey) return;
+    lastSpotKey = info.key;
+    feel(here && here.id !== "head" ? "point" : "wave", 2000);
+    sound("chirp", false);
+    speak(info.text, { label: info.noAct ? null : info.label, act: info.noAct ? null : info.act, off: true });
   }
   function settle() { // choose the best place now
-    if (!ready || flight) return;
+    if (!ready || flight === "land") return;
+    if (flight === "travel" && performance.now() - lastScroll < 280) { soon(160); return; }
     const modal = !!$(".modal.open");
     let best = null, bs = null, score = 1e9;
     for (const p of PLACES) {
       if (modal !== !!p.modal) continue;
       const s = spotFor(p); if (!s) continue;
       const typing = p.id === "form" && p.box() && p.box().contains(document.activeElement);
-      const c = typing ? -1 : Math.abs(s.y + H() / 2 - innerHeight * .55) - (p === here ? 120 : 0);
+      const c = typing ? -1 : Math.abs(s.y + H() / 2 - vpHeight() * .55) - (p === here ? 120 : 0);
       if (c < score) { score = c; best = p; bs = s; }
     }
+    if (!best && !modal) { const l = ledge(); if (l) { best = l.p; bs = l.s; } }
     if (!best) bs = dockSpot();
-    const r = root.getBoundingClientRect();
-    if (best === here && Math.hypot(r.left - bs.x, r.top - bs.y) < 2) { root.classList.toggle("peek", !!bs.peek); root.classList.toggle("gone", !!bs.gone); return; }
-    if (best === here && !best) { mark(null, bs); return; }
+    if (!flight && best === here && Math.hypot(px - bs.x, py - bs.y) < 2) { mark(best, bs); arrive(); return; }
     moveTo(best, bs);
   }
-  let settleT = 0, raf = 0;
+  let settleT = 0;
   function soon(ms) { clearTimeout(settleT); settleT = setTimeout(settle, ms || 200); }
   function onScroll() {
-    awake(); soon(220);
-    if (!here && say.classList.contains("show") && Math.abs(scrollY - sayY) > 160) hush();
-    if (raf) return;
-    raf = requestAnimationFrame(() => { // his place has left the screen: fly to the corner at once
-      raf = 0;
-      if (!ready || flight || !here || here.modal) return;
-      const r = root.getBoundingClientRect();
-      if (r.bottom < navEnd() + 20 || r.top > innerHeight - 20) moveTo(null, dockSpot());
-    });
+    lastScroll = performance.now(); awake(); soon(300);
+    if (!ready || $(".modal.open") || html.classList.contains("pop-lock")) return;
+    const moved = Math.abs(scrollY - baseY);
+    if (calm.matches) {
+      if (aim.page) { py = Math.round(aim.y - scrollY); stamp(); }
+      else { const [tx, ty] = lane(scrollY); px = Math.round(tx); py = Math.round(ty); stamp(); }
+      if (say.classList.contains("show") && moved > 160) hush();
+      return;
+    }
+    if (flight === "travel") return;
+    if ((mood === "confused" || mood === "party") && moved < 60) { // keep form feedback anchored briefly before flying
+      if (aim.page && !flight) { py = Math.round(aim.y - scrollY); stamp(); }
+      if (py > navEnd() - 20 && py < vpHeight() - 40) return;
+    }
+    if (moved > 2) takeoff();
+    else if (aim.page && !flight) { py = Math.round(aim.y - scrollY); stamp(); }
   }
 
   // ---------- eyes ----------
@@ -309,11 +637,11 @@
     }
     root.append(c); setTimeout(() => c.remove(), 1600);
   }
-  function celebrate(text) { const f = () => { feel("party", 2600); confetti(); speak(text, { ms: 6000 }); }; settle(); if (flight) pending = f; else f(); }
+  function celebrate(text) { const f = () => { feel("party", 2600); confetti(); sound("party", false); speak(text); }; settle(); if (flight) pending = f; else f(); }
   function puzzled(text, field) {
     settle();
     if (flight) { pending = () => puzzled(text, field); return; }
-    feel("confused", 6000); speak(text, field ? { label: "Fix it", act: () => field.focus(), ms: 7000 } : { ms: 7000 });
+    feel("confused", 4000); sound("hmm", false); speak(text, field ? { label: "Fix it", act: () => field.focus() } : {});
     if (field) lookAtField(field);
   }
 
@@ -357,38 +685,64 @@
     store(KEY, on ? "" : "off");
     const t = $(".acto-toggle"); if (t) t.textContent = on ? "Hide Acto" : "Show Acto";
     if (on) return start();
-    hush(); ready = false; root.classList.remove("on"); clearTimeout(idleT); clearTimeout(idleT2);
+    away();
+  }
+  function away() { // out of sight, with nothing left running
+    G.forEach(clearTimeout); G.length = 0; clearTimeout(waitT); hush();
+    if (loop) { cancelAnimationFrame(loop); loop = 0; }
+    ready = false; flight = ""; here = pending = null; base = "idle"; lastSpotKey = "";
+    clearTimeout(moodT); clearTimeout(idleT); clearTimeout(idleT2); clearTimeout(settleT);
+    paint("sleep"); root.classList.remove("on", "flying", "peek", "peek-r", "peek-l", "in-modal");
+    root.style.removeProperty("--flap"); hop.style.transform = "";
   }
   function footerLink() {
     const f = $(".footer-bottom span:last-child"); if (!f || $(".acto-toggle")) return;
     const b = document.createElement("button"); b.type = "button"; b.className = "acto-toggle"; b.textContent = store(KEY) === "off" ? "Show Acto" : "Hide Acto";
     b.onclick = () => show(store(KEY) === "off"); f.append(" · ", b);
   }
-  const blocked = () => html.classList.contains("pop-lock") || html.classList.contains("menu-open") || document.body.classList.contains("is-loading");
+  const popup = () => !!$(".pop") || html.classList.contains("pop-lock") || (typeof Popup !== "undefined" && !!Popup.due && Popup.due()); // an announcement is open or about to open
+  const blocked = () => popup() || html.classList.contains("menu-open") || document.body.classList.contains("is-loading");
+  const G = []; // the timers of his greeting
+  let waitT = 0, late = false;
+  function greet() {
+    if (flight === "land") { pending = greet; return; }
+    if (flight || mood === "confused" || base === "watch") return;
+    const first = !told().includes("hello"), id = here && pageKey + ":" + here.id, fromPopup = late;
+    late = false; feel("wave", first || fromPopup ? 2200 : 1300);
+    if (!first && !fromPopup && (!here || told().includes(id))) return;
+    const a = document.activeElement;
+    if (a && a.matches("input,textarea,select")) return;
+    tell("hello"); if (here) tell(id);
+    const cur = stopDetails();
+    lastSpotKey = (cur && cur.key) || `${pageKey}:top`;
+    sound("chirp", false);
+    speak("Hello! I'm Acto, the council's owl.", { off: true });
+  }
   function start() {
-    if (store(KEY) === "off" || ready) return;
-    if (blocked()) { setTimeout(start, 400); return; }
-    rest("sleep"); ahead();
-    let p = null, s = null; // the first place: no flight
+    clearTimeout(waitT);
+    if (store(KEY) === "off" || ready || root.classList.contains("on")) return;
+    if (blocked()) { if (popup()) late = true; waitT = setTimeout(start, 100); return; }
+    let p = null, s = null;
     for (const q of PLACES) { const t = !q.modal && spotFor(q); if (t) { p = q; s = t; break; } }
-    mark(p, s || dockSpot());
+    if (late && !calm.matches) { // announcement just finished closing: fly in fresh and greet now
+      G.push(setTimeout(() => {
+        if (store(KEY) === "off" || ready) return;
+        if (blocked()) { start(); return; }
+        rest("idle"); ahead(); ready = true; here = null;
+        px = html.clientWidth + 16; py = navEnd() + vpHeight() * .16; vx = -120; vy = 0; stamp();
+        root.classList.remove("peek", "peek-r", "peek-l"); root.classList.add("on"); awake(); watchErrors();
+        const hi = () => { if (!blocked()) G.push(setTimeout(greet, 100)); };
+        pending = hi; settle(); if (!flight) { pending = null; hi(); }
+      }, 80));
+      return;
+    }
+    rest("sleep"); ahead(); // the first place: no flight
+    mark(p, s || dockSpot()); jump();
     root.classList.add("on");
-    const first = !told().includes("hello");
-    setTimeout(() => { // he wakes up
-      if (!root.classList.contains("on")) return;
+    G.push(setTimeout(() => { // he wakes up
       ready = true; rest("idle"); feel("wake", 800); awake(); watchErrors();
-      setTimeout(() => {
-        if (flight || mood === "confused" || base === "watch") return;
-        const id = here && pageKey + ":" + here.id;
-        feel("wave", first ? 2600 : 1300);
-        if (!first && (!here || told().includes(id))) return;
-        if (here && /^(hero|head)$/.test(here.id) && html.clientWidth <= 760) return;
-        tell("hello"); if (here) tell(id);
-        const h = here || {};
-        speak(first ? HELLO[pageKey] || "Hello! I'm Acto, the council's owl." : bare(h.say), { label: h.label, act: h.act, off: true, ms: 8000 });
-      }, 820);
-      setTimeout(settle, 1700); setTimeout(settle, 4200); // the headings have finished appearing
-    }, first ? 1100 : 500);
+      G.push(setTimeout(greet, 820), setTimeout(settle, 1700), setTimeout(settle, 4200)); // the headings have finished appearing
+    }, told().includes("hello") ? 500 : 1100));
   }
 
   // ---------- everything else he notices ----------
@@ -396,29 +750,64 @@
     let n = 0;
     btn.addEventListener("click", () => {
       awake(); if (flight) return;
-      feel("laugh", 1300);
-      speak(tips[n++ % tips.length], { off: true, label: here && here.label, act: here && here.act });
+      feel("laugh", 1100);
+      sound("hoot", true);
+      if (!say.classList.contains("show")) {
+        const info = stopDetails();
+        if (info && info.text) return speak(info.text, { label: info.noAct ? null : info.label, act: info.noAct ? null : info.act, off: true });
+        if (lastSpoken) return speak(lastSpoken.text, { ...lastSpoken.o, off: true });
+      }
+      const list = tipsFor(pageKey), showAct = here && here.id !== "hero";
+      speak(list[n++ % list.length], { off: true, label: showAct && here.label, act: showAct && here.act });
     });
     $(".acto-x", say).addEventListener("click", () => { hush(); btn.focus({ preventScroll: true }); });
-    addEventListener("keydown", (e) => { awake(); if (e.key === "Escape") hush(); });
+    addEventListener("keydown", (e) => { unlockAudio(); awake(); if (e.key === "Escape") hush(); });
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", () => { hush(); soon(150); });
-    addEventListener("pointerdown", awake, { passive: true });
+    addEventListener("pointerdown", () => { unlockAudio(); awake(); }, { passive: true });
     let last = 0;
     addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
       if (e.timeStamp - last > 400) { last = e.timeStamp; awake(); }
       if (ready && fine.matches && !inForm(document.activeElement)) look(e.clientX, e.clientY);
     }, { passive: true });
+    let lastSocEl = null;
+    const reactSocial = (soc) => {
+      if (!soc || soc === lastSocEl) return;
+      lastSocEl = soc;
+      if (mood !== "party" && mood !== "confused") feel("excited", 1400);
+      sound("chirp", false);
+      const msg = soc.id === "share"
+        ? "Share this link with friends — comes with a social preview card!"
+        : socialMsg(soc.getAttribute("aria-label") || soc.textContent);
+      speak(msg, { off: true });
+    };
     document.addEventListener("pointerover", (e) => {
-      if (!ready || flight || e.pointerType === "touch" || !e.target.closest || !e.target.closest(".btn-primary, .btn-hero, .btn-light, .nav-cta")) return;
+      if (!ready || flight || !e.target || !e.target.closest) return;
+      const soc = e.target.closest(".socials a, .social-list a, button#share");
+      if (soc) {
+        if (e.pointerType !== "touch") reactSocial(soc);
+        return;
+      }
+      if (e.pointerType === "touch" || !e.target.closest(".btn-primary, .btn-hero, .btn-light, .nav-cta")) return;
       if (mood !== "party" && mood !== "confused") feel("excited", 1400);
     });
+    document.addEventListener("pointerout", (e) => {
+      if (lastSocEl && (!e.relatedTarget || !lastSocEl.contains(e.relatedTarget))) lastSocEl = null;
+    });
+    document.addEventListener("focusin", (e) => {
+      if (!ready || flight || !e.target || !e.target.closest) return;
+      reactSocial(e.target.closest(".socials a, .social-list a, button#share"));
+    });
+    document.addEventListener("focusout", (e) => {
+      if (lastSocEl && (!e.relatedTarget || !lastSocEl.contains(e.relatedTarget))) lastSocEl = null;
+    });
     document.addEventListener("click", () => { soon(350); setTimeout(watchErrors, 400); });
-    document.addEventListener("popup:close", () => soon(300));
+    document.addEventListener("popup:open", () => { if (store(KEY) === "off") return; away(); late = true; start(); }); // he waits until it is closed
     if (window.ResizeObserver) new ResizeObserver(() => soon(250)).observe(document.body);
-    const tuck = () => { // out of the way of the phone's menu and keyboard
-      const vv = window.visualViewport, typing = vv && vv.height < innerHeight - 140 && !here;
+    const tuck = () => { // out of the way of the phone's menu and open keyboard
+      const vv = window.visualViewport, a = document.activeElement;
+      const typing = vv && vv.height < innerHeight - 150 && a && a.matches("input,textarea,select") && (!here || here.id === "ledge");
       root.style.display = html.classList.contains("menu-open") || typing ? "none" : "";
     };
     let cls = html.className;

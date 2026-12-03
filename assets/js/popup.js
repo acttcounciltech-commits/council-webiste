@@ -199,6 +199,7 @@ window.Popup = (function () {
   }
 
   // Home page: show once per visit / day / every time, after the loading screen and hero entrance
+  let due = false; // one is about to open by itself (Acto waits for it)
   function auto() {
     const cfg = (SEED.site && SEED.site.popup) || {};
     if (cfg.on === false) return;
@@ -221,7 +222,7 @@ window.Popup = (function () {
       if (freq === "session") seen = sessionStorage.getItem(KEY) === sig;
       if (freq === "day") seen = localStorage.getItem(KEY) === sig + "|" + Store.todayStr();
     } catch (e) { /* storage blocked: show it */ }
-    if (!seen) preload(list[0]);
+    if (!seen) { due = true; preload(list[0]); }
 
     let fired = false;
     const fire = (delay) => {
@@ -229,9 +230,9 @@ window.Popup = (function () {
       fired = true;
       setTimeout(async () => {
         // already seen (or something else is open): just show the button
-        if (seen || document.querySelector(".modal.open, .lightbox.open, .qs.open")) return showBtn();
+        if (seen || document.querySelector(".modal.open, .lightbox.open, .qs.open")) { due = false; return showBtn(); }
         await Promise.race([preload(list[0]), new Promise((r) => setTimeout(r, 500))]);
-        open(list);
+        open(list); due = false;
         try {
           sessionStorage.setItem(VISIT, "1");
           if (freq === "session") sessionStorage.setItem(KEY, sig);
@@ -254,5 +255,5 @@ window.Popup = (function () {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", auto, { once: true }); else auto();
   }
 
-  return { open, close, auto, live };
+  return { open, close, auto, live, due: () => due };
 })();

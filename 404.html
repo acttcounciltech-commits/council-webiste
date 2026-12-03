@@ -15,13 +15,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261222c">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261226b">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261225a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261222c"></script>
+  <script src="assets/js/layout.js?v=20261226b"></script>
   <script src="assets/js/manta.js?v=20261225a" defer></script>
   <style>
     .err404 {
@@ -404,15 +404,40 @@
     }
     searchBtn.addEventListener("click", () => { if (window.UI && UI.openSearch) UI.openSearch(); });
 
+    const S = window.Store, evN = S && S.upcomingEvents ? S.upcomingEvents().length : 0, notN = S && S.notices ? S.notices().length : 0;
     const LINES = [
-      "Hoo-oo! Couldn't spot that page on campus.",
-      "Checked the auditorium & grounds — not there either!",
-      "Try Search (Ctrl + K) to jump to any event or notice.",
-      "This owl only guards working links — let's fly home!"
+      "Hoo-oo! Couldn't spot that link on the CEC ACTT Council site.",
+      `Right now there are ${evN} upcoming events and ${notN} official notices waiting on campus.`,
+      "Press Search (Ctrl + K) to jump to any event, notice, leader profile, FAQ, or Student's Guide link.",
+      "Explore 6 councils — General, Technical, Cultural, Sports, Media & Hostel/Canteen — via About Us.",
+      "Need to report an issue or register as a volunteer? Visit Help Desk or Join Us below!"
     ];
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ac = null;
+    function hootSound() {
+      if (!AC) return;
+      if (!ac) try { ac = new AC(); } catch (e) { return; }
+      if (ac.state === "suspended") ac.resume().catch(() => {});
+      const tone = (start, f1, f2, dur, peak) => {
+        const osc = ac.createOscillator(), g = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f1, start);
+        osc.frequency.exponentialRampToValueAtTime(f2, start + dur);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(peak, start + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(g); g.connect(ac.destination);
+        osc.start(start); osc.stop(start + dur + 0.02);
+      };
+      const t = ac.currentTime + 0.01;
+      tone(t, 540, 425, 0.095, 0.055);
+      tone(t + 0.145, 485, 340, 0.19, 0.07);
+    }
+
     let idx = -1, hootTimer = 0;
 
     function hoot() {
+      hootSound();
       idx = (idx + 1) % LINES.length;
       msgEl.textContent = LINES[idx];
       bubble.classList.add("active");
