@@ -1847,6 +1847,10 @@ body.loaded .hero-v2 .hero-rail { transition-delay: .44s; }
   [data-theme="dark"] :is(.notice, .event-card .event-body, .post-card .post-body)::after { opacity: .42; }
   [data-theme="dark"] .wave-on :is(.muted, .meta, .post-meta) { color: rgba(255, 255, 255, .86); }
   [data-theme="dark"] .wave-on .post-more { color: #fff; }
+  :root:not([data-theme="dark"]) .card.wave-on :is(.muted, .muted.small, .ev-status, .ev-status.open) { color: rgba(var(--k-1a0d03), .88); }
+  :root:not([data-theme="dark"]) .card.wave-on .body .btn { color: rgb(var(--k-1a0d03)); }
+  [data-theme="dark"] .card.wave-on :is(.ev-status, .ev-status.open) { color: rgba(255, 255, 255, .9); }
+  [data-theme="dark"] .card.wave-on .body .btn { color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
   .notice::before, .notice::after, :is(.event-body, .post-body)::before, :is(.event-body, .post-body)::after { animation: none !important; transition-duration: .2s !important; }

@@ -207,8 +207,9 @@
   const root = document.createElement("div");
   root.id = "acto"; root.className = "acto"; root.dataset.mood = "sleep";
   root.innerHTML = `<div class="acto-fly"><div class="acto-hop"><button class="acto-btn" type="button" aria-label="Acto, the council's owl. Press for a tip">${SVG}</button></div></div>
-    <div class="acto-say" data-at="right" role="status"><p></p><div class="acto-row"></div><button class="acto-x" type="button" aria-label="Close">×</button></div>`;
-  const hop = $(".acto-hop", root), btn = $(".acto-btn", root), say = $(".acto-say", root), svg = $("svg", root);
+    <div class="acto-say acto-pop" data-at="right" role="status"><svg class="acto-shade" aria-hidden="true"><filter id="ac-shade" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dx="5" dy="9"/><feComposite in2="SourceAlpha" operator="out"/></filter><path/></svg><span class="acto-glass" aria-hidden="true"></span><svg class="acto-cloud" aria-hidden="true"><path/></svg><p></p><div class="acto-row"></div><button class="acto-x" type="button" aria-label="Close">×</button></div>
+    <div class="acto-type acto-pop" data-at="right" aria-hidden="true"><svg class="acto-shade"><path/></svg><span class="acto-glass"></span><svg class="acto-cloud"><path/></svg><i></i><i></i><i></i></div>`;
+  const hop = $(".acto-hop", root), btn = $(".acto-btn", root), say = $(".acto-say", root), dots = $(".acto-type", root), svg = $(".acto-btn svg", root);
   say.style.display = "none";
 
   // ---------- moods ----------
@@ -260,43 +261,79 @@
   let sayT = 0;
   let offT = 0;
   let lastSpoken = null;
-  const hush = () => { clearTimeout(sayT); clearTimeout(offT); say.classList.remove("show"); offT = setTimeout(() => { say.style.display = "none"; }, 320); };
+  const hush = () => {
+    clearTimeout(sayT); clearTimeout(offT);
+    say.classList.remove("show");
+    offT = setTimeout(() => { say.style.display = "none"; }, 300);
+  };
   function speak(text, o) {
     o = o || {};
     if (!text || !root.classList.contains("on")) return;
-    clearTimeout(sayT);
+    clearTimeout(sayT); clearTimeout(offT);
     lastSpoken = { text, o };
     $("p", say).textContent = text;
     const row = $(".acto-row", say); row.textContent = "";
     const add = (cls, label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.onclick = fn; row.append(b); };
     if (o.act) add("acto-go", typeof o.label === "function" ? o.label() : o.label, () => { hush(); feel("happy", 900); o.act(); });
     if (o.off) add("acto-off", "Hide Acto", () => show(false));
-    clearTimeout(offT); say.style.display = ""; placeSay(); void say.offsetWidth;
+    say.style.display = ""; placeSay(); void say.offsetWidth;
     say.classList.add("show");
     sayT = setTimeout(function end() {
       if ((fine.matches && say.matches(":hover")) || say.contains(document.activeElement)) sayT = setTimeout(end, 800);
       else hush();
-    }, o.ms || 2000);
+    }, Math.max(o.ms || 0, Math.min(9500, Math.max(4500, 2600 + text.length * 62 + (o.act ? 1200 : 0))))); // time to read it calmly
   }
-  function placeSay() { // keep bubble sleek, on-screen, and strictly clear of buttons & floating bottom pills
-    const r = root.getBoundingClientRect(), w = say.offsetWidth, h = say.offsetHeight, vw = html.clientWidth, vh = vpHeight();
-    const box = { right: [r.right + 12, r.top + r.height * .58 - h], left: [r.left - 12 - w, r.top + r.height * .58 - h], "right-low": [r.right + 12, r.top + r.height * .42], "left-low": [r.left - 12 - w, r.top + r.height * .42], "top-right": [r.left + 8, r.top - 10 - h], "top-left": [r.right - 8 - w, r.top - 10 - h], "bottom-right": [r.left + 8, r.bottom + 10], "bottom-left": [r.right - 8 - w, r.bottom + 10] };
-    const roof = here && here.modal ? 6 : navEnd() + 6, floor = vh - floorPad();
-    const popEl = $(".pop-launch.show"), topEl = $(".to-top.show");
-    const avoid = [popEl, topEl].filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
+  function placeSay() { place(say); }
+  function place(el) { // on the side with the fewest words underneath, clear of buttons and the pills at the bottom
+    const r = root.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vw = html.clientWidth, vh = vpHeight(), drop = here === FIELD ? r.height * .44 : 0; // the hidden lower half of him
+    const box = { right: [r.right + 14, r.top + r.height * .62 - h], left: [r.left - 14 - w, r.top + r.height * .62 - h], "right-low": [r.right + 14, r.top + r.height * .38], "left-low": [r.left - 14 - w, r.top + r.height * .38], "top-right": [r.left + 6, r.top - 12 - h], "top-left": [r.right - 6 - w, r.top - 12 - h], "bottom-right": [r.left + 6, r.bottom + 16 - drop], "bottom-left": [r.right - 6 - w, r.bottom + 16 - drop] };
+    const roof = here && here.modal ? 14 : navEnd() + 14, floor = vh - floorPad();
+    const avoid = [$(".pop-launch.show"), $(".to-top.show"), $(".announce")].filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
+    const f = here === FIELD && FIELD.f; if (f) avoid.push(f.getBoundingClientRect()); // never over the words being typed
     let best = "right", bestDx = 0, bestDy = 0, cost = 1e9;
     for (const k in box) {
       let x = box[k][0], y = box[k][1], dx = 0, dy = 0;
+      if (f && (k[0] === "b") !== FIELD.inside) continue;
       if (/^[rl]/.test(k)) dy = y < roof ? roof - y : Math.min(0, floor - y - h);
+      if (f && !FIELD.inside && /^[rl]/.test(k)) dy = Math.min(dy, f.getBoundingClientRect().top - 5 - h - y);
       if (/^[tb]/.test(k)) dx = x < 8 ? 8 - x : Math.min(0, vw - 8 - w - x);
       const fx = x + dx, fy = y + dy;
       const out = (fx < 6 ? 6 - fx : 0) + (fx + w > vw - 6 ? fx + w - vw + 6 : 0) + (fy < roof - 1 ? roof - fy : 0) + (fy + h > floor + 1 ? fy + h - floor : 0);
-      const hitCorner = avoid.some((b) => fx < b.right + 8 && fx + w > b.left - 8 && fy < b.bottom + 8 && fy + h > b.top - 8) ? 500 : 0;
+      const gap = f ? 2 : 12, hitCorner = avoid.some((b) => fx < b.right + gap && fx + w > b.left - gap && fy < b.bottom + gap && fy + h > b.top - gap) ? 500 : 0;
       const c = hitCorner + out * 100 + covered(fx, fy, w, h, 6, 3) * 10 + (/^[tb]/.test(k) ? 1 : 0);
-      if (c < cost) { cost = c; best = k; bestDx = dx; bestDy = dy; }
+      if (c < cost) { cost = c; best = k; bestDx = dx; bestDy = dy - (k[0] === "b" ? drop : 0); }
     }
-    say.dataset.at = best;
-    say.style.translate = bestDx || bestDy ? `${bestDx}px ${bestDy}px` : "";
+    el.dataset.at = best;
+    el.style.translate = bestDx || bestDy ? `${bestDx}px ${bestDy}px` : "";
+    cloud(el, r.left + r.width / 2 - box[best][0] - bestDx, r.top + r.height * .4 - box[best][1] - bestDy - (best[0] === "b" ? drop : 0));
+  }
+  // the cloud: round puffs of different sizes around the words, and a curved tail that points at Acto
+  const PUFFS = [1.35, .72, 1.2, .85, 1.4, .68, 1.15, .95];
+  function cloud(el, ax, ay) {
+    const w = el.offsetWidth, h = el.offsetHeight, tiny = el === dots, B = tiny ? 8 : 15, a = w / 2 - B, b = h / 2 - B, pts = [], M = 240, pw = tiny ? 1 : 2 / 2.8;
+    let len = 0;
+    for (let i = 0; i <= M; i++) {
+      const t = i / M * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), x = w / 2 + a * Math.sign(c) * Math.abs(c) ** pw, y = h / 2 + b * Math.sign(q) * Math.abs(q) ** pw;
+      if (i) len += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y);
+      pts.push({ x, y, l: len });
+    }
+    const at = (l) => { l = ((l % len) + len) % len; let i = 1; while (i < M && pts[i].l < l) i++; const p = pts[i - 1], n = pts[i], k = (l - p.l) / (n.l - p.l || 1); return [p.x + (n.x - p.x) * k, p.y + (n.y - p.y) * k]; };
+    let near = pts[0], d = 1e9;
+    for (const p of pts) { const q = Math.hypot(p.x - ax, p.y - ay); if (q < d) { d = q; near = p; } }
+    const half = tiny ? 5 : 9, n = Math.max(tiny ? 6 : 7, Math.min(13, Math.round(len / (tiny ? 26 : 70)))), sizes = Array.from({ length: n }, (_, i) => PUFFS[(i * 3 + n) % PUFFS.length]), sum = sizes.reduce((x, y) => x + y, 0);
+    const shape = (o) => {
+    const f = (v) => (v + o).toFixed(1), n1 = (v) => v.toFixed(1), s = at(near.l + half), e = at(near.l - half);
+    let l = near.l + half, from = s;
+    let path = `M${f(s[0])} ${f(s[1])}`;
+    sizes.forEach((z) => { l += (len - 2 * half) * z / sum; const to = at(l), r = Math.hypot(to[0] - from[0], to[1] - from[1]) * .575; path += `A${n1(r)} ${n1(r)} 0 0 1 ${f(to[0])} ${f(to[1])}`; from = to; });
+    const dist = Math.max(1, Math.hypot(ax - near.x, ay - near.y)), ux = (ax - near.x) / dist, uy = (ay - near.y) / dist, L = Math.max(12, Math.min(dist - 10, tiny ? 18 : 30)), bend = L * .3 * (ux < 0 ? 1 : -1);
+    const tip = [near.x + ux * L, near.y + uy * L], mid = (p, k) => `${f(p[0] + (tip[0] - p[0]) * k - uy * bend)} ${f(p[1] + (tip[1] - p[1]) * k + ux * bend)}`;
+    path += `Q${mid(e, .5)} ${f(tip[0])} ${f(tip[1])}Q${mid(s, .5)} ${f(s[0])} ${f(s[1])}Z`;
+    return path;
+    };
+    const d0 = shape(0);
+    el.querySelectorAll("svg path").forEach((e) => e.setAttribute("d", d0));
+    $(".acto-glass", el).style.clipPath = `path("${shape(40)}")`;
   }
 
   // ---------- is this patch of the page free? (counts the points that sit on text, pictures or controls) ----------
@@ -310,10 +347,11 @@
   };
   function covered(x, y, w, h, n, strict, small) { // small: a big card that is one link does not count as a control
     let hit = 0; n = n || 4;
+    const veil = $(".qs.open") || $(".modal.open"); // a window is open: what lies under it does not count
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       const px = x + 3 + (w - 6) * i / (n - 1), py = y + 3 + (h - 10) * j / (n - 1);
       if (px < 0 || py < 0 || px >= innerWidth || py >= innerHeight) continue;
-      const els = document.elementsFromPoint(px, py).filter((e) => !root.contains(e) && e !== html && e !== document.body);
+      const els = document.elementsFromPoint(px, py).filter((e) => !root.contains(e) && e !== html && e !== document.body && (!veil || veil.contains(e)));
       const near = els.slice(0, 8), ctrl = near.some((e) => e.matches(CTRL) && !(small && e.matches("a, img") && e.offsetWidth > 100) && !e.closest("#slides") && !e.matches(".ph-bg"));
       if (ctrl) hit += strict || 1; else if (near.some((e) => onText(e, px, py))) hit++;
     }
@@ -355,6 +393,25 @@
       return { x, y, k };
     }
     return null;
+  }
+  // whenever something is typed, he looks over the top edge of that field
+  const FIELD = { id: "field", f: null, modal: false, inside: false };
+  function fieldSpot() {
+    const f = isTextInput(document.activeElement); if (!f || root.contains(f)) return null;
+    FIELD.inside = false;
+    const over = f.closest(".qs.open, .modal.open"), el = f.closest(".qs-panel") || f, r = el.getBoundingClientRect(), w = W(), h = H(), vis = h * .56, y = r.top - vis, vh = vpHeight();
+    if (f.closest(".qs") && y < 2) { // phones: no room above the search, so he stands in its free end
+      const q = f.closest(".qs-input").getBoundingClientRect(); FIELD.f = f; FIELD.modal = FIELD.inside = true;
+      return { x: q.right - w - 6, y: q.bottom - vis, k: "field" };
+    }
+    if (r.width < w + 40 || y < (over ? 2 : navEnd() + 2) || r.top > vh - 20) return null;
+    let best = null, cost = 1e9;
+    [r.right - w - 10, r.right - w - 66, r.left + r.width * .66 - w / 2, r.left + r.width * .4].forEach((x, i) => {
+      const c = covered(x, y, w, vis, 4, 2) * 10 + i; if (c < cost) { cost = c; best = { x, y, k: "field" }; }
+    });
+    if (cost > 60) return null;
+    FIELD.f = f; FIELD.modal = !!over;
+    return best;
   }
   // any card he can stand on: the free top edge nearest to him
   const ledges = new WeakMap();
@@ -398,11 +455,12 @@
   const stamp = () => { root.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0)`; };
   function jump() { // stand exactly on the place
     flight = ""; px = Math.round(aim.x); py = Math.round(aim.y - (aim.page ? scrollY : 0)); vx = vy = lean = 0; baseY = scrollY;
-    root.classList.remove("flying"); root.style.removeProperty("--flap"); hop.style.transform = ""; stamp();
+    root.classList.remove("flying"); root.style.removeProperty("--flap"); hop.style.transform = ""; stamp(); tuck(); if (root.dataset.typing) typeCloud();
   }
   function mark(p, s) {
     here = p;
-    root.classList.toggle("docked", !p); root.classList.toggle("in-modal", !!(p && p.modal));
+    root.classList.toggle("docked", !p); root.classList.toggle("in-modal", !!(p && p.modal)); root.classList.toggle("at-field", p === FIELD);
+    root.classList.toggle("over", p === FIELD && !!FIELD.f.closest(".qs"));
     root.classList.toggle("peek", !!s.peek); root.classList.toggle("peek-r", s.peek === "r"); root.classList.toggle("peek-l", s.peek === "l");
     root.dataset.side = s.k === "left" || s.k === "on" || s.k === "side-l" ? "left" : "right";
     const page = !!p && !p.modal; aim = { x: s.x, y: s.y + (page ? scrollY : 0), page };
@@ -418,12 +476,13 @@
     const dx = s.x - px, dy = s.y - py, far = Math.hypot(dx, dy);
     if (calm.matches || far < 3 || (!was && far < 14)) { jump(); if (was) paint(base); if (say.classList.contains("show")) placeSay(); if (fresh || was) arrive(); return; }
     soft = !was && !fresh && far < 90; // the page grew a little: just step over
+    dots.classList.remove("show");
     if (!soft) { clearTimeout(moodT); paint("fly"); if (!was) vy -= Math.min(220, 50 + far * .4); }
     fly("land");
   }
   function takeoff() { // visitor scrolls: follow immediately along the live scroll lane
     hush(); clearTimeout(moodT); paint("fly"); here = null; soft = false;
-    root.classList.remove("peek", "peek-r", "peek-l", "in-modal"); root.classList.add("docked");
+    root.classList.remove("peek", "peek-r", "peek-l", "in-modal", "at-field", "over"); root.classList.add("docked"); dots.classList.remove("show");
     sidePref = px + W() / 2 < html.clientWidth * .32;
     fly("travel");
   }
@@ -521,7 +580,7 @@
       projects: "Project Showcase: student-built tech, hardware & software projects at CEC.",
       achievements: "Achievements: Smart India Hackathon teams, sports medals & NSS honours.",
       voices: "Student Voices: stories from members on how the council helped them grow.",
-      share: "Contribute: share an idea, project, article, or event photo album.",
+      share: pageKey === "community" && "Contribute: share an idea, project, article, or event photo album.",
       guide: "Student's Guide: quick portals for Exam Section, Library, Hostel, Canteen & T&P.",
       faq: `FAQs: ${c.faqs} common answers on events, certificates, council rules & feedback.`,
       ask: "Ask the Council: message an office bearer (anonymous mode keeps email hidden).",
@@ -558,14 +617,15 @@
     lastSpotKey = info.key;
     feel(here && here.id !== "head" ? "point" : "wave", 2000);
     sound("chirp", false);
-    speak(info.text, { label: info.noAct ? null : info.label, act: info.noAct ? null : info.act, off: true });
+    speak(info.text, { label: info.noAct ? null : info.label, act: info.noAct ? null : info.act });
   }
   function settle() { // choose the best place now
     if (!ready || flight === "land") return;
     if (flight === "travel" && performance.now() - lastScroll < 280) { soon(160); return; }
     const modal = !!$(".modal.open");
-    let best = null, bs = null, score = 1e9;
-    for (const p of PLACES) {
+    let best = null, bs = fieldSpot(), score = 1e9;
+    if (bs) best = FIELD;
+    else for (const p of PLACES) {
       if (modal !== !!p.modal) continue;
       const s = spotFor(p); if (!s) continue;
       const typing = p.id === "form" && p.box() && p.box().contains(document.activeElement);
@@ -590,6 +650,10 @@
       return;
     }
     if (flight === "travel") return;
+    if (here === FIELD && FIELD.f === document.activeElement) { // the page moves a little under the keyboard: he stays on the field
+      const t = FIELD.f.getBoundingClientRect().top;
+      if (t > navEnd() + 30 && t < vpHeight() - 10) { if (!flight) { py = Math.round(aim.y - (aim.page ? scrollY : 0)); stamp(); baseY = scrollY; } return; }
+    }
     if ((mood === "confused" || mood === "party") && moved < 60) { // keep form feedback anchored briefly before flying
       if (aim.page && !flight) { py = Math.round(aim.y - scrollY); stamp(); }
       if (py > navEnd() - 20 && py < vpHeight() - 40) return;
@@ -645,8 +709,27 @@
     if (field) lookAtField(field);
   }
 
-  // ---------- forms ----------
+  // ---------- forms & typing ----------
   const FORM = "form#form, form#reg-form", inForm = (t) => t && t.matches && t.matches("input,textarea,select") && t.id !== "website" && t.closest(FORM) && t;
+  const isTextInput = (t) => t && t.matches && (t.matches("textarea, [contenteditable=''], [contenteditable='true']") || (t.matches("input") && !/^(hidden|checkbox|radio|button|submit|reset|file|color|range)$/i.test(t.type || "text"))) && t.id !== "website" && t;
+  let typeActT = 0;
+  const typeCloud = () => { // the small cloud with three dots
+    if (flight || mood === "confused" || mood === "party" || !root.classList.contains("on")) return;
+    if (say.classList.contains("show")) hush();
+    if (!dots.classList.contains("show")) { place(dots); dots.classList.add("show"); }
+  };
+  const startTyping = (f) => {
+    clearTimeout(typeActT);
+    if (!ready) return;
+    const fresh = !root.dataset.typing;
+    root.dataset.typing = "1";
+    if (f) lookAtField(f);
+    if (fresh && here !== FIELD) soon(30);
+    typeCloud();
+    if (!calm.matches) $(".acto-glass", dots).parentNode.animate([{ scale: 1 }, { scale: 1.09 }, { scale: 1 }], { duration: 200, easing: "ease-out" }); // every key is felt
+    typeActT = setTimeout(stopTyping, 1300);
+  };
+  const stopTyping = () => { clearTimeout(typeActT); delete root.dataset.typing; dots.classList.remove("show"); };
   function watchErrors() {
     document.querySelectorAll("#error, #r-err").forEach((e) => {
       if (e.dataset.acto) return; e.dataset.acto = "1";
@@ -658,24 +741,30 @@
   }
   function wireForms() {
     document.addEventListener("focusin", (e) => {
-      const f = inForm(e.target); if (!f) return;
-      awake(); if (mood !== "confused") { hush(); if (flight) base = "watch"; else rest("watch"); } else base = "watch";
-      lookAtField(f); soon(260);
+      const f = inForm(e.target), txt = isTextInput(e.target);
+      if (!f && !txt) return;
+      awake();
+      if (f) { if (mood !== "confused") { hush(); if (flight) base = "watch"; else rest("watch"); } else base = "watch"; soon(260); }
+      lookAtField(f || txt); if (txt) soon(180);
     });
     document.addEventListener("input", (e) => {
-      const f = inForm(e.target); if (!f) return;
-      if (mood === "confused") { hush(); rest("watch"); }
-      lookAtField(f); awake();
+      const f = inForm(e.target), txt = isTextInput(e.target);
+      if (!f && !txt) return;
+      if (f && mood === "confused") { hush(); rest("watch"); }
+      if (txt) { awake(); startTyping(txt); }
+      else if (f) { lookAtField(f); awake(); }
     });
     document.addEventListener("focusout", (e) => {
-      const f = inForm(e.target); if (!f) return;
-      base = "idle";
-      if (f.type === "email" && f.value.trim() && !f.checkValidity() && f.offsetWidth) { puzzled("That email looks wrong. Try one like name@gmail.com", f); return; }
-      setTimeout(() => { if (inForm(document.activeElement)) return; if (mood === "watch") paint("idle"); ahead(); }, 60);
+      const f = inForm(e.target), txt = isTextInput(e.target);
+      if (!f && !txt) return;
+      stopTyping();
+      if (f) base = "idle";
+      if (f && f.type === "email" && f.value.trim() && !f.checkValidity() && f.offsetWidth) { setTimeout(() => puzzled("That email looks wrong. Try one like name@gmail.com", f), 40); return; } // after the next field has the focus
+      setTimeout(() => { if (inForm(document.activeElement) || isTextInput(document.activeElement)) return; if (mood === "watch") paint("idle"); ahead(); soon(120); }, 60);
     });
     document.addEventListener("reset", (e) => { // both forms are emptied only after they were sent
       if (!e.target.matches || !e.target.matches(FORM)) return;
-      base = "idle"; const reg = e.target.id === "reg-form";
+      stopTyping(); base = "idle"; const reg = e.target.id === "reg-form";
       setTimeout(() => celebrate(reg ? "You're registered. See you there!" : "Sent! Thank you."), reg ? 400 : 120);
     });
   }
@@ -684,15 +773,28 @@
   function show(on) {
     store(KEY, on ? "" : "off");
     const t = $(".acto-toggle"); if (t) t.textContent = on ? "Hide Acto" : "Show Acto";
+    backTab();
     if (on) return start();
     away();
   }
+  // while he is hidden, he looks in from the left edge of the screen: one press brings him back
+  let tab = null, from = null;
+  function backTab() {
+    const off = store(KEY) === "off";
+    if (off && !tab) {
+      tab = document.createElement("button"); tab.type = "button"; tab.className = "acto-back"; tab.title = "Show Acto"; tab.setAttribute("aria-label", "Show Acto, the council's owl");
+      tab.innerHTML = SVG.replace('viewBox="0 0 120 132"', 'viewBox="10 -4 100 116"').replace(/ac-e([lr])/g, "ac-b$1"); // its own eye masks
+      tab.onclick = (e) => { const r = tab.getBoundingClientRect(); from = [-W(), r.top - 20]; late = true; show(true); if (!e.detail) btn.focus({ preventScroll: true }); };
+      document.body.append(tab); void tab.offsetWidth;
+    }
+    if (tab) { tab.classList.toggle("show", off); tab.tabIndex = off ? 0 : -1; }
+  }
   function away() { // out of sight, with nothing left running
-    G.forEach(clearTimeout); G.length = 0; clearTimeout(waitT); hush();
+    G.forEach(clearTimeout); G.length = 0; clearTimeout(waitT); stopTyping(); hush();
     if (loop) { cancelAnimationFrame(loop); loop = 0; }
     ready = false; flight = ""; here = pending = null; base = "idle"; lastSpotKey = "";
     clearTimeout(moodT); clearTimeout(idleT); clearTimeout(idleT2); clearTimeout(settleT);
-    paint("sleep"); root.classList.remove("on", "flying", "peek", "peek-r", "peek-l", "in-modal");
+    paint("sleep"); root.classList.remove("on", "flying", "peek", "peek-r", "peek-l", "in-modal", "at-field", "over");
     root.style.removeProperty("--flap"); hop.style.transform = "";
   }
   function footerLink() {
@@ -716,7 +818,7 @@
     const cur = stopDetails();
     lastSpotKey = (cur && cur.key) || `${pageKey}:top`;
     sound("chirp", false);
-    speak("Hello! I'm Acto, the council's owl.", { off: true });
+    speak("Hello! I'm Acto, the council's owl.");
   }
   function start() {
     clearTimeout(waitT);
@@ -729,7 +831,7 @@
         if (store(KEY) === "off" || ready) return;
         if (blocked()) { start(); return; }
         rest("idle"); ahead(); ready = true; here = null;
-        px = html.clientWidth + 16; py = navEnd() + vpHeight() * .16; vx = -120; vy = 0; stamp();
+        px = from ? from[0] : html.clientWidth + 16; py = from ? from[1] : navEnd() + vpHeight() * .16; vx = from ? 160 : -120; vy = 0; from = null; stamp();
         root.classList.remove("peek", "peek-r", "peek-l"); root.classList.add("on"); awake(); watchErrors();
         const hi = () => { if (!blocked()) G.push(setTimeout(greet, 100)); };
         pending = hi; settle(); if (!flight) { pending = null; hi(); }
@@ -743,6 +845,12 @@
       ready = true; rest("idle"); feel("wake", 800); awake(); watchErrors();
       G.push(setTimeout(greet, 820), setTimeout(settle, 1700), setTimeout(settle, 4200)); // the headings have finished appearing
     }, told().includes("hello") ? 500 : 1100));
+  }
+
+  function tuck() { // out of the way of the phone's menu and open keyboard
+    const vv = window.visualViewport, a = document.activeElement;
+    const typing = vv && vv.height < innerHeight - 150 && a && a.matches("input,textarea,select") && !flight && (!here || here.id === "ledge");
+    root.classList.toggle("tucked", html.classList.contains("menu-open") || !!typing);
   }
 
   // ---------- everything else he notices ----------
@@ -761,10 +869,11 @@
       speak(list[n++ % list.length], { off: true, label: showAct && here.label, act: showAct && here.act });
     });
     $(".acto-x", say).addEventListener("click", () => { hush(); btn.focus({ preventScroll: true }); });
-    addEventListener("keydown", (e) => { unlockAudio(); awake(); if (e.key === "Escape") hush(); });
+    addEventListener("keydown", (e) => { awake(); if (e.key === "Escape") hush(); });
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", () => { hush(); soon(150); });
-    addEventListener("pointerdown", () => { unlockAudio(); awake(); }, { passive: true });
+    addEventListener("pointerdown", awake, { passive: true });
+    addEventListener("click", () => (window.requestIdleCallback || setTimeout)(() => unlockAudio()), { once: true }); // starting the sound takes a moment: never while a finger is scrolling
     let last = 0;
     addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
@@ -780,7 +889,7 @@
       const msg = soc.id === "share"
         ? "Share this link with friends — comes with a social preview card!"
         : socialMsg(soc.getAttribute("aria-label") || soc.textContent);
-      speak(msg, { off: true });
+      speak(msg);
     };
     document.addEventListener("pointerover", (e) => {
       if (!ready || flight || !e.target || !e.target.closest) return;
@@ -805,21 +914,21 @@
     document.addEventListener("click", () => { soon(350); setTimeout(watchErrors, 400); });
     document.addEventListener("popup:open", () => { if (store(KEY) === "off") return; away(); late = true; start(); }); // he waits until it is closed
     if (window.ResizeObserver) new ResizeObserver(() => soon(250)).observe(document.body);
-    const tuck = () => { // out of the way of the phone's menu and open keyboard
-      const vv = window.visualViewport, a = document.activeElement;
-      const typing = vv && vv.height < innerHeight - 150 && a && a.matches("input,textarea,select") && (!here || here.id === "ledge");
-      root.style.display = html.classList.contains("menu-open") || typing ? "none" : "";
-    };
     let cls = html.className;
     new MutationObserver(() => { if (cls === html.className) return; cls = html.className; tuck(); soon(120); }).observe(html, { attributes: true, attributeFilter: ["class"] });
     new MutationObserver(() => soon(80)).observe(document.body, { attributes: true, attributeFilter: ["style"] });
-    if (window.visualViewport) visualViewport.addEventListener("resize", tuck);
+    if (window.visualViewport) visualViewport.addEventListener("resize", () => { tuck(); if (isTextInput(document.activeElement)) soon(120); });
+    document.addEventListener("scroll", (e) => { // a form that scrolls inside its own window
+      if (here !== FIELD || !FIELD.modal || e.target === document || !e.target.contains || !e.target.contains(FIELD.f)) return;
+      if (flight) return; const s = fieldSpot(); if (!s) { soon(60); return; }
+      aim.x = s.x; aim.y = s.y; px = Math.round(s.x); py = Math.round(s.y); stamp();
+    }, { passive: true, capture: true });
     wireForms();
   }
 
   const css = document.createElement("link");
   css.rel = "stylesheet"; css.href = me.src.replace("/js/mascot.js", "/css/mascot.css");
-  css.onload = () => { document.body.append(root); wire(); footerLink(); start(); };
+  css.onload = () => { document.body.append(root); wire(); footerLink(); backTab(); start(); };
   const begin = () => document.head.append(css);
   if (document.readyState === "complete") begin(); else addEventListener("load", begin);
 })();

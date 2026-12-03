@@ -9,7 +9,7 @@
    you, rides the swell toward the horizon, sinks, and comes round again.
    Behind it all, on the horizon, a campus skyline in the same line style: outlines, floor lines and small
    window lights. (The campus: Kommadi hills, the main block with its pillared entrance and emblem, two
-   wings, the flag, palms and trees, the compound wall with its gate and lamps.) Tap a window to switch it
+   wings, the flag, trees and street lights, the compound wall with its gate and lamps.) Tap a window to switch it
    on or off, or double-tap a block to light it floor by floor; now and then a window switches by itself.
    Weather: sunny (sun over the hills, sparkles, birds), rain (clouds, rain, ripples) or snow (clouds,
    drifting flakes), chosen with the switch in the hero through setWeather().
@@ -199,6 +199,10 @@
     uniform vec3 uCol, uDim; uniform float uA, uMode, uTime;
     varying vec3 vW; varying float vFar;
     void main() {
+      if (uMode > 2.5) { // the light of a street lamp
+        float f = vW.z < 1.5 ? pow(max(0.0, 1.0 - length(vW.xy)), 2.2) : pow(1.0 - vW.y, 1.1) * (1.0 - smoothstep(0.25, 1.0, abs(vW.x))) * 0.62;
+        gl_FragColor = vec4(uCol, uA * f); return;
+      }
       if (uMode < 1.5) { gl_FragColor = vec4(uCol, uA); return; }
       vec2 d = gl_PointCoord - 0.5; float r = dot(d, d);
       if (r > 0.25) discard;
@@ -251,17 +255,13 @@
       return { inside: (x, y) => ((x - cx) ** 2 + (y - ty) ** 2 <= r * r) || (Math.abs(x - cx) <= 0.025 && y <= ty), outline: [crown, [[cx - 0.025, 0], [cx - 0.025, ty - r * 0.92]], [[cx + 0.025, 0], [cx + 0.025, ty - r * 0.92]]],
         fill: [f, rectFill(cx - 0.025, 0, cx + 0.025, ty)], windows: false };
     }
-    if (type === "palm") { // a coconut palm: a leaning trunk and drooping fronds, in outline only
-      const lean = sp.lean || 0.12, top = [cx + lean, h], trunk = [];
-      for (let i = 0; i <= 12; i++) { const k = i / 12; trunk.push([cx + lean * k * k, h * k]); }
-      const ol = [trunk, trunk.map(([x, y]) => [x + 0.035, y])];
-      [-1, -0.62, -0.28, 0.28, 0.62, 1].forEach((dir) => {
-        const pts = [], len = 0.3 + 0.06 * (1 - Math.abs(dir));
-        for (let i = 0; i <= 10; i++) { const k = i / 10; pts.push([top[0] + dir * len * k, top[1] + 0.1 * (1.2 - Math.abs(dir)) * Math.sin(Math.PI * k * 0.9) - 0.2 * k * k * (0.4 + Math.abs(dir))]); }
-        ol.push(pts);
-      });
-      ol.push(arcPts(top[0] - 0.02, top[1] - 0.035, 0.022, 0, TAU, 10), arcPts(top[0] + 0.03, top[1] - 0.04, 0.022, 0, TAU, 10)); // coconuts
-      return { inside: () => false, outline: ol, fill: [], windows: false };
+    if (type === "street") { // a street light: a post on a base, a curved arm over the road and the lamp head
+      const k = sp.k || 1, dir = cx > 0 ? -1 : 1, a = 0.11 * k, hx = cx + dir * a * 2, hy = h - 0.015, hw = 0.06 * k, arm = [];
+      for (let i = 0; i <= 12; i++) { const q = Math.PI * (1 - i / 12); arm.push([cx + dir * a * (1 + Math.cos(q)), h - 0.015 + Math.sin(q) * 0.09]); }
+      const ol = [[[cx - 0.012 * k, 0.09], [cx - 0.009 * k, hy]], [[cx + 0.012 * k, 0.09], [cx + 0.009 * k, hy]],
+        [[cx - 0.04 * k, 0], [cx - 0.026 * k, 0.09], [cx + 0.026 * k, 0.09], [cx + 0.04 * k, 0]], arm, arm.map(([x, y]) => [x, y + 0.014]),
+        [[hx - hw * 0.45, hy + 0.01], [hx + hw * 0.45, hy + 0.01], [hx + hw, hy - 0.045], [hx - hw, hy - 0.045], [hx - hw * 0.45, hy + 0.01]]];
+      return { inside: () => false, outline: ol, fill: [], windows: false, lamps: [[hx, hy - 0.055, 1.5]], glow: [hx, hy - 0.05] };
     }
     if (type === "wall") { // the compound wall with a gateway and two lamp posts
       const g0 = sp.gate[0], g1 = sp.gate[1], wh = h, pil = 0.08, ph = wh + 0.12;
@@ -272,7 +272,6 @@
         outline: ol, fill: [rectFill(x0, 0, g0, wh), rectFill(g1, 0, x1, wh), rectFill(g0 - pil, 0, g0, ph), rectFill(g1, 0, g1 + pil, ph)], windows: false,
         lamps: [[g0 - pil / 2, ph + 0.18, 1.4], [g1 + pil / 2, ph + 0.18, 1.4]] };
     }
-    if (type === "lamp") return { inside: () => false, outline: [[[cx, 0], [cx, h]], [[cx, h], [cx + 0.07, h + 0.02]]], fill: [], windows: false, lamps: [[cx + 0.07, h, 1.3]] };
     if (type === "pole") return { inside: () => false, outline: [[[cx - 0.008, 0], [cx - 0.008, h]], [[cx + 0.008, 0], [cx + 0.008, h]], [[cx - 0.05, 0], [cx + 0.05, 0]]], fill: [], windows: false, flag: [cx + 0.008, h] };
     return { inside: () => false, outline: [], fill: [], windows: false };
   }
@@ -283,7 +282,7 @@
     const kx = phone ? 0.42 : 1.75, ky = phone ? 0.62 : 1;   // wide on computers, so the wings reach out past the headline
     const X = (x) => x * kx, Y = (y) => y * ky;
     const piece = (o) => ({ ...o, x0: X(o.x0 ?? 0), x1: X(o.x1 ?? 0), h: Y(o.h ?? 0), r: (o.r || 0) * (phone ? 0.6 : 1), y: Y(o.y ?? 0), pil: o.pil ? o.pil * Math.min(kx, 1.15) : 0,
-      peaks: o.peaks ? o.peaks.map(([a, b, c]) => [X(a), Y(b), X(c)]) : undefined, gate: o.gate ? o.gate.map(X) : undefined, lean: (o.lean || 0) * kx });
+      peaks: o.peaks ? o.peaks.map(([a, b, c]) => [X(a), Y(b), X(c)]) : undefined, gate: o.gate ? o.gate.map(X) : undefined });
     return [
       { name: "hills", z: -12.5, alpha: 0.42, shapes: [piece({ type: "hills", x0: -16, x1: 16, peaks: [[-9, 2.6, 3.2], [-4.5, 1.9, 2.4], [0.5, 2.3, 2.8], [5.5, 2.8, 3.0], [11, 2.2, 3.4]] })] },
       { name: "wings", z: -9.05, alpha: 0.85, shapes: [
@@ -298,17 +297,15 @@
       { name: "grounds", z: -8.0, alpha: 1, shapes: [
         piece({ type: "wall", x0: -5.4, x1: 5.4, h: 0.14, gate: [-0.42, 0.42] }),
         piece({ type: "pole", x0: -2.05, x1: -2.05, h: 1.85 }),
-        piece({ type: "palm", x0: -2.6, x1: -2.6, h: 1.1, lean: 0.12 }), piece({ type: "palm", x0: 2.55, x1: 2.55, h: 1.2, lean: -0.14 }),
         piece({ type: "tree", x0: -3.75, x1: -3.25, h: 0.66, r: 0.25 }), piece({ type: "tree", x0: -3.25, x1: -2.85, h: 0.5, r: 0.19 }),
         piece({ type: "tree", x0: 2.95, x1: 3.35, h: 0.52, r: 0.2 }), piece({ type: "tree", x0: 3.35, x1: 3.85, h: 0.7, r: 0.26 }),
-        piece({ type: "palm", x0: 4.1, x1: 4.1, h: 1.05, lean: -0.1 }), piece({ type: "palm", x0: -4.15, x1: -4.15, h: 1.0, lean: 0.1 }),
-        piece({ type: "lamp", x0: -0.95, x1: -0.95, h: 0.42 }), piece({ type: "lamp", x0: 0.95, x1: 0.95, h: 0.42 })] }
+        ...(phone ? [-2.3, 2.3] : [-2.6, 2.6]).map((x) => piece({ type: "street", x0: x, x1: x, h: 0.82, k: phone ? 0.55 : 1 }))] }
     ];
   }
 
   function buildCity(phone) {
     let seed = 20261; const r = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    const DY = 0.07, layers = [], wins = [], blds = [];
+    const DY = 0.07, layers = [], wins = [], blds = [], glow = [];
     let flag = null;
     campusLayout(phone).forEach((L) => {
       const fill = [], outline = [], scan = [], z = L.z;
@@ -317,6 +314,16 @@
         s.fill.forEach((f) => { for (let i = 0; i < f.length; i += 2) fill.push(f[i], f[i + 1], z); });
         s.outline.forEach((pl) => { for (let i = 0; i < pl.length - 1; i++) outline.push(pl[i][0], pl[i][1], z + 0.004, pl[i + 1][0], pl[i + 1][1], z + 0.004); });
         if (s.flag) flag = { x: s.flag[0], y: s.flag[1], z: z + 0.006 };
+        if (s.glow) { // its light: a halo around the lamp, a soft cone down to the ground, and a pool on the ground (x, y, z and where in the light)
+          const [gx, gy] = s.glow, k = phone ? 0.55 : 1, quad = (a, b, c, d, kind) => [[a, -1, -1], [b, 1, -1], [c, 1, 1], [a, -1, -1], [c, 1, 1], [d, -1, 1]].forEach(([p, u, v]) => glow.push(p[0], p[1], z + 0.02, u, v, kind));
+          const R = 0.95 * k, P = 1.05 * k;
+          quad([gx - R, gy + R], [gx + R, gy + R], [gx + R, gy - R], [gx - R, gy - R], 1);
+          for (let i = 0; i < 12; i++) { // the cone, in narrow strips
+            const u0 = i / 6 - 1, u1 = (i + 1) / 6 - 1, A = [gx + u0 * 0.05 * k, gy, u0, 0], B = [gx + u1 * 0.05 * k, gy, u1, 0], C = [gx + u1 * P * 0.92, 0, u1, 1], D = [gx + u0 * P * 0.92, 0, u0, 1];
+            [A, B, C, A, C, D].forEach((p) => glow.push(p[0], p[1], z + 0.02, p[2], p[3], 2));
+          }
+          quad([gx - P, 0.14], [gx + P, 0.14], [gx + P, -0.14], [gx - P, -0.14], 1);
+        }
         (s.lamps || []).forEach(([lx, ly, size]) => wins.push({ x: lx, y: ly, z: z + 0.012, seed: 3 + size, b: -1, row: 0, col: 0, lit: true }));
         if (s.windows) {
           const b = blds.length; blds.push({ x0: sp.x0, x1: sp.x1, h: sp.h, z });
@@ -344,7 +351,7 @@
       }
       layers.push({ name: L.name, alpha: L.alpha, fill: new Float32Array(fill), outline: new Float32Array(outline), scan: new Float32Array(scan) });
     });
-    return { layers, wins, blds, flag };
+    return { layers, wins, blds, flag, glow: new Float32Array(glow) };
   }
 
   // ---- sprites: each thing is a picture standing upright on the water ----
@@ -464,7 +471,8 @@
     const CU = {};
     if (cprog) ["uMVP", "uGrow", "uTime", "uPx", "uMode", "uPointMode", "uPar", "uOff", "uCol", "uDim", "uA"].forEach((n) => (CU[n] = gl.getUniformLocation(cprog, n)));
     const cP = cprog ? gl.getAttribLocation(cprog, "aP") : -1, cW = cprog ? gl.getAttribLocation(cprog, "aW") : -1;
-    let cityLayers = [], winBuf = gl.createBuffer(), cityFlag = null;
+    let cityLayers = [], winBuf = gl.createBuffer(), cityFlag = null, glowN = 0;
+    const glowBuf = gl.createBuffer();
     const flagBuf = gl.createBuffer(), flagData = new Float32Array(3 * 2 * 40);
     let wins = [], blds = [], winData = null, cityGrow = 0, cityDirty = false;
     function loadCity(phone) {
@@ -472,7 +480,8 @@
       const c = buildCity(phone);
       const up = (arr) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW); return { b, n: arr.length / 3 }; };
       cityLayers = c.layers.map((L) => ({ name: L.name, alpha: L.alpha, fill: up(L.fill), outline: up(L.outline), scan: up(L.scan) }));
-      cityFlag = c.flag;
+      cityFlag = c.flag; glowN = c.glow.length / 6;
+      gl.bindBuffer(gl.ARRAY_BUFFER, glowBuf); gl.bufferData(gl.ARRAY_BUFFER, c.glow, gl.STATIC_DRAW);
       wins = c.wins.map((w) => ({ ...w, on: w.lit ? 1 : 0, cur: w.lit ? 1 : 0, pop: 0, wait: 0, user: false }));
       blds = c.blds;
       winData = new Float32Array(wins.length * 6);
@@ -526,24 +535,26 @@
         gl.uniform1f(CU.uA, (far ? (dark ? 0.12 : 0.1) : (dark ? 0.3 : 0.26)) * L.alpha * fade); draw(L.scan, gl.LINES);
         gl.uniform1f(CU.uA, (far ? (dark ? 0.3 : 0.26) : (dark ? 0.66 : 0.58)) * L.alpha * fade); draw(L.outline, gl.LINES);
       });
-      // the flag waving on its pole: an orange band on top, a cloth outline
+      // the flag waving on its pole: only its outline
       if (cityFlag) {
         const N = 10, fw = (phoneNow ? 0.22 : 0.42), fh = (phoneNow ? 0.15 : 0.26), segs = [];
         const P = (u, v) => [cityFlag.x + u * fw, cityFlag.y - v * fh + Math.sin(t * 3.2 - u * 5) * 0.035 * u * (still ? 0 : 1), cityFlag.z];
-        for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N; segs.push(...P(u0, 0), ...P(u1, 0), ...P(u0, 1), ...P(u1, 1), ...P(u0, 0.34), ...P(u1, 0.34)); }
+        for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N; segs.push(...P(u0, 0), ...P(u1, 0), ...P(u0, 1), ...P(u1, 1)); }
         segs.push(...P(1, 0), ...P(1, 1));
         flagData.set(segs.slice(0, flagData.length));
         gl.bindBuffer(gl.ARRAY_BUFFER, flagBuf); gl.bufferData(gl.ARRAY_BUFFER, flagData, gl.DYNAMIC_DRAW);
         gl.vertexAttribPointer(cP, 3, gl.FLOAT, false, 0, 0);
         gl.uniform1f(CU.uMode, 1); gl.uniform3f(CU.uCol, ink[0], ink[1], ink[2]); gl.uniform1f(CU.uA, (dark ? 0.7 : 0.62) * fade);
         gl.drawArrays(gl.LINES, 0, segs.length / 3);
-        // the orange top band, as a few close lines
-        const band = [];
-        for (let k = 1; k <= 3; k++) for (let i = 0; i < N; i++) band.push(...P(i / N, k * 0.08), ...P((i + 1) / N, k * 0.08));
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(band), gl.DYNAMIC_DRAW);
-        gl.vertexAttribPointer(cP, 3, gl.FLOAT, false, 0, 0);
-        gl.uniform3f(CU.uCol, hotCol[0], hotCol[1], hotCol[2]); gl.uniform1f(CU.uA, 0.9 * fade);
-        gl.drawArrays(gl.LINES, 0, band.length / 3);
+      }
+      // the street lights: in the dark theme each one lights the air and the ground around it; by day only a trace
+      if (glowN && cW >= 0) {
+        gl.uniform1f(CU.uMode, 3); gl.uniform3f(CU.uCol, 1.0, dark ? 0.72 : 0.6, dark ? 0.36 : 0.2); gl.uniform1f(CU.uA, (dark ? 0.7 : 0.14) * rise);
+        gl.bindBuffer(gl.ARRAY_BUFFER, glowBuf);
+        gl.vertexAttribPointer(cP, 3, gl.FLOAT, false, 24, 0);
+        gl.enableVertexAttribArray(cW); gl.vertexAttribPointer(cW, 3, gl.FLOAT, false, 24, 12);
+        gl.drawArrays(gl.TRIANGLES, 0, glowN);
+        gl.disableVertexAttribArray(cW);
       }
       // windows (on: warm light, off: a faint dot) and the lamps
       gl.uniform1f(CU.uMode, 2); gl.uniform1f(CU.uPointMode, 1);

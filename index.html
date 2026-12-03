@@ -48,16 +48,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261226b">
-  <link rel="stylesheet" href="assets/css/phone.css?v=20261225a" media="(max-width: 760px)">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261227a">
+  <link rel="stylesheet" href="assets/css/phone.css?v=20261227a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261226b"></script>
   <script src="assets/js/manta.js?v=20261225a" defer></script>
-  <script src="assets/js/mascot.js?v=20261226h" defer></script>
-  <script src="assets/js/hero-lines.js?v=20261225a" defer></script>
+  <script src="assets/js/mascot.js?v=20261227a" defer></script>
+  <script src="assets/js/hero-lines.js?v=20261227a" defer></script>
   <script src="assets/js/hero-crowd.js?v=20261225a" defer></script>
   <script src="assets/js/popup.js?v=20261226a" defer></script>
 </head>
@@ -372,12 +372,21 @@
       };
       pick(saved, true);
       wx.hidden = false;
-      wx.addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (!b) return; pick(b.dataset.w); try { localStorage.setItem("cec-weather", b.dataset.w); } catch (err) {} });
+      const small = matchMedia("(max-width: 760px)"), fold = () => wx.classList.remove("open"); // phones: one round button, the choices open above it
+      wx.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-w]"); if (!b) return;
+        if (small.matches && !wx.classList.contains("open")) { wx.classList.add("open"); return; }
+        fold(); pick(b.dataset.w); try { localStorage.setItem("cec-weather", b.dataset.w); } catch (err) {}
+      });
+      document.addEventListener("pointerdown", (e) => { if (!wx.contains(e.target)) fold(); }, { passive: true });
+      addEventListener("scroll", fold, { passive: true });
       // arrow keys move between the three, like any radio group
       wx.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") fold();
         if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
         e.preventDefault();
         const all = [...wx.querySelectorAll("[data-w]")], i = all.findIndex((b) => b.getAttribute("aria-checked") === "true");
+        if (small.matches) wx.classList.add("open");
         const next = all[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length];
         next.click(); next.focus();
       });

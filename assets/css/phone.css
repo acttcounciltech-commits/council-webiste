@@ -154,3 +154,16 @@ article.notice .body > .btn { grid-column: 1 / -1; justify-self: start; margin-t
 .footer-bottom { margin-top: 12px; padding-top: 12px; }
 .post-meta { flex-wrap: wrap; gap: 0 10px; }
 .err404 a:not(.btn) { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- Home: the weather is one round button; tap it and the choices open above it ---------- */
+.weather { left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); flex-direction: column-reverse; gap: 0; padding: 0; width: 48px; border-radius: 24px; overflow: hidden; }
+.weather button { width: 46px; height: 0; opacity: 0; visibility: hidden; transition: height .32s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s .32s; }
+.weather button[aria-checked="true"] { order: -1; height: 46px; opacity: 1; visibility: visible; transition-delay: 0s; }
+.weather.open button { height: 46px; opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* ---------- Home: the number of announcements is a badge on the megaphone ---------- */
+.pop-launch { right: 14px; width: 48px; height: 48px; padding: 0; gap: 0; justify-content: center; bottom: calc(14px + env(safe-area-inset-bottom)); }
+.pop-launch .pl-text { display: none; }
+.pop-launch .pl-icon { width: 40px; height: 40px; }
+.pop-launch .pl-icon .icon { width: 19px; height: 19px; }
+.pop-launch .pl-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; font-size: .75rem; line-height: 1; color: var(--accent-ink); background: var(--card); border: 1px solid var(--line-strong); }
