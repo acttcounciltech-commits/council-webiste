@@ -32,12 +32,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
   <script src="assets/js/share.js?v=20261218c"></script>
 </head>
@@ -129,7 +129,7 @@
         </div>
         ${photos.length ? `<section class="container post-photos">
           <div class="section-head reveal"><div><h2>Photos</h2><p>${photos.length} ${photos.length === 1 ? "photo" : "photos"}. Tap one to see it larger.</p></div></div>
-          <div class="gallery" id="photos">${photos.map((ph, i) => `<figure class="reveal" data-i="${i}" tabindex="0">${UI.img(ph.src, ph.caption || p.title)}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>`).join("")}</div>
+          <div class="gallery" id="photos"></div><nav id="photos-pages"></nav>
         </section>` : ""}
       </article>
       ${more.length ? `<section class="section alt post-more-sec"><div class="container">
@@ -144,6 +144,8 @@
       }
       try { await navigator.clipboard.writeText(url); UI.toast("Link copied"); } catch (err) { UI.toast("Copy the link from the address bar"); }
     };
+    if (photos.length) UI.paginate("photos", photos, { per: 12, label: "photos", param: "photos", target: ".post-photos",
+      card: (ph, i) => `<figure class="reveal" data-i="${i}" tabindex="0">${UI.img(ph.src, ph.caption || p.title)}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>` });
     UI.reveal();
 
     // Photo viewer

@@ -1967,8 +1967,8 @@ body.loaded .hero-v2 .hero-rail { transition-delay: .44s; }
 .pg-btn .icon { width: 16px; height: 16px; transition: transform .2s var(--ease); }
 .pg-num { min-width: 40px; padding: 0 12px; }
 .pg-btn:hover:not([disabled]), .pg-num:hover:not(.active) { border-color: var(--accent); color: var(--accent-ink); }
-.pg-btn:hover:not([disabled]):first-child .icon { transform: translateX(-2px); }
-.pg-btn:hover:not([disabled]):last-of-type .icon { transform: translateX(2px); }
+.pg-prev:hover:not([disabled]) .icon { transform: translateX(-2px); }
+.pg-next:hover:not([disabled]) .icon { transform: translateX(2px); }
 .pg-btn:active:not([disabled]), .pg-num:active { transform: scale(.96); }
 .pg-btn[disabled] { opacity: .4; cursor: default; }
 .pg-num.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px -8px rgba(var(--k-f97316), .8); }
@@ -1977,7 +1977,7 @@ body.loaded .hero-v2 .hero-rail { transition-delay: .44s; }
 .pg-info { flex-basis: 100%; margin: 0; text-align: center; font-size: .8125rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .admin-main .pager { margin-top: 20px; justify-content: flex-end; }
 .admin-main .pg-info { text-align: right; }
-#filters, #past-title, #featured, #panel { scroll-margin-top: 110px; }
+#filters, #past-title, #featured, #panel, #years, #leadership, #faq, #docs, .post-photos { scroll-margin-top: 110px; }
 @media (max-width: 560px) {
   .pg-nums { display: none; }
   .pg-mini { display: inline; }

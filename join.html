@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -61,7 +61,7 @@
       </div>
       <div id="volunteer" class="faq-wrap">
         <div class="section-head reveal"><div><h2>Volunteer roles</h2><p>Open now. Pick one and apply below: no experience needed.</p></div></div>
-        <div class="grid grid-3" id="roles"></div>
+        <div class="grid grid-3" id="roles"></div><nav id="roles-pages"></nav>
       </div>
     </div>
   </section>
@@ -110,10 +110,10 @@
 <script>
   const { icon, esc } = UI, $ = (id) => document.getElementById(id);
   const roles = SEED.volunteerRoles || [];
-  $("roles").innerHTML = roles.map((r) => `<article class="card role-card reveal">
+  UI.paginate("roles", roles, { per: 6, label: "roles", param: "roles", target: "#volunteer", card: (r) => `<article class="card role-card reveal">
       <div class="role-top">${UI.councilTag(r.council)}<span class="muted small">${icon("clock")}${esc(r.commitment)}</span></div>
       <h3>${esc(r.title)}</h3><p class="muted small">${esc(r.desc)}</p>
-      <a class="btn btn-ghost btn-sm" href="#apply" data-role="${esc(r.title)}">Apply ${icon("arrowRight")}</a></article>`).join("");
+      <a class="btn btn-ghost btn-sm" href="#apply" data-role="${esc(r.title)}">Apply ${icon("arrowRight")}</a></article>` });
 
   // "With" changes with the choice: councils, volunteer roles, or a short list for partners
   const CHOICES = {

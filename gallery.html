@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -80,8 +80,8 @@
     pg = Math.min(n, Math.max(1, Math.ceil(shown.length / PER)));
     gal.innerHTML = UI.page(shown, pg, PER).map((i) => { const g = items[i];
       return `<figure class="reveal" data-i="${i}" tabindex="0">${UI.img(g.src, g.caption)}<figcaption>${UI.esc(g.caption)}</figcaption></figure>`; }).join("");
-    UI.pager(document.getElementById("pages"), { total: shown.length, per: PER, page: pg, label: "photos", target: "#filters", onChange: (k) => show(cur, k) });
     UI.setUrlPage(pg);
+    UI.pager(document.getElementById("pages"), { total: shown.length, per: PER, page: pg, label: "photos", param: "page", target: "#filters", onChange: (k) => show(cur, k) });
     UI.reveal();
   }
   f.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) show(b.dataset.c); });

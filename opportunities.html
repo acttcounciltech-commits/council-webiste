@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -70,7 +70,7 @@
   const kinds = Object.keys(UI.OPP_TYPES).filter((k) => all.some((o) => o.type === k));
   f.innerHTML = [["all", "All", all.length], ...kinds.map((k) => [k, UI.OPP_TYPES[k], all.filter((o) => o.type === k).length])]
     .map(([k, l, n]) => `<button class="tab" role="tab" data-k="${k}">${UI.esc(l)} <span class="muted">${n}</span></button>`).join("");
-  const PER = 9;
+  const PER = 6;
   let cur = kinds.includes(UI.param("type")) ? UI.param("type") : "all", pg = UI.urlPage();
   function show(k, n = 1) {
     cur = k;
@@ -78,11 +78,11 @@
     const list = all.filter((o) => k === "all" || o.type === k);
     pg = Math.min(n, Math.max(1, Math.ceil(list.length / PER)));
     document.getElementById("list").innerHTML = list.length ? UI.page(list, pg, PER).map(UI.oppCard).join("") : `<div class="empty" style="grid-column:1/-1">Nothing open here right now. Check back soon.</div>`;
-    UI.pager(document.getElementById("pages"), { total: list.length, per: PER, page: pg, label: "opportunities", target: "#filters", onChange: (x) => show(cur, x) });
     const u = new URL(location.href);
     if (k === "all") u.searchParams.delete("type"); else u.searchParams.set("type", k);
     if (pg > 1) u.searchParams.set("page", pg); else u.searchParams.delete("page");
     history.replaceState(null, "", u);
+    UI.pager(document.getElementById("pages"), { total: list.length, per: PER, page: pg, label: "opportunities", param: "page", target: "#filters", onChange: (x) => show(cur, x) });
     UI.reveal();
   }
   f.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) show(b.dataset.k); });

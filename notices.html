@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -67,7 +67,7 @@
   const all = Store.notices();
   const cats = ["All", ...new Set(all.map((n) => n.category))];
   let cat = "All", pg = UI.urlPage();
-  const PER = 8;
+  const PER = 6;
   const f = document.getElementById("filters"), q = document.getElementById("q");
   f.innerHTML = cats.map((c) => `<button class="tab" data-c="${UI.esc(c)}">${UI.esc(c)}</button>`).join("");
   function render() {
@@ -76,8 +76,9 @@
     const res = all.filter((n) => (cat === "All" || n.category === cat) && (!term || (n.title + " " + n.body).toLowerCase().includes(term)));
     pg = Math.min(pg, Math.max(1, Math.ceil(res.length / PER)));
     document.getElementById("list").innerHTML = res.length ? UI.page(res, pg, PER).map(UI.noticeCard).join("") : `<div class="empty">No notices found.</div>`;
-    UI.pager(document.getElementById("pages"), { total: res.length, per: PER, page: pg, label: "notices", target: "#filters", onChange: (n) => { pg = n; render(); } });
     UI.setUrlPage(pg);
+    UI.pager(document.getElementById("pages"), { total: res.length, per: PER, page: pg, label: "notices", param: "page", target: "#filters", onChange: (n) => { pg = n; render(); } });
+    UI.reveal();
   }
   f.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) { cat = b.dataset.c; pg = 1; render(); } });
   q.addEventListener("input", () => { pg = 1; render(); });

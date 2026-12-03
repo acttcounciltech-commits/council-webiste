@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -63,7 +63,7 @@
       <div id="faq" class="faq-wrap">
         <div class="section-head reveal"><div><h2>Frequently asked questions</h2><p>Most questions are answered here. If yours is not, ask below.</p></div></div>
         <div class="tabs" id="topics" role="tablist" aria-label="Question topics"></div>
-        <div class="faq" id="faqs"></div>
+        <div class="faq" id="faqs"></div><nav id="faqs-pages"></nav>
       </div>
     </div>
   </section>
@@ -111,10 +111,12 @@
   // FAQ: topic tabs and answers that open in place
   const faqs = SEED.faqs || [], topics = ["All", ...new Set(faqs.map((f) => f.topic))];
   let topic = "All";
+  let setFaqs = null;
   function drawFaq() {
     $("topics").querySelectorAll(".tab").forEach((t) => { const on = t.dataset.t === topic; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
-    $("faqs").innerHTML = faqs.filter((f) => topic === "All" || f.topic === topic).map((f) => `<details class="faq-item">
-      <summary><span>${esc(f.q)}</span>${icon("plus")}</summary><p>${esc(f.a)}</p></details>`).join("");
+    const list = faqs.filter((f) => topic === "All" || f.topic === topic);
+    if (setFaqs) setFaqs(list); else setFaqs = UI.paginate("faqs", list, { per: 8, label: "questions", target: "#faq", card: (f) => `<details class="faq-item">
+      <summary><span>${esc(f.q)}</span>${icon("plus")}</summary><p>${esc(f.a)}</p></details>` });
   }
   $("topics").innerHTML = topics.map((t) => `<button class="tab" role="tab" data-t="${esc(t)}">${esc(t)}</button>`).join("");
   $("topics").addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) { topic = b.dataset.t; drawFaq(); } });

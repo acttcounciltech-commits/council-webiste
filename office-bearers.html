@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -55,7 +55,7 @@
     <div class="container">
       <div class="tabs" id="years" role="tablist"></div>
       <h2 id="year-title" style="margin-bottom:24px"></h2>
-      <div class="grid grid-4" id="people"></div>
+      <div class="grid grid-4" id="people"></div><nav id="people-pages"></nav>
     </div>
   </section>
 </main>
@@ -63,12 +63,16 @@
 <script>
   const years = Object.keys(SEED.bearers).sort().reverse();
   const tabs = document.getElementById("years");
+  let setPeople = null;
   function show(y) {
     tabs.querySelectorAll(".tab").forEach((t) => { t.classList.toggle("active", t.dataset.y === y); t.setAttribute("aria-selected", t.dataset.y === y); });
     document.getElementById("year-title").textContent = `Office bearers ${y}`;
-    document.getElementById("people").innerHTML = SEED.bearers[y].map(UI.personCard).join("");
-    UI.reveal();
-    history.replaceState(null, "", "?year=" + y);
+    const u = new URL(location.href);
+    if (setPeople) u.searchParams.delete("page");
+    u.searchParams.set("year", y);
+    history.replaceState(null, "", u);
+    if (setPeople) setPeople(SEED.bearers[y]);
+    else setPeople = UI.paginate("people", SEED.bearers[y], { per: 8, card: (p) => UI.personCard(p), label: "office bearers", param: "page", target: "#years" });
   }
   tabs.innerHTML = years.map((y, i) => `<button class="tab" role="tab" data-y="${y}">${y}${i === 0 ? " (current)" : ""}</button>`).join("");
   tabs.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) show(b.dataset.y); });

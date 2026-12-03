@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -87,7 +87,7 @@
       <div class="section-head reveal">
         <div><h2>Leadership & team</h2><p>Six elected students lead the councils this year. Tap a card to turn it over, or open a profile to see what they handle and when to find them.</p></div>
       </div>
-      <div class="leaders-grid" id="leaders"></div>
+      <div class="leaders-grid" id="leaders"></div><nav id="leaders-pages"></nav>
       <div class="who-block reveal">
         <h3 class="sub-h">Who to talk to</h3>
         <div class="who-list" id="who"></div>
@@ -134,8 +134,10 @@
 
   // Leaders: ID cards that turn over
   const all = UI.leaders();
-  document.getElementById("leaders").innerHTML = all.map((l, i) => `
-    <article class="leader-card reveal" style="transition-delay:${Math.min(i, 5) * 50}ms; --d:${(i % 3) * 120}ms">
+  // Six leaders make two tidy pages: one row of three, or two rows of two on a tablet
+  const twoUp = matchMedia("(min-width: 601px) and (max-width: 1000px)"), perPage = () => (twoUp.matches ? 4 : 3);
+  const leaderCard = (l, i, k) => `
+    <article class="leader-card reveal" style="transition-delay:${Math.min(k, 5) * 50}ms; --d:${(k % 3) * 120}ms">
       <div class="id-stage">
         <span class="leader-index">${String(i + 1).padStart(2, "0")}</span>
         <div class="id-hang">
@@ -160,10 +162,10 @@
           <a class="icon-btn" href="mailto:${esc(l.email)}" aria-label="Email ${esc(l.name)}">${icon("mail")}</a>
         </div>
       </div>
-    </article>`).join("");
+    </article>`;
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.querySelectorAll(".id-hang").forEach((hang) => {
+  const wire = (box) => box.querySelectorAll(".id-hang").forEach((hang) => {
     const card = hang.querySelector(".id-card");
     hang.addEventListener("animationend", () => { hang.classList.add("landed"); hang.classList.remove("swing"); });
     card.addEventListener("click", () => { const on = card.classList.toggle("flipped"); card.setAttribute("aria-pressed", on); });
@@ -182,6 +184,9 @@
     });
     card.addEventListener("pointerleave", () => { card.style.removeProperty("--rx"); card.style.removeProperty("--ry"); });
   });
+  const setLeaders = UI.paginate("leaders", all, { per: perPage(), card: leaderCard, label: "leaders", param: "leaders", target: "#leadership",
+    after: (box) => { wire(box); document.dispatchEvent(new Event("leaders:drawn")); } });
+  twoUp.addEventListener("change", () => setLeaders(all, perPage()));
 
   document.getElementById("who").innerHTML = all.map((l) => `
     <button class="who-row" data-open="${l.slug}">
@@ -224,7 +229,7 @@
     drawer.classList.remove("open");
     drawer.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
-    history.replaceState(null, "", location.pathname + "#leadership");
+    history.replaceState(null, "", location.pathname + location.search + "#leadership");
     lastFocus?.focus();
   }
   document.addEventListener("click", (e) => {
@@ -240,15 +245,22 @@
   import { drawFront, drawBack } from "./assets/js/id-card.js?v=20261218a";
   const all = UI.leaders(), year = Object.keys(SEED.bearers).sort().reverse()[0];
   const show = (img, src) => { img.onload = () => img.classList.add("ready"); img.src = src; };
-  for (const card of document.querySelectorAll(".id-card")) {
-    const i = +card.dataset.i, l = all[i];
-    try {
-      const [front, back] = await Promise.all([drawFront(l, { year, councilName: l.council.name, index: i }), drawBack(l)]);
-      const fi = card.querySelector(".id-front > img"), bi = card.querySelector(".id-back > img");
-      show(fi, front); show(bi, back);
-      fi.addEventListener("load", () => card.querySelector(".id-front .portrait")?.remove(), { once: true });
-    } catch (err) { /* keep the portrait */ }
+  const drawn = new Map(); // each card is drawn once, and kept for when its page is opened again
+  async function drawCards() {
+    for (const card of document.querySelectorAll("#leaders .id-card")) {
+      const i = +card.dataset.i, l = all[i];
+      try {
+        if (!drawn.has(i)) drawn.set(i, Promise.all([drawFront(l, { year, councilName: l.council.name, index: i }), drawBack(l)]));
+        const [front, back] = await drawn.get(i);
+        if (!card.isConnected) return; // another page was opened meanwhile
+        const fi = card.querySelector(".id-front > img"), bi = card.querySelector(".id-back > img");
+        fi.addEventListener("load", () => card.querySelector(".id-front .portrait")?.remove(), { once: true });
+        show(fi, front); show(bi, back);
+      } catch (err) { /* keep the portrait */ }
+    }
   }
+  document.addEventListener("leaders:drawn", drawCards);
+  drawCards();
 </script>
 </body>
 </html>

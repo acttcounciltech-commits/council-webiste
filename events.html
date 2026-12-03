@@ -33,12 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261221a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261221b">
   <script src="assets/js/data.js?v=20261218c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261221a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261221a"></script>
+  <script src="assets/js/layout.js?v=20261221b"></script>
   <script src="assets/js/manta.js?v=20261220r" defer></script>
 </head>
 <body class="has-hero">
@@ -72,8 +72,8 @@
   // Kinds of event, as on the Events page tabs. Events without a kind count as "Event".
   const KINDS = [["all", "All"], ["Event", "Events"], ["Workshop", "Workshops & masterclasses"], ["Hackathon", "Hackathons & ideathons"]];
   const kindOf = (e) => e.type || "Event";
-  let council = KINDS.some(([k]) => k === UI.param("type")) ? UI.param("type") : "all", upPage = 1, pastPage = 1;
-  const PER_UP = 9, PER_PAST = 6;
+  let council = KINDS.some(([k]) => k === UI.param("type")) ? UI.param("type") : "all", upPage = UI.urlPage(), pastPage = UI.urlPage("past");
+  const PER_UP = 6, PER_PAST = 3;
   f.setAttribute("role", "tablist"); f.setAttribute("aria-label", "Kind of event");
   f.innerHTML = KINDS.filter(([k]) => k === "all" || Store.events().some((e) => kindOf(e) === k)).map(([k, n]) => `<button class="tab" role="tab" data-c="${k}">${n}</button>`).join("");
   function render() {
@@ -84,8 +84,9 @@
     pastPage = Math.min(pastPage, Math.max(1, Math.ceil(past.length / PER_PAST)));
     document.getElementById("up").innerHTML = up.length ? UI.page(up, upPage, PER_UP).map(UI.eventCard).join("") : `<div class="empty" style="grid-column:1/-1">No upcoming events in this category.</div>`;
     document.getElementById("past").innerHTML = past.length ? UI.page(past, pastPage, PER_PAST).map(UI.eventCard).join("") : `<div class="empty" style="grid-column:1/-1">No past events yet.</div>`;
-    UI.pager(document.getElementById("up-pages"), { total: up.length, per: PER_UP, page: upPage, label: "upcoming events", target: "#filters", onChange: (n) => { upPage = n; render(); } });
-    UI.pager(document.getElementById("past-pages"), { total: past.length, per: PER_PAST, page: pastPage, label: "past events", target: "#past-title", onChange: (n) => { pastPage = n; render(); } });
+    UI.setUrlPage(upPage); UI.setUrlPage(pastPage, "past");
+    UI.pager(document.getElementById("up-pages"), { total: up.length, per: PER_UP, page: upPage, label: "upcoming events", param: "page", target: "#filters", onChange: (n) => { upPage = n; render(); } });
+    UI.pager(document.getElementById("past-pages"), { total: past.length, per: PER_PAST, page: pastPage, label: "past events", param: "past", target: "#past-title", onChange: (n) => { pastPage = n; render(); } });
     UI.reveal();
   }
   f.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (b) { council = b.dataset.c; upPage = pastPage = 1; render(); } });

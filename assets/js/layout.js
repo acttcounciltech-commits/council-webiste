@@ -315,7 +315,7 @@
   // ---- Pagination ----
   // UI.page(list, page, per) gives one page of a list; UI.pager(el, {...}) draws the page buttons into el.
   const page = (list, n, per) => list.slice((n - 1) * per, n * per);
-  function pager(el, { total, per, page: cur, onChange, target, label = "items" }) {
+  function pager(el, { total, per, page: cur, onChange, target, label = "items", param = "" }) {
     if (!el) return;
     const pages = Math.ceil(total / per);
     if (pages <= 1) { el.innerHTML = ""; el.hidden = true; return; }
@@ -328,29 +328,62 @@
     nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) parts.push("…"); parts.push(n); });
     const from = (cur - 1) * per + 1, to = Math.min(total, cur * per);
     el.className = "pager";
+    if (param === "page") { // each page of a list has its own address for Google, unless a filter is on
+      const others = [...new URLSearchParams(location.search).keys()].some((k) => k !== "page");
+      setSeo({ canonical: location.pathname + (cur > 1 && !others ? `?page=${cur}` : "") });
+    }
     el.setAttribute("aria-label", "Pages");
-    el.innerHTML = `<button class="pg-btn" type="button" data-pg="${cur - 1}" ${cur === 1 ? "disabled" : ""} aria-label="Previous page">${icon("chevronLeft")}<span>Previous</span></button>
+    // With a param the buttons are real links (?page=2), so Google can follow them and they open in a new tab
+    const link = (n, cls, attrs, inner) => param && n >= 1 && n <= pages
+      ? `<a class="${cls}" href="${esc(pageHref(param, n))}" data-pg="${n}" ${attrs}>${inner}</a>` : `<button class="${cls}" type="button" data-pg="${n}" ${n < 1 || n > pages ? "disabled" : ""} ${attrs}>${inner}</button>`;
+    el.innerHTML = `${link(cur - 1, "pg-btn pg-prev", 'aria-label="Previous page"', `${icon("chevronLeft")}<span>Previous</span>`)}
       <div class="pg-nums">${parts.map((n) => n === "…" ? `<span class="pg-gap" aria-hidden="true">…</span>`
-        : `<button class="pg-num ${n === cur ? "active" : ""}" type="button" data-pg="${n}" ${n === cur ? 'aria-current="page"' : ""} aria-label="Page ${n}">${n}</button>`).join("")}</div>
+        : link(n, `pg-num ${n === cur ? "active" : ""}`, `${n === cur ? 'aria-current="page"' : ""} aria-label="Page ${n}"`, n)).join("")}</div>
       <span class="pg-mini">Page ${cur} of ${pages}</span>
-      <button class="pg-btn" type="button" data-pg="${cur + 1}" ${cur === pages ? "disabled" : ""} aria-label="Next page"><span>Next</span>${icon("chevronRight")}</button>
+      ${link(cur + 1, "pg-btn pg-next", 'aria-label="Next page"', `<span>Next</span>${icon("chevronRight")}`)}
       <p class="pg-info">Showing ${from}–${to} of ${total} ${label}</p>`;
     el.onclick = (e) => {
       const b = e.target.closest("[data-pg]");
-      if (!b || b.disabled) return;
+      if (!b || b.disabled || e.ctrlKey || e.metaKey || e.shiftKey) return; // Ctrl + click opens the page in a new tab
+      e.preventDefault();
       const n = +b.dataset.pg;
+      if (n === cur) return;
       onChange(n);
       const t = typeof target === "string" ? document.querySelector(target) : target;
       if (t && t.getBoundingClientRect().top < 0) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-      el.querySelector(`[data-pg="${n}"].pg-num`)?.focus({ preventScroll: true });
+      const again = el.querySelector(b.classList.contains("pg-num") ? `[data-pg="${n}"].pg-num` : `.${b.classList.contains("pg-prev") ? "pg-prev" : "pg-next"}:not([disabled])`) || el.querySelector(`[data-pg="${n}"].pg-num`);
+      // on a phone the page numbers are hidden, so the button that is left keeps the focus
+      (again?.offsetParent ? again : el.querySelector(".pg-btn:not([disabled])"))?.focus({ preventScroll: true });
     };
   }
   // Reads and writes ?page=N so a page of results can be shared or reloaded
-  const urlPage = () => Math.max(1, parseInt(new URLSearchParams(location.search).get("page"), 10) || 1);
-  function setUrlPage(n) {
+  const urlPage = (param = "page") => Math.max(1, parseInt(new URLSearchParams(location.search).get(param), 10) || 1);
+  function pageHref(param, n) {
     const u = new URL(location.href);
-    if (n > 1) u.searchParams.set("page", n); else u.searchParams.delete("page");
+    if (n > 1) u.searchParams.set(param, n); else u.searchParams.delete(param);
+    u.hash = "";
+    return u.pathname + u.search;
+  }
+  function setUrlPage(n, param = "page") {
+    const u = new URL(location.href);
+    if (n > 1) u.searchParams.set(param, n); else u.searchParams.delete(param);
     history.replaceState(null, "", u);
+  }
+  // A whole paged list in one call: draws one page into #id and the page buttons into #id-pages (hidden while everything fits).
+  // Returns set(newList), used by tabs and filters; it goes back to the first page.
+  function paginate(id, list, { per, card, label, param = "", target, empty = "", after }) {
+    const box = document.getElementById(id), nav = document.getElementById(id + "-pages");
+    let pg = param ? urlPage(param) : 1;
+    const draw = () => {
+      pg = Math.min(pg, Math.max(1, Math.ceil(list.length / per)));
+      box.innerHTML = list.length ? page(list, pg, per).map((x, i) => card(x, (pg - 1) * per + i, i)).join("") : empty;
+      pager(nav, { total: list.length, per, page: pg, label, param, target: target || "#" + id, onChange: (n) => { pg = n; draw(); } });
+      if (param) setUrlPage(pg, param);
+      reveal();
+      if (after) after(box);
+    };
+    draw();
+    return (next, newPer) => { list = next; per = newPer || per; pg = 1; draw(); };
   }
 
   // ---- Faster page changes: fetch a page as soon as its link is pressed or hovered ----
@@ -936,7 +969,7 @@
   }
 
   window.UI = { author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
-    side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
+    side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   document.addEventListener("DOMContentLoaded", () => {
     renderNav(); renderFooter(); renderAnnouncement(); renderToTop(); prefetchPages(); renderPageSchema();
