@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261204w">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261204y">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
@@ -43,7 +43,7 @@
   <script src="assets/js/mascot.js?v=20261204d" defer></script>
   <script src="assets/js/share.js?v=20261230b"></script>
   <script src="assets/js/share-poster.js?v=20261204s"></script>
-  <script src="assets/js/checkin.js?v=20261204b"></script>
+  <script src="assets/js/checkin.js?v=20261204c"></script>
 </head>
 <body class="has-hero nav-light-top">
 <header id="nav"></header>
@@ -167,20 +167,23 @@
       }
       const m = document.createElement("div");
       m.className = "modal"; m.id = "reg";
-      m.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reg-title">
+      m.innerHTML = `<div class="modal-box reg-box" role="dialog" aria-modal="true" aria-labelledby="reg-title">
         <div class="head"><div><h2 id="reg-title">Register</h2><p class="muted small" style="margin-top:4px">${esc(e.title)} · ${fmtRange(e.start, e.end)}</p></div>
           <button class="icon-btn" type="button" data-x aria-label="Close">${icon("x")}</button></div>
-        <form class="form" id="reg-form" novalidate>
-          <div class="form-row">
-            <div class="field"><label for="r-name">Name</label><input class="input" id="r-name" autocomplete="name" required></div>
-            <div class="field"><label for="r-roll">Roll number</label><input class="input" id="r-roll" required placeholder="22A51A0501"></div>
-          </div>
-          <div class="form-row">
-            <div class="field"><label for="r-branch">Branch and year</label><input class="input" id="r-branch" required placeholder="CSE, 2nd year"></div>
-            <div class="field"><label for="r-phone">Phone (optional)</label><input class="input" type="tel" id="r-phone" autocomplete="tel"></div>
-          </div>
-          <div class="field"><label for="r-email">Email</label><input class="input" type="email" id="r-email" autocomplete="email" required placeholder="you@example.edu"></div>
-          <p class="small" id="r-err" style="color:var(--danger)" hidden></p>
+        <form class="form reg-form" id="reg-form" novalidate>
+          <fieldset class="reg-group"><legend>About you</legend>
+            <div class="field"><label for="r-name">Full name</label><input class="input" id="r-name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></div>
+            <div class="form-row">
+              <div class="field"><label for="r-roll">Roll number</label><input class="input" id="r-roll" required autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="22A51A0501"></div>
+              <div class="field"><label for="r-branch">Branch and year</label><input class="input" id="r-branch" required enterkeyhint="next" placeholder="CSE, 2nd year"></div>
+            </div>
+          </fieldset>
+          <fieldset class="reg-group"><legend>How we reach you</legend>
+            <div class="field"><label for="r-email">Email</label><input class="input" type="email" inputmode="email" id="r-email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required placeholder="you@example.edu"></div>
+            <div class="field"><label for="r-phone">Phone <span class="reg-opt">optional</span></label><input class="input" type="tel" inputmode="tel" id="r-phone" autocomplete="tel" enterkeyhint="done"></div>
+          </fieldset>
+          ${e.checkin ? `<p class="reg-qr-note">${icon("grid")}<span>After you register you get a QR ticket. Show it at the door.</span></p>` : ""}
+          <p class="reg-err" id="r-err" role="alert" hidden></p>
           <div class="m-actions"><button class="btn btn-outline" type="button" data-x>Cancel</button><button class="btn btn-primary" type="submit">${icon("check")} Register</button></div>
         </form></div>`;
       document.body.appendChild(m);
@@ -190,7 +193,7 @@
       const shutForGood = () => { shut(); const seat = document.getElementById("reg-seats"); if (seat) seat.remove(); rb.outerHTML = closedNote; };
       const shut = () => { m.classList.remove("open"); document.body.style.overflow = ""; back?.focus(); };
       rb.onclick = () => {
-        if (done()) return myTicket() ? Checkin.show(e, myTicket()) : UI.toast("You're already registered for this event");
+        if (done()) return window.Checkin ? Checkin.show(e, myTicket(), { gcal: isPast ? "" : gcal }) : UI.toast("You're already registered for this event");
         if (UI.regClosed(e)) return shutForGood();
         back = rb; m.classList.add("open"); document.body.style.overflow = "hidden"; setTimeout(() => $("r-name").focus(), 60);
       };
@@ -200,9 +203,11 @@
       $("reg-form").onsubmit = async (x) => {
         x.preventDefault();
         if (UI.regClosed(e)) { UI.toast("Registration has closed for this event"); return shutForGood(); }
-        const err = $("r-err"), need = ["r-name", "r-roll", "r-branch", "r-email"].find((id) => !$(id).value.trim());
-        if (need) { err.textContent = "Please fill in every field except phone."; err.hidden = false; return $(need).focus(); }
-        if (!$("r-email").checkValidity()) { err.textContent = "That email doesn't look right."; err.hidden = false; return $("r-email").focus(); }
+        const err = $("r-err"), all = ["r-name", "r-roll", "r-branch", "r-email"], need = all.filter((id) => !$(id).value.trim());
+        all.forEach((id) => $(id).removeAttribute("aria-invalid"));
+        const fail = (ids, msg) => { ids.forEach((id) => $(id).setAttribute("aria-invalid", "true")); err.textContent = msg; err.hidden = false; $(ids[0]).focus(); };
+        if (need.length) return fail(need, need.length === 1 ? `Please fill in ${$(need[0]).labels[0].firstChild.textContent.trim().toLowerCase()}.` : "Please fill in the boxes marked in red. Only phone is optional.");
+        if (!$("r-email").checkValidity()) return fail(["r-email"], "That email doesn't look right.");
         err.hidden = true;
         const btn = $("reg-form").querySelector('[type="submit"]'), orig = btn.innerHTML;
         btn.disabled = true; btn.textContent = "Sending…";
@@ -220,7 +225,8 @@
         const code = Store.lastSentId(), who = { name: $("r-name").value.trim(), roll: $("r-roll").value.trim(), branch: $("r-branch").value.trim() };
         if (e.checkin && window.Checkin && code) Checkin.keep(e.slug, { id: code, ...who });
         $("reg-form").reset(); shut(); label();
-        if (myTicket()) Checkin.show(e, myTicket(), { fresh: true }); // their QR ticket for the door
+        // the "you're registered" window: event details, and the QR ticket to download when the event uses check-in
+        if (window.Checkin) Checkin.show(e, myTicket(), { fresh: true, gcal: isPast ? "" : gcal, who });
         else UI.toast(`You're registered for ${e.title}`);
       };
     }

@@ -359,6 +359,7 @@ a.card:hover, .card.hover:hover { border-color: var(--line-strong); box-shadow: 
   opacity: 0; pointer-events: none; display: flex; gap: 8px; align-items: center;
   transition: opacity .22s var(--ease), transform .22s var(--ease);
 }
+.toast { width: max-content; max-width: min(480px, calc(100vw - 32px)); line-height: 1.4; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast .icon { width: 16px; height: 16px; color: #8fc29d; }
 
@@ -3924,3 +3925,51 @@ h2, .section-head h2, .about-v3 h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); 
 .ci-when { display: inline-flex; align-items: center; gap: 4px; font-size: .8125rem; color: var(--positive); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ci-when .icon { width: 14px; height: 14px; }
 .ci-row .btn-ghost { font-size: .8125rem; }
+
+/* ---------- Event registration: the form, and the window after it ---------- */
+.reg-form { gap: 24px; }
+.reg-group { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.reg-group legend { padding: 0; margin-bottom: 12px; font-size: .8125rem; font-weight: 500; color: var(--muted); }
+.reg-opt { font-weight: 400; color: var(--muted); margin-left: 4px; }
+.reg-form .input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent); }
+.reg-err { margin: -8px 0 0; font-size: .875rem; color: var(--danger); }
+.reg-qr-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--r); background: var(--raised); color: var(--text-2); font-size: .875rem; line-height: 1.45; }
+.reg-qr-note .icon { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--accent); }
+
+.rs-box { position: relative; width: min(440px, 100%); padding: 28px 24px 22px; }
+.rs-x { position: absolute; top: 14px; right: 14px; z-index: 3; }
+.rs-top { display: grid; justify-items: center; gap: 4px; text-align: center; margin-bottom: 18px; }
+.rs-top h2 { font-size: 1.5rem !important; margin: 10px 0 0; }
+.rs-ev { margin: 0; color: var(--text-2); font-size: .9375rem; }
+.rs-tick { width: 56px; height: 56px; color: var(--positive); }
+.rs-tick svg { width: 100%; height: 100%; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rs-tick circle { stroke-dasharray: 151; stroke-dashoffset: 0; opacity: .35; }
+.rs-tick path { stroke-dasharray: 36; stroke-dashoffset: 0; }
+.rs-tick.play circle { animation: rsRing .5s var(--ease) both; }
+.rs-tick.play path { animation: rsMark .35s .35s var(--ease) both; }
+@keyframes rsRing { from { stroke-dashoffset: 151; } }
+@keyframes rsMark { from { stroke-dashoffset: 36; } }
+.rs-facts { list-style: none; margin: 0 0 16px; padding: 12px 14px; display: grid; gap: 8px; border: 1px solid var(--line); border-radius: var(--r-card); }
+.rs-facts li { display: flex; align-items: flex-start; gap: 10px; font-size: .9375rem; }
+.rs-facts .icon { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--muted); }
+.rs-note { margin: 0; padding: 12px 14px; border-radius: var(--r); background: var(--raised); color: var(--text-2); font-size: .875rem; line-height: 1.45; text-align: center; }
+.rs-box .qt-card { padding: 18px 16px 16px; }
+.rs-box .qt-how { margin-top: 10px; }
+.rs-actions { flex-wrap: wrap; margin-top: 18px; }
+.rs-actions .btn { flex: 1 1 0; justify-content: center; }
+.rs-actions .btn:first-child:not(:last-child):not(:nth-last-child(2)) { flex-basis: 100%; }
+.rs-actions .icon { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .rs-tick.play circle, .rs-tick.play path { animation: none; } }
+
+@media (max-width: 640px) {
+  .reg-box .input { height: 48px; font-size: 16px; } /* 16px: phones don't zoom in when typing */
+  .reg-box .field label { margin-bottom: 6px; }
+  .reg-form { gap: 28px; padding-bottom: 4px; }
+  /* a sheet covers the page on phones: Acto steps aside so he never sits on a box or a button */
+  body:has(> .modal.open) .acto, body:has(> .modal.open) .acto-bits { opacity: 0 !important; visibility: hidden !important; }
+  .rs-box { padding: 26px 18px 0; }
+  .rs-x { top: 12px; right: 12px; }
+  .rs-tick { width: 52px; height: 52px; }
+  .rs-top h2 { font-size: 1.375rem !important; }
+  .rs-box .qt-qr { width: min(200px, 56vw); }
+}

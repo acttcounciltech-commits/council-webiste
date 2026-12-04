@@ -49,67 +49,87 @@
     return canvas;
   }
 
-  // the ticket as one picture to keep in the phone's gallery
-  async function picture(ev, t, when) {
-    const W = 720, H = 1200, c = document.createElement("canvas"), g = c.getContext("2d"); // trimmed to fit at the end
-    c.width = W; c.height = H;
-    g.fillStyle = "#faf7f2"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "#c2410c"; g.fillRect(0, 0, W, 10);
-    const font = (w, s) => `${w} ${s}px Inter, system-ui, sans-serif`;
-    const wrap = (text, x, y, max, lh) => { const words = String(text).split(/\s+/); let line = ""; for (const w of words) { const t2 = line ? line + " " + w : w; if (g.measureText(t2).width > max && line) { g.fillText(line, x, y); y += lh; line = w; } else line = t2; } g.fillText(line, x, y); return y; };
+  // the ticket as one picture to keep in the phone's gallery: the event's details, the QR and who it belongs to
+  async function picture(ev, t) {
+    const W = 720, c = document.createElement("canvas"), g = c.getContext("2d");
+    c.width = W; c.height = 1400; // trimmed to fit at the end
+    const font = (w, px) => `${w} ${px}px Inter, system-ui, sans-serif`;
+    const wrap = (text, y, max, lh) => { const words = String(text).split(/\s+/); let line = ""; for (const w of words) { const t2 = line ? line + " " + w : w; if (g.measureText(t2).width > max && line) { g.fillText(line, W / 2, y); y += lh; line = w; } else line = t2; } g.fillText(line, W / 2, y); return y; };
+    g.fillStyle = "#faf7f2"; g.fillRect(0, 0, W, c.height);
     g.textAlign = "center";
-    g.fillStyle = "#7a6f62"; g.font = font(500, 22); g.fillText("CEC ACTT Council · Entry ticket", W / 2, 64);
-    g.fillStyle = "#16120e"; g.font = font(600, 38); let y = wrap(ev.title, W / 2, 120, W - 96, 46);
-    g.fillStyle = "#5e554a"; g.font = font(400, 24); y = wrap(when, W / 2, y + 42, W - 96, 32);
-    const q = await draw(document.createElement("canvas"), codeOf(t.id), 440);
-    const qs = 440; g.drawImage(q, (W - qs) / 2, y + 36, qs, qs); y += 36 + qs;
-    g.fillStyle = "#16120e"; g.font = font(600, 30); g.fillText(t.name || "", W / 2, y + 56);
-    g.fillStyle = "#5e554a"; g.font = font(400, 24); g.fillText([t.roll, t.branch].filter(Boolean).join(" · "), W / 2, y + 94);
-    const end = y + 164, out = document.createElement("canvas"); out.width = W; out.height = end;
-    g.fillStyle = "#7a6f62"; g.font = font(400, 21); g.fillText("Show this at the door. It works once.", W / 2, end - 40);
+    g.fillStyle = "#c2410c"; g.font = font(600, 22); g.fillText("CEC ACTT Council  ·  Entry ticket", W / 2, 66);
+    g.fillStyle = "#16120e"; g.font = font(600, 40); let y = wrap(ev.title, 124, W - 100, 48);
+    g.font = font(400, 26); g.fillStyle = "#3d352c";
+    for (const line of [UI.fmtRange(ev.start, ev.end), ev.time, ev.venue].filter(Boolean)) y = wrap(line, y + 42, W - 100, 34);
+    const qs = 420, q = await draw(document.createElement("canvas"), codeOf(t.id), qs);
+    y += 40; g.fillStyle = "#fff"; g.fillRect((W - qs) / 2 - 16, y - 16, qs + 32, qs + 32);
+    g.drawImage(q, (W - qs) / 2, y, qs, qs); y += qs + 16;
+    g.fillStyle = "#16120e"; g.font = font(600, 32); y = wrap(t.name || "", y + 58, W - 100, 40);
+    g.fillStyle = "#5e554a"; g.font = font(400, 24); y = wrap([t.roll, t.branch].filter(Boolean).join("  ·  "), y + 40, W - 100, 32);
+    g.strokeStyle = "rgba(22,18,14,.15)"; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(48, y + 40); g.lineTo(W - 48, y + 40); g.stroke(); g.setLineDash([]);
+    g.fillStyle = "#7a6f62"; g.font = font(400, 22); y = wrap("Show this QR code at the door. It is scanned once.", y + 86, W - 100, 30);
+    const out = document.createElement("canvas"); out.width = W; out.height = y + 48;
     out.getContext("2d").drawImage(c, 0, 0);
     return out;
   }
 
-  // the window a student sees after registering, and again from the event page
+  const DL = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+  const TICK = '<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none"/><path fill="none" d="M15 27l7 7 15-16"/></svg>';
+
+  // the window after registering (and from "You're registered" / "Show my QR ticket" later):
+  // the event's details, the QR ticket to download when the event uses check-in, and Add to calendar
   function show(ev, t, opts = {}) {
     const { esc, icon, fmtRange } = UI;
-    const when = [fmtRange(ev.start, ev.end), ev.time, ev.venue].filter(Boolean).join(" · ");
+    const fresh = !!opts.fresh, qr = !!(t && t.id), who = t || opts.who || null;
+    const facts = [["calendar", fmtRange(ev.start, ev.end)], ev.time && ["clock", ev.time], ev.venue && ["mapPin", ev.venue]].filter(Boolean);
     document.getElementById("qr-ticket")?.remove();
     const m = document.createElement("div");
     m.className = "modal open"; m.id = "qr-ticket";
-    m.innerHTML = `<div class="modal-box qt-box" role="dialog" aria-modal="true" aria-labelledby="qt-title">
-      <div class="head"><div><h2 id="qt-title">${opts.fresh ? "You're registered" : "Your ticket"}</h2><p class="muted small" style="margin-top:4px">${esc(ev.title)}</p></div>
-        <button class="icon-btn" type="button" data-x aria-label="Close">${icon("x")}</button></div>
-      <div class="qt-card">
-        <canvas class="qt-qr" role="img" aria-label="QR code for your entry"></canvas>
-        <p class="qt-name">${esc(t.name || "")}</p>
-        <p class="qt-meta">${esc([t.roll, t.branch].filter(Boolean).join(" · "))}</p>
-        <p class="qt-meta">${esc(when)}</p>
+    m.innerHTML = `<div class="modal-box rs-box" role="dialog" aria-modal="true" aria-labelledby="rs-title">
+      <button class="icon-btn rs-x" type="button" data-x aria-label="Close">${icon("x")}</button>
+      <div class="rs-top">
+        <span class="rs-tick${fresh ? " play" : ""}">${TICK}</span>
+        <h2 id="rs-title">${fresh ? "You're registered" : qr ? "Your ticket" : "You're registered"}</h2>
+        <p class="rs-ev">${esc(ev.title)}</p>
       </div>
-      <p class="qt-how">Show this QR code at the door. It stays on this page, and you can save it as a picture too.</p>
-      <div class="m-actions"><button class="btn btn-outline" type="button" data-x>Close</button><button class="btn btn-primary" type="button" data-save>${icon("image")} Save as picture</button></div>
+      <ul class="rs-facts">${facts.map(([ic, txt]) => `<li>${icon(ic)}<span>${esc(txt)}</span></li>`).join("")}</ul>
+      ${qr ? `<div class="qt-card">
+          <canvas class="qt-qr" role="img" aria-label="QR code for your entry"></canvas>
+          <p class="qt-name">${esc(t.name || "")}</p>
+          <p class="qt-meta">${esc([t.roll, t.branch].filter(Boolean).join(" · "))}</p>
+        </div>
+        <p class="qt-how">Show this QR code at the door. Download it to keep it in your photos, even without internet.</p>`
+      : ev.checkin ? `<p class="rs-note">${fresh ? "Your QR ticket couldn't be made on this phone." : "Your QR ticket isn't saved on this phone."} At the door, just give your roll number${who && who.roll ? ` (${esc(who.roll)})` : ""}.</p>`
+      : fresh ? `<p class="rs-note">See you there${who && who.name ? `, ${esc(who.name.split(" ")[0])}` : ""}. Your registration is with the council.</p>` : ""}
+      <div class="m-actions rs-actions">
+        ${qr ? `<button class="btn btn-primary" type="button" data-save>${DL} Download ticket</button>` : ""}
+        ${opts.gcal ? `<a class="btn ${qr ? "btn-outline" : "btn-primary"}" href="${esc(opts.gcal)}" target="_blank" rel="noopener">${icon("calendar")} Add to calendar</a>` : ""}
+        <button class="btn btn-outline" type="button" data-x>Done</button>
+      </div>
     </div>`;
     document.body.appendChild(m);
     document.body.style.overflow = "hidden";
     const back = document.activeElement;
-    const close = () => { m.remove(); document.body.style.overflow = ""; removeEventListener("keydown", esc2); back?.focus?.(); };
-    const esc2 = (e) => { if (e.key === "Escape") close(); };
-    addEventListener("keydown", esc2);
+    const close = () => { m.remove(); document.body.style.overflow = ""; removeEventListener("keydown", onKey); back?.focus?.(); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    addEventListener("keydown", onKey);
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-x]")) close(); });
-    const cv = m.querySelector(".qt-qr");
-    draw(cv, codeOf(t.id), 360).catch(() => { cv.replaceWith(Object.assign(document.createElement("p"), { className: "qt-how", textContent: "The QR code could not load. Check the internet and open this again. At the door you can also give your roll number." })); });
-    m.querySelector("[data-save]").onclick = async (e) => {
-      const b = e.currentTarget; b.disabled = true;
-      try {
-        const c = await picture(ev, t, when);
-        const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${ev.slug}-ticket.png`;
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      } catch (err) { UI.toast("Couldn't save the picture. Take a screenshot instead."); }
-      b.disabled = false;
-    };
-    setTimeout(() => m.querySelector("[data-save]").focus(), 60);
+    if (qr) {
+      const cv = m.querySelector(".qt-qr");
+      draw(cv, codeOf(t.id), 360).catch(() => { cv.replaceWith(Object.assign(document.createElement("p"), { className: "qt-how", textContent: "The QR code could not load. Check the internet and open this again. At the door you can also give your roll number." })); });
+      m.querySelector("[data-save]").onclick = async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          const c = await picture(ev, t);
+          const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${ev.slug}-ticket.png`;
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          UI.toast("Ticket saved to your downloads");
+        } catch (err) { UI.toast("Couldn't save the picture. Take a screenshot instead."); }
+        b.disabled = false;
+      };
+    }
+    setTimeout(() => (m.querySelector("[data-save]") || m.querySelector(".rs-actions .btn"))?.focus({ preventScroll: true }), 60);
   }
 
   // ---- the scanner for Admin > Check-in ----

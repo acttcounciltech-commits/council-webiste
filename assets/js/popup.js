@@ -202,7 +202,7 @@ window.Popup = (function () {
   let due = false; // one is about to open by itself (Acto waits for it)
   function auto() {
     const cfg = (SEED.site && SEED.site.popup) || {};
-    if (cfg.on === false) return;
+    const off = cfg.on === false; // switched off in Admin: no pop-up by itself, but the Announcements button stays
     const list = live(SEED.popups);
     if (!list.length || (window.Palette && Palette.previewing)) return; // no pop-up inside the admin colour preview
     const showBtn = launcher(list);
@@ -222,6 +222,7 @@ window.Popup = (function () {
       if (freq === "session") seen = sessionStorage.getItem(KEY) === sig;
       if (freq === "day") seen = localStorage.getItem(KEY) === sig + "|" + Store.todayStr();
     } catch (e) { /* storage blocked: show it */ }
+    if (off) seen = true;
     if (!seen) { due = true; preload(list[0]); }
 
     let fired = false;
