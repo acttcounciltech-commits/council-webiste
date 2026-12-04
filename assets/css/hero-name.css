@@ -1,6 +1,5 @@
 /* Home: the council's name, its tagline and the two buttons at the top of the page.
-   The name and tagline use Zinova. To try another font, change only the @font-face below. */
-@font-face { font-family: "Zinova"; src: url("../fonts/zinova.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+   The name and tagline use Italiana (free, from Google Fonts, loaded in index.html). To try another font, change the Google Fonts link there and the two "Italiana" below. */
 @property --hn-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
 #hero { --hn-ink: #fff; --hn-soft: rgba(255, 255, 255, .9); --hn-key: #fb8a3c; --hn-glint: #ffc59a; --hn-ease: cubic-bezier(.2, .8, .2, 1); }
@@ -8,7 +7,7 @@
 #hero .hero-text { padding-top: clamp(0px, 6vh, 64px); }
 
 /* ---- name, line, tagline ---- */
-#hero .hero-title.hn { font-family: "Zinova", var(--serif); font-weight: 400; letter-spacing: .005em; line-height: 1.02; max-width: none; margin: 0;
+#hero .hero-title.hn { font-family: "Italiana", var(--serif); font-weight: 400; letter-spacing: .005em; line-height: 1.02; max-width: none; margin: 0;
   font-size: clamp(2.9rem, 7.4vw, 6.5rem); text-wrap: balance; color: var(--hn-ink); filter: drop-shadow(0 2px 18px rgba(0, 0, 0, .45)); }
 [data-theme=light] #hero .hero-title.hn { filter: drop-shadow(0 2px 16px rgba(255, 255, 255, .55)); }
 #hero .hero-title.hn::after { content: none !important; display: none !important; }
@@ -16,7 +15,7 @@
 .hn-in, .hn-c { display: inline-block; }
 .hn-c { color: var(--hn-ink); }
 .hn-rule { display: block; height: 2px; width: min(160px, 32vw); margin: 22px auto; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--hn-key), transparent); }
-#hero .hn-tag { font-family: "Zinova", var(--serif); font-size: clamp(1.25rem, 2.3vw, 1.875rem); line-height: 1.35; letter-spacing: .01em; color: var(--hn-soft);
+#hero .hn-tag { font-family: "Italiana", var(--serif); font-size: clamp(1.25rem, 2.3vw, 1.875rem); line-height: 1.35; letter-spacing: .01em; color: var(--hn-soft);
   max-width: none; margin: 0 auto; text-wrap: balance; text-shadow: 0 1px 12px rgba(0, 0, 0, .5); }
 [data-theme=light] #hero .hn-tag { text-shadow: 0 1px 10px rgba(255, 255, 255, .6); }
 .hn-p { display: inline-block; }

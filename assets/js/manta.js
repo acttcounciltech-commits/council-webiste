@@ -240,7 +240,7 @@
 
     // ---------- running ----------
     const ready = () => !document.body.classList.contains("is-loading"); // Home: wait for the loading screen
-    let raf = 0, last = 0, slow = 0, seen = 0;
+    let raf = 0, last = 0, slow = 0, seen = 0, gap = 17;
     function frame(now) {
       raf = requestAnimationFrame(frame);
       if (now - last < 10.5) return; // smooth, without working twice as hard on 144 Hz screens
@@ -249,7 +249,8 @@
       M.t += dt; ptr.v *= Math.exp(-dt * 4);
       if ((sinceLook += dt) > 0.14) { sinceLook = 0; look(); }
       const t0 = performance.now(); steer(dt); shed(dt); render(dt); const cost = performance.now() - t0;
-      if (++seen > 150) { slow = slow * 0.97 + cost * 0.03; if (slow > 9 && skip < 3) { lean = 0.5; skip++; slow = 4; seen = 0; resize(); } } // its own drawing is slow on this device: fewer particles
+      gap = gap * 0.95 + Math.min(real, 60) * 0.05; // how long frames really take, painting included
+      if (++seen > 90) { slow = slow * 0.97 + cost * 0.03; if ((slow > 9 || gap > 23) && skip < 4) { lean = 0.5; skip++; slow = 4; gap = 17; seen = 45; resize(); } } // this device is struggling (a slow phone): fewer particles
     }
     function run() {
       if (document.hidden) { cancelAnimationFrame(raf); raf = 0; return; }

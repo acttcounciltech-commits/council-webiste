@@ -32,17 +32,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261204t">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261204u">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261228a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230a"></script>
-  <script src="assets/js/manta.js?v=20261225a" defer></script>
+  <script src="assets/js/manta.js?v=20261204p" defer></script>
   <script src="assets/js/mascot.js?v=20261204d" defer></script>
   <script src="assets/js/share.js?v=20261230b"></script>
-  <script src="assets/js/share-poster.js?v=20261230a"></script>
+  <script src="assets/js/share-poster.js?v=20261204s"></script>
 </head>
 <body class="has-hero nav-light-top">
 <header id="nav"></header>
@@ -127,7 +127,7 @@
               ${ev ? `<li>${icon("grid")}<span><strong>Event</strong><br><a href="event?slug=${encodeURIComponent(ev.slug)}" style="color:var(--accent-ink)">${esc(ev.title)}</a><br><span class="muted small">${fmtRange(ev.start, ev.end)} · ${esc(ev.venue)}</span></span></li>` : ""}
               <li>${icon("image")}<span><strong>Photos</strong><br>${photos.length}</span></li>
             </ul>
-            <div class="share-row" style="margin-top:20px"><button class="btn btn-outline" id="share">${icon("image")} Share poster</button><button class="btn btn-outline" id="share-link">${icon("link")} Copy link</button></div>
+            <div class="share-row" style="margin-top:20px"><button class="btn btn-outline" id="share">${window.SharePoster ? SharePoster.icon : icon("link")} Share</button></div>
           </aside>
         </div>
         ${photos.length ? `<section class="container post-photos">
@@ -139,13 +139,8 @@
         <div class="section-head reveal"><div><h2>More stories</h2></div><a class="btn btn-outline" href="blog">All stories</a></div>
         <div class="grid grid-3 post-grid">${more.map((x) => UI.postCard(x)).join("")}</div></div></section>` : ""}`;
 
-    // Share poster: the tall picture and a ready caption (assets/js/share-poster.js)
+    // Share: phones open their own share sheet with the poster and a ready message; computers get a small box (assets/js/share-poster.js)
     if (window.SharePoster) { SharePoster.prepare("story", p); document.getElementById("share").onclick = () => SharePoster.share("story", p); }
-    document.getElementById("share-link").onclick = async () => {
-      // the share page carries this story's own preview card in WhatsApp, Instagram and others
-      const url = window.shareLink ? shareLink("story", p.slug) : location.href;
-      try { await navigator.clipboard.writeText(url); UI.toast("Link copied"); } catch (err) { UI.toast("Copy the link from the address bar"); }
-    };
     if (photos.length) UI.paginate("photos", photos, { per: 12, label: "photos", param: "photos", target: ".post-photos",
       card: (ph, i) => `<figure class="reveal" data-i="${i}" tabindex="0">${UI.img(ph.src, ph.caption || p.title)}${ph.caption ? `<figcaption>${esc(ph.caption)}</figcaption>` : ""}</figure>` });
     UI.reveal();

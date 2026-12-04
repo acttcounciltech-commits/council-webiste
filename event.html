@@ -32,17 +32,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261204t">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261204u">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261228a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230a"></script>
-  <script src="assets/js/manta.js?v=20261225a" defer></script>
+  <script src="assets/js/manta.js?v=20261204p" defer></script>
   <script src="assets/js/mascot.js?v=20261204d" defer></script>
   <script src="assets/js/share.js?v=20261230b"></script>
-  <script src="assets/js/share-poster.js?v=20261230a"></script>
+  <script src="assets/js/share-poster.js?v=20261204s"></script>
 </head>
 <body class="has-hero nav-light-top">
 <header id="nav"></header>
@@ -129,7 +129,7 @@
             ${regBlock}${isPast || isClosed ? "" : openNote}
             ${isPast ? "" : `<a class="btn ${reg === "none" ? "btn-primary" : "btn-outline"}" style="width:100%;margin-top:10px" href="${gcal}" target="_blank" rel="noopener">${icon("calendar")} Add to Google Calendar</a>`}
             ${story ? `<a class="btn btn-primary" style="width:100%;margin-top:24px" href="post?slug=${encodeURIComponent(story.slug)}">${icon("image")} Photos and story (${story.photos?.length || 0})</a>` : ""}
-            <div class="share-row"><button class="btn btn-outline" id="share">${icon("image")} Share poster</button><button class="btn btn-outline" id="share-link">${icon("link")} Copy link</button></div>
+            <div class="share-row"><button class="btn btn-outline" id="share">${window.SharePoster ? SharePoster.icon : icon("link")} Share</button></div>
             <a class="reg-help" href="help?topic=${encodeURIComponent("Event support")}&event=${encodeURIComponent(e.title)}#ask">Need help with this event? Ask the help desk ${icon("arrowRight")}</a>
           </aside>
         </div>
@@ -219,13 +219,8 @@
       };
     }
 
-    // Share poster: the tall picture and a ready caption (assets/js/share-poster.js)
+    // Share: phones open their own share sheet with the poster and a ready message; computers get a small box (assets/js/share-poster.js)
     if (window.SharePoster) { SharePoster.prepare("event", e); document.getElementById("share").onclick = () => SharePoster.share("event", e); }
-    document.getElementById("share-link").onclick = async () => {
-      // the share page carries this event's own preview card in WhatsApp, Instagram and others
-      const url = window.shareLink ? shareLink("event", e.slug) : location.href;
-      try { await navigator.clipboard.writeText(url); UI.toast("Link copied"); } catch (err) { UI.toast("Copy the link from the address bar"); }
-    };
   }
   }
 </script>
