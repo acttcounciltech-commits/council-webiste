@@ -714,13 +714,22 @@
     "opportunities.html": "page-opportunities.jpg", "community.html": "page-community.jpg", "help.html": "page-help.jpg", "join.html": "page-join.jpg"
   };
 
+  // The photo behind a page's title: the one uploaded in Admin (Site settings → Page-top photos), else the standard one above
+  const headerPhoto = (file) => {
+    const own = (window.SEED && SEED.site && SEED.site.pageTops) || {}, key = String(file || "").replace(/\.html$/i, "");
+    return (typeof own[key] === "string" && own[key].trim()) || (HEADER_PHOTOS[file] ? PHOTO(HEADER_PHOTOS[file]) : "");
+  };
+  const headerImg = (src) => img(src, "", { cls: "ph-bg", first: true, sizes: "100vw", more: ` aria-hidden="true" data-ph="${esc(src)}"` });
+
   function renderHeaderPanel() {
     const file = pageFile();
     const header = document.querySelector(".page-header"), box = header?.querySelector(".container");
     if (!box) return;
-    if (HEADER_PHOTOS[file] && !header.querySelector(".ph-bg")) {
+    const src = headerPhoto(file), had = header.querySelector(".ph-bg");
+    if (had && src && had.dataset.ph && had.dataset.ph !== src) had.remove(); // a photo changed in Admin since the page was published
+    if (src && !header.querySelector(".ph-bg")) {
       header.classList.add("has-photo");
-      header.insertAdjacentHTML("afterbegin", img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }));
+      header.insertAdjacentHTML("afterbegin", headerImg(src));
     }
     const build = PANELS[file];
     if (!build) return;
@@ -1014,7 +1023,7 @@
     setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
   }
 
-  window.UI = { isOldDefault, regStatus, regEnd, regClosed, GALLERY_KINDS, galleryKind, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
+  window.UI = { isOldDefault, regStatus, regEnd, regClosed, GALLERY_KINDS, galleryKind, author, img, photo, headerPhoto, headerParts: (file) => ({ photo: headerPhoto(file) ? headerImg(headerPhoto(file)) : "",
     side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   // ---- Phones: long blocks start folded, with a button that opens them. The words stay in the page for Google and screen readers. ----

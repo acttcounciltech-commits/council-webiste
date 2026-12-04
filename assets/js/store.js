@@ -621,7 +621,7 @@ window.Store = (function () {
     async listAll() {
       if (mode !== "supabase") return [];
       const sb = getAdminClient();
-      const folders = ["events", "posts", "gallery", "hero", "popups", "people", "docs", ""];
+      const folders = ["events", "posts", "gallery", "hero", "pages", "popups", "people", "docs", ""];
       const files = [];
       for (const f of folders) {
         const { data, error } = await sb.storage.from("media").list(f, { limit: 1000 });

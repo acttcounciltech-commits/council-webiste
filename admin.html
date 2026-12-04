@@ -17,9 +17,9 @@
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
-  <script src="assets/js/store.js?v=20261204r"></script>
+  <script src="assets/js/store.js?v=20261204s"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261230b"></script>
+  <script src="assets/js/layout.js?v=20261230c"></script>
   <script src="assets/js/share.js?v=20261230c"></script>
   <script src="assets/js/share-poster.js?v=20261204s"></script>
   <script src="assets/js/checkin.js?v=20261204d"></script>
@@ -54,8 +54,12 @@
     post: { w: 3, h: 2, min: 1600, name: "Blog photos", where: "The first photo is the cover: cropped to 4:3 on cards and wide on the story page, so keep the subject in the middle." },
     gallery: { w: 3, h: 2, min: 1600, name: "Gallery photos", where: "The Gallery page shows the whole photo; the Home page grid crops it, so landscape works best." },
     portrait: { w: 4, h: 5, min: 800, name: "Leader portraits", where: "Leader cards and ID cards. Face near the top middle, plain background if possible." },
-    popup: { w: 16, h: 9, min: 1200, name: "Pop-up photo", where: "Top of the Home page pop-up." }
+    popup: { w: 16, h: 9, min: 1200, name: "Pop-up photo", where: "Top of the Home page pop-up." },
+    page: { w: 2, h: 1, min: 1600, name: "Page-top photo", where: "Behind the title at the top of a page, darkened so the title stays easy to read. Keep the main subject in the middle: phones cut the sides." }
   };
+  // Pages with a photo behind their title (the key is the page's file name)
+  const PAGE_TOPS = [["events", "Events"], ["calendar", "Calendar"], ["blog", "Blog"], ["notices", "Notices"], ["gallery", "Gallery"], ["opportunities", "Opportunities"],
+    ["about", "About us"], ["office-bearers", "Office bearers"], ["faculty", "Faculty"], ["community", "Community"], ["help", "Help desk"], ["join", "Join us"]];
   const ratioLabel = (r) => `${r.w}:${r.h} ${r.w > r.h ? "landscape" : r.w < r.h ? "portrait" : "square"}`;
   const minSize = (r) => `${r.min} × ${Math.round(r.min * r.h / r.w)} px`;
   const guideHtml = (r) => r ? `<div class="rg"><span class="rg-frame" style="aspect-ratio:${r.w}/${r.h}"><span>${r.w}:${r.h}</span></span>
@@ -409,6 +413,23 @@
       columns: (h) => [withThumb(h.src, `<strong>${esc(h.caption)}</strong>`)],
       link: () => "/"
     },
+    pagetops: {
+      kind: "form", label: "Page-top photos", icon: "image",
+      intro: "The photo behind the title at the top of each page. Upload one to replace the standard photo; leave a page empty to keep its standard photo.",
+      load: () => ({ ...((Store.get("site") || {}).pageTops || {}) }),
+      save: async (o) => {
+        const site = Store.get("site") || {}, tops = {};
+        PAGE_TOPS.forEach(([k]) => { const v = typeof o[k] === "string" ? o[k].trim() : ""; if (v) tops[k] = v; });
+        site.pageTops = tops;
+        return await Store.set("site", site);
+      },
+      fields: (() => {
+        const out = [];
+        PAGE_TOPS.forEach(([k, label], i) => out.push({ k, label, type: "photo", size: 1920, ratio: RATIO.page, half: true, noGuide: i > 0, empty: "Standard photo" }));
+        return out;
+      })(),
+      link: () => "events"
+    },
     socials: {
       kind: "list", label: "Social links", singular: "link", icon: "link", ...inside("site", "socials"),
       intro: "Icons in the footer of every page.",
@@ -561,10 +582,10 @@
   };
 
   const TAB_SECTIONS = {
-    settings: ["site", "feedbackPositions"], colours: ["site"], hero: ["site"], socials: ["site"], popups: ["popups", "site"],
+    settings: ["site", "feedbackPositions"], colours: ["site"], hero: ["site"], pagetops: ["site"], socials: ["site"], popups: ["popups", "site"],
     councils: ["councils", "leaders"], about: ["about", "mission"], guideLinks: ["guide"], guideDocs: ["guide"]
   };
-  const PHOTO_FOLDER = { events: "events", posts: "posts", gallery: "gallery", hero: "hero", popups: "popups", councils: "people", projects: "gallery" };
+  const PHOTO_FOLDER = { events: "events", posts: "posts", gallery: "gallery", hero: "hero", pagetops: "pages", popups: "popups", councils: "people", projects: "gallery" };
 
   // Sidebar
   const ALL_GROUPS = [
@@ -573,7 +594,7 @@
     ["About us", [["about"], ["councils"], ["bearers"], ["faculty"]]],
     ["Community", [["projects"], ["achievements"], ["testimonials"], ["guideLinks"], ["guideDocs"]]],
     ["Help & join", [["faqs"], ["volunteerRoles"]]],
-    ["Website", [["settings"], ["colours", "Colours", "drop"], ["hero"], ["socials"]]],
+    ["Website", [["settings"], ["colours", "Colours", "drop"], ["hero"], ["pagetops"], ["socials"]]],
     ["Tools", [["admins", "Admins", "users"], ["photos", "Photo check", "image"], ["backup", "Backup & undo", "refresh"]]]
   ];
   const visibleGroups = () => {
@@ -1433,6 +1454,7 @@
     const refs = [];
     const push = (tabKey, where, label, url) => { if (url) refs.push({ tab: tabKey, where, label, url }); };
     (SEED.site?.heroSlides || []).forEach((s, i) => push("hero", "Hero photos", s.caption || `Slide ${i + 1}`, s.src));
+    Object.entries(SEED.site?.pageTops || {}).forEach(([k, src]) => push("pagetops", "Page-top photos", (PAGE_TOPS.find((p) => p[0] === k) || [k, k])[1], src));
     (SEED.events || []).forEach((e) => push("events", "Events", e.title, e.image));
     (SEED.posts || []).forEach((p) => (p.photos || []).forEach((ph, i) => push("posts", "Blog posts", `${p.title} (photo ${i + 1})`, ph.src)));
     (SEED.popups || []).forEach((a) => push("popups", "Pop-ups", a.title, a.image));
@@ -1766,7 +1788,7 @@
           <select class="select po-lib" aria-label="Choose from the college photos">${libOptions("Or choose from the college photos…")}</select>
           <button type="button" class="btn btn-outline btn-sm po-clear">${icon("trash")} Remove</button>
         </div>
-      </div><p class="adm-upload-note" hidden></p>${guideHtml(f.ratio)}<p class="rg-warn" hidden></p>${f.hint ? `<p class="muted small adm-hint">${f.hint}</p>` : ""}</div>`;
+      </div><p class="adm-upload-note" hidden></p>${f.noGuide ? "" : guideHtml(f.ratio)}<p class="rg-warn" hidden></p>${f.hint ? `<p class="muted small adm-hint">${f.hint}</p>` : ""}</div>`;
   }
   function wireSingle(root, f) {
     const box = root.querySelector(`[data-k="${f.k}"]`);
@@ -1779,7 +1801,7 @@
     };
     const draw = () => {
       const v = single[f.k];
-      box.querySelector(".po-prev").innerHTML = v ? `<img src="${esc(v)}" alt="">` : `<span class="muted small">${icon("image")} No photo</span>`;
+      box.querySelector(".po-prev").innerHTML = v ? `<img src="${esc(v)}" alt="">` : `<span class="muted small">${icon("image")} ${esc(f.empty || "No photo")}</span>`;
       box.querySelector(".po-clear").hidden = !v;
     };
     box.querySelector("input[type=file]").onchange = async (e) => {

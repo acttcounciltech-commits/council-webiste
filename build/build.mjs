@@ -167,8 +167,10 @@ function render(file, search = "") {
     }
   }
   // the header photo starts loading with the page instead of after the scripts
-  const hp = win.UI.HEADER_PHOTOS[file]?.replace(/\.jpg$/, "");
-  if (hp) html = html.replace("</head>", `  <link rel="preload" as="image" fetchpriority="high" imagesrcset="assets/img/photos/${hp}-640.webp 640w, assets/img/photos/${hp}.webp ${win.UI.photoWidth(hp)}w" imagesizes="100vw">\n</head>`);
+  // (a photo uploaded in Admin comes from Supabase storage, a full https address with one size)
+  const hsrc = win.UI.headerPhoto(file) || "", hp = /^assets\/img\/photos\/([\w-]+)\.jpe?g$/i.exec(hsrc)?.[1];
+  if (hp && win.UI.photoWidth(hp)) html = html.replace("</head>", `  <link rel="preload" as="image" fetchpriority="high" imagesrcset="assets/img/photos/${hp}-640.webp 640w, assets/img/photos/${hp}.webp ${win.UI.photoWidth(hp)}w" imagesizes="100vw">\n</head>`);
+  else if (/^https:\/\//.test(hsrc)) html = html.replace("</head>", `  <link rel="preload" as="image" fetchpriority="high" href="${hsrc.replace(/"/g, "&quot;")}">\n</head>`);
   // without JavaScript nothing may stay hidden waiting for an animation, and Home's loading screen must not cover the page
   html = html.replace("</head>", `  <noscript><style>.reveal, .img-reveal > img, .img-reveal > span { opacity: 1 !important; transform: none !important; } .loader { display: none !important; } body.is-loading { overflow: auto !important; }</style></noscript>
 </head>`);
