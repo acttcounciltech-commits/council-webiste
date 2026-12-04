@@ -120,12 +120,17 @@
     return "events";
   }
   // Whether a student can still sign up: ["open" | "closed" | "ask" | "", words]
+  // The last day to sign up: the closing date, or the extra time an admin gave. Days are counted in India.
+  const regEnd = (e) => (e.regClose ? (e.regExtra && e.regExtra > e.regClose ? e.regExtra : e.regClose) : "");
+  const indiaDay = () => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (x) { return Store.todayStr(); } };
+  const regClosed = (e) => { const d = regEnd(e); return !!d && d < indiaDay(); };
   function regStatus(e) {
     const t = Store.todayStr();
     if ((e.end || e.start) < t) return ["", "Completed"];
+    if (regClosed(e)) return ["closed", "Registration closed"]; // for every way of signing up
     if ((e.reg || "site") === "none") return ["ask", "Sign up with the council"];
-    if (e.regClose && e.regClose < t) return ["closed", "Registration closed"];
-    return ["open", e.regClose ? `Registration open until ${fmtDate(e.regClose)}` : "Registration open"];
+    const d = regEnd(e);
+    return ["open", !d ? "Registration open" : d !== e.regClose ? `Extra time: open until ${fmtDate(d)}` : `Registration open until ${fmtDate(d)}`];
   }
   // Past events lead to their photo story when there is one
   function eventCard(e) {
@@ -1009,7 +1014,7 @@
     setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
   }
 
-  window.UI = { isOldDefault, regStatus, GALLERY_KINDS, galleryKind, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
+  window.UI = { isOldDefault, regStatus, regEnd, regClosed, GALLERY_KINDS, galleryKind, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
     side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   // ---- Phones: long blocks start folded, with a button that opens them. The words stay in the page for Google and screen readers. ----

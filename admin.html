@@ -13,13 +13,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261229a">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
   <script src="assets/js/store.js?v=20261228a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261228a"></script>
+  <script src="assets/js/layout.js?v=20261229a"></script>
   <script src="assets/js/popup.js?v=20261226a"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
@@ -123,15 +123,16 @@
         { section: "Registration" },
         { k: "reg", label: "How students register", type: "select", options: () => [{ value: "site", label: "On this site (sign-ups arrive in the Inbox)" }, { value: "link", label: "Through a link, such as a Google Form" }, { value: "none", label: "Not needed, or with the council head" }], half: true },
         { k: "regLink", label: "Registration link", type: "url", half: true, placeholder: "https://forms.gle/..." },
-        { k: "regClose", label: "Registration closes on (optional)", type: "date", half: true, hint: "Leave empty to keep sign-ups open until the event ends." },
+        { k: "regClose", label: "Registration closes on (optional)", type: "date", half: true, hint: "The last day. After it nobody can register, in any way. Leave empty to keep sign-ups open until the event ends." },
+        { k: "regExtra", label: "Extra time until (optional)", type: "date", half: true, hint: "Only to approve more time after the closing date. Clear it to close again." },
         { k: "maxSeats", label: "Seat limit (optional)", type: "number", min: 1, max: 10000, step: 1, half: true, hint: "Leave empty for unlimited seats." }
       ],
-      validate: (o) => (o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : ""),
+      validate: (o) => (o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : o.regExtra && !o.regClose ? "Set the closing date first, then the extra time." : o.regExtra && o.regExtra <= o.regClose ? "Extra time must be later than the closing date." : o.regExtra && o.regExtra > (o.end || o.start) ? "Extra time can't go past the end of the event." : ""),
       heads: ["Event", "Date", "Kind", "Sign-ups"],
       columns: (e) => {
         const cnt = regCountFor(e), capTxt = e.maxSeats ? ` / ${e.maxSeats}` : "";
         return [withThumb(e.image, `<strong>${esc(e.title)}</strong>${sub(e.venue)}`), fmtRange(e.start, e.end), `<span class="tag plain">${esc(e.type || "Event")}</span>`,
-          `<span class="small">${(e.reg || "site") === "site" ? `${cnt}${capTxt}` : e.reg === "link" ? "Link" : "None"}</span>`];
+          `<span class="small">${(e.reg || "site") === "site" ? `${cnt}${capTxt}` : e.reg === "link" ? "Link" : "None"}${(e.end || e.start) < Store.todayStr() || !e.regClose ? "" : sub(UI.regClosed(e) ? `Closed ${fmtDate(UI.regEnd(e))}` : UI.regEnd(e) !== e.regClose ? `Extra time to ${fmtDate(UI.regEnd(e))}` : `Open to ${fmtDate(e.regClose)}`)}</span>`];
       },
       link: (e) => `event?slug=${encodeURIComponent(e.slug)}`
     },

@@ -3786,3 +3786,7 @@ h2, .section-head h2, .about-v3 h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); 
 .vis-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: center; }
 .dash-card.s-12 { grid-column: 1 / -1; }
 @media (max-width: 900px) { .vis-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Registration: closed, or extra time given ---------- */
+.reg-extra { margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--accent-ink); }
+.reg-extra .icon { width: 16px; height: 16px; flex: none; }

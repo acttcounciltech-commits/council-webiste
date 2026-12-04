@@ -32,13 +32,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261228a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261229a">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261228a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261228a"></script>
+  <script src="assets/js/layout.js?v=20261229a"></script>
   <script src="assets/js/manta.js?v=20261225a" defer></script>
   <script src="assets/js/mascot.js?v=20261227a" defer></script>
   <script src="assets/js/share.js?v=20261218c"></script>
@@ -92,16 +92,16 @@
     const more = Store.upcomingEvents().filter((x) => x.slug !== e.slug).slice(0, 4);
     // Registration: on this site (default), through an outside link, or not needed
     const reg = e.reg || "site", regKey = "cec-demo:registered";
-    const isClosed = !!(e.regClose && e.regClose < Store.todayStr());
+    const isClosed = UI.regClosed(e), lastDay = UI.regEnd(e);
     const done = () => { try { return JSON.parse(localStorage.getItem(regKey) || "[]").includes(e.slug); } catch (x) { return false; } };
     const head = SEED.councils.find((c) => c.slug === e.council)?.head || "council head";
-    const regBlock = isPast ? "" : reg === "none"
+    const closedNote = `<p class="reg-note reg-closed">${icon("clock")}<span><strong>Registration closed</strong> on ${esc(UI.fmtDate(lastDay || e.start))}. It can open again only if the council gives extra time.</span></p>`;
+    const openNote = lastDay && lastDay !== e.regClose ? `<p class="reg-extra">${icon("clock")} Extra time given: register by ${esc(UI.fmtDate(lastDay))}.</p>` : "";
+    const regBlock = isPast ? "" : isClosed ? closedNote : reg === "none"
       ? `<p class="reg-note">${icon("users")}<span>No sign-up on this site. Register with the ${esc(head)}.</span></p>`
       : reg === "link" && e.regLink
         ? `<a class="btn btn-primary btn-reg" href="${esc(e.regLink)}" target="_blank" rel="noopener">${icon("check")} Register ${icon("external")}</a>`
-        : isClosed
-          ? `<p class="reg-note">${icon("clock")}<span>Registration closed on ${esc(UI.fmtDate(e.regClose))}.</span></p>`
-          : `<button class="btn btn-primary btn-reg" id="reg-btn" type="button"></button><p class="muted small" id="reg-seats" style="margin-top:8px" hidden></p>`;
+        : `<button class="btn btn-primary btn-reg" id="reg-btn" type="button"></button><p class="muted small" id="reg-seats" style="margin-top:8px" hidden></p>`;
     main.innerHTML = `
       <section class="container" style="padding-top:24px">
         <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a> / <a href="events">Events</a> / ${esc(e.title)}</nav>
@@ -125,7 +125,7 @@
               <li>${icon("mapPin")}<span><strong>Venue</strong><br>${esc(e.venue)}</span></li>
               <li>${icon("grid")}<span><strong>Council</strong><br>${councilTag(e.council)}</span></li>
             </ul>
-            ${regBlock}
+            ${regBlock}${isPast || isClosed ? "" : openNote}
             ${isPast ? "" : `<a class="btn ${reg === "none" ? "btn-primary" : "btn-outline"}" style="width:100%;margin-top:10px" href="${gcal}" target="_blank" rel="noopener">${icon("calendar")} Add to Google Calendar</a>`}
             ${story ? `<a class="btn btn-primary" style="width:100%;margin-top:24px" href="post?slug=${encodeURIComponent(story.slug)}">${icon("image")} Photos and story (${story.photos?.length || 0})</a>` : ""}
             <button class="btn btn-outline" style="width:100%;margin-top:10px" id="share">${icon("link")} Share this event</button>
@@ -134,6 +134,10 @@
         </div>
       </section><div style="height:64px"></div>`;
     // Registration form in a small window (a sheet from the bottom on phones)
+    document.querySelector("a.btn-reg")?.addEventListener("click", (x) => { // the outside form, on a page left open past the closing time
+      if (!UI.regClosed(e)) return;
+      x.preventDefault(); x.currentTarget.outerHTML = closedNote;
+    });
     const rb = document.getElementById("reg-btn");
     if (rb) {
       const seatsEl = document.getElementById("reg-seats");
@@ -178,9 +182,12 @@
       document.body.appendChild(m);
       const $ = (id) => document.getElementById(id);
       let back = null;
+      // the page was left open past the closing time
+      const shutForGood = () => { shut(); const seat = document.getElementById("reg-seats"); if (seat) seat.remove(); rb.outerHTML = closedNote; };
       const shut = () => { m.classList.remove("open"); document.body.style.overflow = ""; back?.focus(); };
       rb.onclick = () => {
         if (done()) return UI.toast("You're already registered for this event");
+        if (UI.regClosed(e)) return shutForGood();
         back = rb; m.classList.add("open"); document.body.style.overflow = "hidden"; setTimeout(() => $("r-name").focus(), 60);
       };
       if (location.hash === "#register" && !done()) { history.replaceState(null, "", location.pathname + location.search); setTimeout(() => { if (!rb.disabled) rb.click(); }, 400); } // came from a Register button
@@ -188,6 +195,7 @@
       addEventListener("keydown", (x) => { if (x.key === "Escape" && m.classList.contains("open")) shut(); });
       $("reg-form").onsubmit = async (x) => {
         x.preventDefault();
+        if (UI.regClosed(e)) { UI.toast("Registration has closed for this event"); return shutForGood(); }
         const err = $("r-err"), need = ["r-name", "r-roll", "r-branch", "r-email"].find((id) => !$(id).value.trim());
         if (need) { err.textContent = "Please fill in every field except phone."; err.hidden = false; return $(need).focus(); }
         if (!$("r-email").checkValidity()) { err.textContent = "That email doesn't look right."; err.hidden = false; return $("r-email").focus(); }
