@@ -13,13 +13,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261229b">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261230a">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
   <script src="assets/js/store.js?v=20261228a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230a"></script>
+  <script src="assets/js/share.js?v=20261230b"></script>
+  <script src="assets/js/share-poster.js?v=20261230a"></script>
   <script src="assets/js/popup.js?v=20261226a"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
@@ -106,7 +108,7 @@
      photo (one photo), photos (several photos). Keys with dots ("secretary.name") edit nested values. */
   const SCHEMAS = {
     events: {
-      kind: "list", label: "Events", singular: "event", icon: "calendar", id: "slug", ...whole("events"),
+      kind: "list", label: "Events", singular: "event", icon: "calendar", id: "slug", poster: "event", ...whole("events"),
       intro: "Every event on the Events page, the calendar and the Home page.",
       sort: (a, b) => (a.start < b.start ? 1 : -1),
       defaults: () => ({ council: "general", type: "Event", reg: "site", start: Store.todayStr() }),
@@ -170,7 +172,7 @@
       link: () => "notices"
     },
     posts: {
-      kind: "list", label: "Blog posts", singular: "post", icon: "pen", id: "slug", ...whole("posts"),
+      kind: "list", label: "Blog posts", singular: "post", icon: "pen", id: "slug", poster: "story", ...whole("posts"),
       intro: "Articles and event reports on Blogs & insights and the Home page. The section decides which tab a post appears under.",
       sort: byDate("date"),
       defaults: () => ({ category: "Event reports", council: "general", date: Store.todayStr(), author: "Student Council" }),
@@ -1238,6 +1240,7 @@
         ${movable ? `<button class="icon-btn" data-up="${i}" title="Move up" aria-label="Move up" ${n === 0 ? "disabled" : ""}><span class="rot-up">${icon("chevronLeft")}</span></button>
         <button class="icon-btn" data-down="${i}" title="Move down" aria-label="Move down" ${n === rows.length - 1 ? "disabled" : ""}><span class="rot-down">${icon("chevronLeft")}</span></button>` : ""}
         ${s.preview ? `<button class="icon-btn" data-preview="${ref}" title="Preview" aria-label="Preview ${esc(nameOf(it))}">${icon("eye")}</button>` : ""}
+        ${s.poster && window.SharePoster && SharePoster.has(s.poster, it) ? `<button class="icon-btn" data-poster="${ref}" title="Share poster" aria-label="Share the poster of ${esc(nameOf(it))}">${icon("image")}</button>` : ""}
         ${s.link ? `<a class="icon-btn" href="${esc(s.link(it))}" target="_blank" title="View on the site" aria-label="View on the site">${icon("external")}</a>` : ""}
         <button class="icon-btn" data-edit="${ref}" title="Edit" aria-label="Edit ${esc(nameOf(it))}">${icon("edit")}</button>
         ${s.fixed ? "" : `<button class="icon-btn" data-del="${ref}" title="Delete" aria-label="Delete ${esc(nameOf(it))}" style="color:var(--danger)">${icon("trash")}</button>`}</div></td></tr>`; }).join("")}
@@ -1246,6 +1249,7 @@
     p.querySelectorAll("[data-regs]").forEach((b) => (b.onclick = () => { FILT.feedback = { q: "", v: { event: b.dataset.regs, kind: "Registration" }, open: false }; fbFilter = "all"; fbPage = 1; go("feedback"); }));
     p.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => edit(name, b.dataset.edit)));
     p.querySelectorAll("[data-preview]").forEach((b) => (b.onclick = () => { const all = s.load(); s.preview(all[indexOf(s, all, b.dataset.preview)]); }));
+    p.querySelectorAll("[data-poster]").forEach((b) => (b.onclick = () => { const all = s.load(); SharePoster.share(s.poster, all[indexOf(s, all, b.dataset.poster)]); }));
     p.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
       const all = s.load(), k = indexOf(s, all, b.dataset.del);
       if (k < 0 || !confirm(`Delete "${nameOf(all[k])}"?`)) return;

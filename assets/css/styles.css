@@ -3827,3 +3827,27 @@ h2, .section-head h2, .about-v3 h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); 
 }
 .adm-tabs .tab.active span { color: inherit; opacity: .8; }
 .af-q input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
+
+/* ---------- Share poster ---------- */
+.share-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.share-row .btn { padding-inline: 10px; }
+.sp-dlg { width: min(860px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--r-panel); background: var(--card); color: var(--text); box-shadow: var(--shadow); overflow: auto; }
+.sp-dlg::backdrop { background: rgba(var(--k-1a1713), .55); }
+.sp-dlg[open] { animation: rise .3s var(--ease); }
+.sp-in { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; padding: 28px; align-items: start; }
+.sp-img { width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 12px; display: block; background: var(--raised); }
+.sp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sp-head h2 { font-size: 1.75rem !important; margin: 0; }
+.sp-how { margin: 8px 0 18px; color: var(--text-2); font-size: .9375rem; }
+.sp-label { display: block; font-size: .875rem; font-weight: 500; margin-bottom: 6px; }
+.sp-text { width: 100%; height: auto; min-height: 0; resize: vertical; font-size: .875rem; line-height: 1.5; padding: 12px 14px; }
+.sp-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.sp-btns .icon, .sp-dlg .sp-btns svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 640px) {
+  .sp-dlg { width: 100vw; max-width: 100vw; max-height: 92dvh; margin: auto 0 0; border-radius: var(--r-panel) var(--r-panel) 0 0; }
+  .sp-in { grid-template-columns: 1fr; gap: 16px; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .sp-img { width: min(220px, 60%); margin: 0 auto; order: 2; }
+  .sp-side { display: contents; }
+  .sp-head { order: 1; } .sp-how { order: 3; margin: 0; } .sp-label { order: 4; margin: 0; } .sp-text { order: 5; } .sp-btns { order: 6; margin: 0; }
+  .sp-btns .btn { flex: 1 1 100%; }
+}
