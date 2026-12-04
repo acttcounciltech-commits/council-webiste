@@ -427,17 +427,22 @@ window.Store = (function () {
     return error ? null : data;
   }
 
+  let _lastSentId = "";
   function send(msg) {
     _lastError = "";
     const trap = [...document.querySelectorAll('input[name="cec_extra"]')].map((i) => i.value).find(Boolean);
+    _lastSentId = "";
     if (mode === "demo") {
       const list = get("feedback") || [];
-      list.unshift({ id: "f" + Date.now(), date: todayStr(), ...msg });
+      const id = "f" + Date.now() + Math.random().toString(36).slice(2, 8);
+      list.unshift({ id, date: todayStr(), ...msg });
+      _lastSentId = id;
       return set("feedback", list);
     }
     return (async () => {
       try {
-        await anonRpc("submit_message", { p: trap ? { ...msg, website: trap } : msg });
+        const id = await anonRpc("submit_message", { p: trap ? { ...msg, website: trap } : msg });
+        _lastSentId = typeof id === "string" && id !== "ok" ? id : ""; // the registration's own code, used for its QR ticket
         return true;
       } catch (err) {
         setError(friendlyError(err));
@@ -473,6 +478,39 @@ window.Store = (function () {
         return true;
       } catch (err) {
         return setError(friendlyError(err));
+      }
+    },
+    // QR check-in at the door: saves (or clears) the time a registered student arrived.
+    // Returns "ok", "already" (someone checked them in a moment ago) or "" when it failed.
+    async setCheckin(id, on) {
+      _lastError = "";
+      const at = on ? new Date().toISOString() : null;
+      if (mode === "demo") {
+        const list = get("feedback") || [];
+        const f = list.find((x) => x.id === id);
+        if (!f) return setError("That registration was not found."), "";
+        if (on && f.checkedIn) return "already";
+        if (at) f.checkedIn = at; else delete f.checkedIn;
+        return set("feedback", list) ? "ok" : "";
+      }
+      try {
+        const sb = getAdminClient();
+        const { data: row, error: e1 } = await sb.from("messages").select("extra").eq("id", id).maybeSingle();
+        if (e1) { setError(friendlyError(e1)); return ""; }
+        if (!row) { setError("That registration was not found."); return ""; }
+        const extra = { ...(row.extra || {}) };
+        if (on && extra.checkedIn) return "already";
+        if (at) extra.checkedIn = at; else delete extra.checkedIn;
+        let q = sb.from("messages").update({ extra }).eq("id", id);
+        if (on) q = q.is("extra->>checkedIn", null); // two phones scanning the same code: only the first counts
+        const { data, error } = await q.select("id");
+        if (error) { setError(friendlyError(error)); return ""; }
+        if (on && (!data || !data.length)) return "already";
+        const f = (SEED.feedback || []).find((x) => x.id === id);
+        if (f) { if (at) f.checkedIn = at; else delete f.checkedIn; }
+        return "ok";
+      } catch (err) {
+        setError(friendlyError(err)); return "";
       }
     },
     async remove(id) {
@@ -729,6 +767,7 @@ window.Store = (function () {
     get, set, setMany, reset, isEdited, exportAll, importAll,
     sync: () => syncIfStale(true),
     lastError: () => _lastError,
+    lastSentId: () => _lastSentId,
     lastConflict: () => _lastConflict,
     loadedVersions: () => ({ ..._loadedVersions }),
     meta: () => ({ ..._remoteMeta }),

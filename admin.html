@@ -13,15 +13,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261204u">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261204w">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
-  <script src="assets/js/store.js?v=20261228a"></script>
+  <script src="assets/js/store.js?v=20261204q"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230a"></script>
   <script src="assets/js/share.js?v=20261230b"></script>
   <script src="assets/js/share-poster.js?v=20261204s"></script>
+  <script src="assets/js/checkin.js?v=20261204b"></script>
   <script src="assets/js/popup.js?v=20261226a"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
@@ -128,9 +129,10 @@
         { k: "regLink", label: "Registration link", type: "url", half: true, placeholder: "https://forms.gle/..." },
         { k: "regClose", label: "Registration closes on (optional)", type: "date", half: true, hint: "The last day. After it nobody can register, in any way. Leave empty to keep sign-ups open until the event ends." },
         { k: "regExtra", label: "Extra time until (optional)", type: "date", half: true, hint: "Only to approve more time after the closing date. Clear it to close again." },
-        { k: "maxSeats", label: "Seat limit (optional)", type: "number", min: 1, max: 10000, step: 1, half: true, hint: "Leave empty for unlimited seats." }
+        { k: "maxSeats", label: "Seat limit (optional)", type: "number", min: 1, max: 10000, step: 1, half: true, hint: "Leave empty for unlimited seats." },
+        { k: "checkin", label: "QR check-in at the door", type: "checkbox", hint: "Each student gets a QR ticket when they register on this site. At the event, open Check-in in Admin and scan the tickets to record who came. Leave it off for events without check-in." }
       ],
-      validate: (o) => (o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : o.regExtra && !o.regClose ? "Set the closing date first, then the extra time." : o.regExtra && o.regExtra <= o.regClose ? "Extra time must be later than the closing date." : o.regExtra && o.regExtra > (o.end || o.start) ? "Extra time can't go past the end of the event." : ""),
+      validate: (o) => (o.checkin && (o.reg || "site") !== "site" ? "QR check-in needs registration on this site. Change how students register, or turn QR check-in off." : o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : o.regExtra && !o.regClose ? "Set the closing date first, then the extra time." : o.regExtra && o.regExtra <= o.regClose ? "Extra time must be later than the closing date." : o.regExtra && o.regExtra > (o.end || o.start) ? "Extra time can't go past the end of the event." : ""),
       find: (e) => [UI.COUNCILS[e.council]?.name, fmtRange(e.start, e.end)],
       filters: () => [
         ["when", "Any time", [["up", "Upcoming"], ["month", "This month"], ["past", "Past"]], (e, v) => { const t = Store.todayStr(), end = e.end || e.start; return v === "up" ? end >= t : v === "past" ? end < t : e.start.slice(0, 7) <= t.slice(0, 7) && end.slice(0, 7) >= t.slice(0, 7); }],
@@ -566,7 +568,7 @@
 
   // Sidebar
   const ALL_GROUPS = [
-    ["", [["dashboard", "Dashboard", "grid"], ["feedback", "Inbox", "message"]]],
+    ["", [["dashboard", "Dashboard", "grid"], ["feedback", "Inbox", "message"], ["checkin", "Check-in", "check"]]],
     ["Content", [["events"], ["notices"], ["popups", "Pop-ups"], ["posts"], ["gallery"], ["opportunities"]]],
     ["About us", [["about"], ["councils"], ["bearers"], ["faculty"]]],
     ["Community", [["projects"], ["achievements"], ["testimonials"], ["guideLinks"], ["guideDocs"]]],
@@ -662,6 +664,7 @@
             if (badge) { badge.hidden = false; badge.textContent = `${liveInboxPending} new update${liveInboxPending === 1 ? "" : "s"} — click to refresh`; }
           } else {
             await Store.inbox.load().catch(() => {});
+            if (tab === "checkin" && checkinPanel.refresh) checkinPanel.refresh(); // another phone checked someone in
             const c = document.querySelector('[data-tab="feedback"] .count');
             const n = openFeedback();
             if (c) c.textContent = n || "";
@@ -789,6 +792,7 @@
   }
 
   function render() {
+    stopScanner(); // leaving Check-in (or redrawing it) turns the camera off
     Palette.apply(Palette.saved()); // a restored backup or a reset may have changed the colours
     if (!authReady) {
       app.innerHTML = `<div class="container" style="padding:64px 0"><p class="muted">Connecting…</p></div>`;
@@ -824,6 +828,7 @@
     const panel = document.getElementById("panel"), s = SCHEMAS[tab];
     if (tab === "dashboard") dashboard(panel);
     else if (tab === "feedback") feedback(panel);
+    else if (tab === "checkin") checkinPanel(panel);
     else if (tab === "admins") adminsPanel(panel);
     else if (tab === "photos") photoHealthPanel(panel);
     else if (tab === "backup") backup(panel);
@@ -1433,6 +1438,113 @@
     return refs;
   }
 
+  // ---- Check-in at the door: scan the QR tickets of events that have "QR check-in at the door" turned on ----
+  let stopScan = null, ciEvent = "";
+  function stopScanner() { if (stopScan) { try { stopScan(); } catch (e) {} stopScan = null; } }
+  function checkinPanel(p) {
+    const today = Store.todayStr();
+    const intro = "Scan each student's QR ticket at the door. It records the time they arrived. No phone? Find them by name below.";
+    const evs = (Store.get("events") || []).filter((e) => e.checkin && (e.reg || "site") === "site");
+    if (!evs.length) {
+      checkinPanel.refresh = null;
+      p.innerHTML = head("Check-in", intro) + `<div class="card ci-empty"><p><strong>No event uses QR check-in yet.</strong></p>
+        <p class="muted">Open an event in Events, tick <em>QR check-in at the door</em> under Registration, and save. Students who register after that get a QR ticket.</p>
+        <button class="btn btn-primary" type="button" id="ci-go">${icon("grid")} Go to Events</button></div>`;
+      document.getElementById("ci-go").onclick = () => go("events");
+      return;
+    }
+    const soon = evs.filter((e) => (e.end || e.start) >= today).sort((a, b) => a.start.localeCompare(b.start));
+    const past = evs.filter((e) => (e.end || e.start) < today).sort((a, b) => b.start.localeCompare(a.start));
+    const list = [...soon, ...past];
+    if (!list.some((e) => e.slug === ciEvent)) ciEvent = list[0].slug;
+    const ev = () => list.find((e) => e.slug === ciEvent);
+    const isFor = (f, e) => f.type === "Registration" && (f.eventSlug === e.slug || (!f.eventSlug && f.event === e.title));
+    const regs = () => (Store.get("feedback") || []).filter((f) => isFor(f, ev())).sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    const at = (iso) => { const d = new Date(iso), t = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+      return d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === today ? t : `${fmtDate(d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }))}, ${t}`; };
+    const who = (f) => [f.roll, f.branch, f.year].filter(Boolean).join(" · ");
+
+    p.innerHTML = head("Check-in", intro) + `
+      <div class="ci-pick"><label class="sr-only" for="ci-ev">Event</label>
+        <select class="select" id="ci-ev">${soon.length ? `<optgroup label="Coming up and today">${soon.map((e) => `<option value="${esc(e.slug)}">${esc(e.title)} · ${fmtRange(e.start, e.end)}</option>`).join("")}</optgroup>` : ""}${past.length ? `<optgroup label="Finished">${past.map((e) => `<option value="${esc(e.slug)}">${esc(e.title)} · ${fmtRange(e.start, e.end)}</option>`).join("")}</optgroup>` : ""}</select></div>
+      <div class="card ci-stat"><p class="ci-num"><strong id="ci-n">0</strong> of <span id="ci-t">0</span> arrived</p><div class="ci-bar" aria-hidden="true"><i id="ci-bar"></i></div></div>
+      <div class="ci-actions"><button class="btn btn-primary" type="button" id="ci-scan">${icon("eye")} Scan QR codes</button><button class="btn btn-outline" type="button" id="ci-csv">${icon("file")} Download list</button></div>
+      <div class="ci-cam" id="ci-cam" hidden><div class="ci-view"><video id="ci-video" playsinline muted></video><span class="ci-frame" aria-hidden="true"></span></div>
+        <div class="ci-result" id="ci-result" role="status" aria-live="assertive"><p class="muted small">Point the camera at a ticket.</p></div>
+        <button class="btn btn-outline btn-sm" type="button" id="ci-stop">Stop camera</button></div>
+      <div class="ci-find">${icon("search")}<input class="input" type="search" id="ci-q" placeholder="Find by name or roll number" aria-label="Find a student by name or roll number" autocomplete="off"></div>
+      <div id="ci-list" class="ci-list"></div>`;
+    const $ = (id) => document.getElementById(id);
+    $("ci-ev").value = ciEvent;
+
+    function draw() {
+      const r = regs(), q = $("ci-q").value.trim().toLowerCase(), n = r.filter((f) => f.checkedIn).length;
+      $("ci-n").textContent = n; $("ci-t").textContent = r.length; $("ci-bar").style.width = r.length ? `${(100 * n) / r.length}%` : "0";
+      const shown = q ? r.filter((f) => `${f.name || ""} ${f.roll || ""}`.toLowerCase().includes(q)) : r;
+      $("ci-list").innerHTML = !r.length ? `<p class="muted">Nobody has registered for this event yet.</p>` : !shown.length ? `<p class="muted">No one matches "${esc(q)}".</p>` :
+        shown.slice(0, 300).map((f) => `<div class="ci-row${f.checkedIn ? " in" : ""}"><div class="ci-who"><strong>${esc(f.name || "No name")}</strong><span>${esc(who(f))}</span></div>
+          ${f.checkedIn ? `<span class="ci-when">${icon("check")} ${at(f.checkedIn)}</span><button class="btn btn-ghost btn-sm" type="button" data-undo="${esc(f.id)}" aria-label="Undo check-in for ${esc(f.name || "")}">Undo</button>`
+            : `<button class="btn btn-outline btn-sm" type="button" data-in="${esc(f.id)}">Check in</button>`}</div>`).join("") +
+        (shown.length > 300 ? `<p class="muted small">Showing 300 of ${shown.length}. Type a name to find someone.</p>` : "");
+    }
+    checkinPanel.refresh = () => { if (document.getElementById("ci-list")) draw(); };
+    draw();
+    $("ci-ev").onchange = (e) => { ciEvent = e.target.value; draw(); say(null); };
+    $("ci-q").oninput = draw;
+    $("ci-list").onclick = async (e) => {
+      const b = e.target.closest("[data-in],[data-undo]"); if (!b) return;
+      const on = !!b.dataset.in, id = b.dataset.in || b.dataset.undo, f = regs().find((x) => x.id === id);
+      if (!on && !confirm(`Undo the check-in for ${f ? f.name : "this student"}?`)) return;
+      b.disabled = true;
+      const r = await Store.inbox.setCheckin(id, on);
+      if (r === "already") { await Store.inbox.load().catch(() => {}); UI.toast(`${f ? f.name : "They"} had just been checked in`); }
+      else if (!r) UI.toast(Store.lastError() || "Couldn't save. Try again.");
+      else UI.toast(on ? `${f ? f.name : "Student"} checked in` : "Check-in undone");
+      draw();
+    };
+
+    // what the door sees after each scan
+    function say(kind, title, line) {
+      const box = $("ci-result"); if (!box) return;
+      if (!kind) { box.className = "ci-result"; box.innerHTML = `<p class="muted small">Point the camera at a ticket.</p>`; return; }
+      box.className = `ci-result ${kind}`;
+      box.innerHTML = `<span class="ci-mark">${icon(kind === "ok" ? "check" : "x")}</span><div><strong>${esc(title)}</strong><p>${esc(line)}</p></div>`;
+      if (navigator.vibrate) navigator.vibrate(kind === "ok" ? 60 : [60, 80, 60]);
+    }
+    let busy = false;
+    async function onCode(text) {
+      if (busy) return; busy = true;
+      try {
+        const id = Checkin.parse(text);
+        if (!id) return say("bad", "Not a council ticket", "This QR code isn't from the council's website.");
+        const find = () => (Store.get("feedback") || []).find((x) => x.id === id && x.type === "Registration");
+        let f = find();
+        if (!f && Store.mode === "supabase") { await Store.inbox.load().catch(() => {}); f = find(); } // registered a moment ago
+        if (!f) return say("bad", "Ticket not found", "No registration has this code. Find the student by name below.");
+        const e = ev(), line = who(f);
+        if (!isFor(f, e)) return say("warn", f.name || "Wrong event", `This ticket is for ${f.event || "another event"}, not ${e.title}.`);
+        if (f.checkedIn) return say("warn", f.name || "Already in", `Already checked in at ${at(f.checkedIn)}. ${line}`);
+        const r = await Store.inbox.setCheckin(f.id, true);
+        if (r === "ok") say("ok", f.name || "Checked in", `Checked in. ${line}`);
+        else if (r === "already") { await Store.inbox.load().catch(() => {}); const g = find(); say("warn", f.name || "Already in", `Already checked in${g && g.checkedIn ? ` at ${at(g.checkedIn)}` : ""}. ${line}`); }
+        else say("bad", "Not saved", Store.lastError() || "Couldn't save. Check the internet and scan again.");
+      } finally { busy = false; draw(); }
+    }
+    $("ci-scan").onclick = async () => {
+      const b = $("ci-scan"); b.disabled = true; $("ci-cam").hidden = false; say(null);
+      try { stopScanner(); stopScan = await Checkin.scanner($("ci-video"), onCode); b.hidden = true; $("ci-cam").scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+      catch (err) { $("ci-cam").hidden = true; UI.toast(err.message || "Couldn't open the camera."); }
+      b.disabled = false;
+    };
+    $("ci-stop").onclick = () => { stopScanner(); $("ci-cam").hidden = true; $("ci-scan").hidden = false; };
+    $("ci-csv").onclick = () => {
+      const e = ev(), cell = (v) => { let t = String(v ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      const rows = [["Name", "Roll number", "Branch and year", "Email", "Phone", "Registered on", "Arrived at"], ...regs().map((f) => [f.name, f.roll, [f.branch, f.year].filter(Boolean).join(", "), f.email, f.phone, f.date, f.checkedIn ? at(f.checkedIn) : ""])];
+      const blob = new Blob(["﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${e.slug}-check-in.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+  }
+
   async function photoHealthPanel(p) {
     p.innerHTML = head("Photo check & cleanup", "Checks every photo used across the site for missing/broken links, and finds uploaded files in Supabase Storage that are no longer used.") +
       `<p class="muted">Scanning site images${Store.mode === "supabase" ? " and Supabase Storage" : ""}…</p>`;
@@ -1743,7 +1855,7 @@
     const hint = f.hint ? `<p class="muted small adm-hint">${f.hint}</p>` : "";
     if (f.type === "photos") return photosHtml(f);
     if (f.type === "photo") return photoHtml(f);
-    if (f.type === "checkbox") return `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""}> ${f.label}</label>`;
+    if (f.type === "checkbox") return `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""}> ${f.label}</label>${hint}`;
     let input;
     if (f.type === "select") {
       const o = typeof f.options === "function" ? f.options() : f.options;
