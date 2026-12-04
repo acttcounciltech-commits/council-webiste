@@ -49,6 +49,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261230a">
+  <link rel="preload" href="assets/fonts/zinova.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="assets/css/hero-name.css?v=20261204a">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
@@ -56,7 +58,7 @@
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230a"></script>
   <script src="assets/js/manta.js?v=20261225a" defer></script>
-  <script src="assets/js/mascot.js?v=20261204a" defer></script>
+  <script src="assets/js/mascot.js?v=20261204d" defer></script>
   <script src="assets/js/hero-lines.js?v=20261227a" defer></script>
   <script src="assets/js/hero-crowd.js?v=20261225a" defer></script>
   <script src="assets/js/popup.js?v=20261226a" defer></script>
@@ -81,12 +83,12 @@
     <div class="container hero-content">
       <div class="hero-main">
         <div class="hero-text">
-          <span class="hero-kicker"><span class="hk-line" aria-hidden="true"></span><span>Student-led initiative <span class="hk-sep">•</span> <span class="hk-col">Chaitanya Engineering College</span></span></span>
-          <h1 class="hero-title split-me">Explore Ideas. Embrace Technology. Advance Together</h1>
-          <p class="hero-sub" id="hero-sub"></p>
+          <h1 class="hero-title hn">CEC ACTT Council</h1>
+          <span class="hn-rule" aria-hidden="true"></span>
+          <p class="hn-tag" id="hero-tagline"><span class="hn-p" style="--j:0">Explore <em>Ideas</em>.</span> <span class="hn-p" style="--j:1">Embrace <em>Technology</em>.</span> <span class="hn-p" style="--j:2">Advance <em>Together</em>.</span></p>
           <div class="hero-actions">
-            <a class="btn btn-hero" href="events">Explore Events</a>
-            <a class="btn btn-glass" href="about">Discover Our Council</a>
+            <a class="btn btn-hero" href="events"><span class="hn-sheen" aria-hidden="true"></span><span class="hn-label">Explore Events</span><span class="hn-dot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+            <a class="btn btn-glass" href="about"><span class="hn-fill" aria-hidden="true"></span><span class="hn-edge" aria-hidden="true"></span><span class="hn-label">Discover Our Council</span></a>
           </div>
         </div>
       </div>
@@ -99,6 +101,7 @@
       <button type="button" role="radio" data-w="snow" aria-checked="false" title="Snow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4.9 7l14.2 10M4.9 17l14.2-10M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg><span>Snow</span></button>
     </div>
   </section>
+  <script src="assets/js/hero-name.js?v=20261204a"></script>
 
   <!-- 2. What's on: events and notices together -->
   <section class="section" id="whats-on">
@@ -215,10 +218,13 @@
   const upcoming = Store.upcomingEvents();
 
   const siteCfg = Store.site();
-  // A headline typed in Admin wins; the first one the site came with does not count
-  if (siteCfg.heroTitle && !UI.isOldDefault(siteCfg.heroTitle)) document.querySelector(".hero-title").textContent = siteCfg.heroTitle;
-  document.getElementById("hero-sub").textContent = siteCfg.heroSub ||
-    `CEC ACTT Council brings together curious minds to explore emerging technologies, exchange knowledge, collaborate on ideas and create meaningful opportunities for learning, innovation and growth.`;
+  // The tagline under the council's name. A line typed in Admin ("Tagline under the name") wins;
+  // the last word of each sentence is coloured, e.g. "Explore Ideas." -> "Ideas"
+  const tagline = siteCfg.heroTitle && !UI.isOldDefault(siteCfg.heroTitle) ? siteCfg.heroTitle : "Explore Ideas. Embrace Technology. Advance Together";
+  document.getElementById("hero-tagline").innerHTML = String(tagline).trim().replace(/\.+$/, "").split(/\.\s+/).filter(Boolean).map((part, j) => {
+    const m = /^([\s\S]*\s)?(\S+)$/.exec(part.trim());
+    return `<span class="hn-p" style="--j:${j}">${esc((m && m[1]) || "")}<em>${esc(m ? m[2] : part)}</em>.</span>`;
+  }).join(" ");
 
   // Next event in the hero: the same ticket as the Events page, with a live countdown
   const side = document.getElementById("hero-side");

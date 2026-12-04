@@ -301,6 +301,7 @@
     const box = { right: [r.right + 14, r.top + r.height * .62 - h], left: [r.left - 14 - w, r.top + r.height * .62 - h], "right-low": [r.right + 14, r.top + r.height * .38], "left-low": [r.left - 14 - w, r.top + r.height * .38], "top-right": [r.left + 6, r.top - 12 - h], "top-left": [r.right - 6 - w, r.top - 12 - h], "bottom-right": [r.left + 6, r.bottom + 16 - drop], "bottom-left": [r.right - 6 - w, r.bottom + 16 - drop] };
     const roof = here && here.modal ? 14 : navEnd() + 14, floor = vh - floorPad();
     const avoid = [$(".pop-launch.show"), $(".to-top.show"), $(".announce")].filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
+    const keys = [...document.querySelectorAll("#hero .hero-actions .btn")].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect()); // the Home buttons: never under the bubble, but it may sit close to them
     const f = here === FIELD && FIELD.f; if (f) avoid.push(f.getBoundingClientRect()); // never over the words being typed
     let best = "right", bestDx = 0, bestDy = 0, cost = 1e9;
     for (const k in box) {
@@ -309,10 +310,12 @@
       if (/^[rl]/.test(k)) dy = y < roof ? roof - y : Math.min(0, floor - y - h);
       if (f && !FIELD.inside && /^[rl]/.test(k)) dy = Math.min(dy, f.getBoundingClientRect().top - 5 - h - y);
       if (/^[tb]/.test(k)) dx = x < 8 ? 8 - x : Math.min(0, vw - 8 - w - x);
+      if (keys.length && /^[rl]/.test(k)) dx = x < 6 ? 6 - x : Math.min(0, vw - 6 - w - x); // on Home, slide a side bubble in to fit rather than cover a button
       const fx = x + dx, fy = y + dy;
+      const onHim = /^[rl]/.test(k) ? Math.max(0, k[0] === "r" ? r.right - fx : fx + w - r.left) : 0; // how far it then reaches over Acto himself
       const out = (fx < 6 ? 6 - fx : 0) + (fx + w > vw - 6 ? fx + w - vw + 6 : 0) + (fy < roof - 1 ? roof - fy : 0) + (fy + h > floor + 1 ? fy + h - floor : 0);
-      const gap = f ? 2 : 12, hitCorner = avoid.some((b) => fx < b.right + gap && fx + w > b.left - gap && fy < b.bottom + gap && fy + h > b.top - gap) ? 500 : 0;
-      const c = hitCorner + out * 100 + covered(fx, fy, w, h, 6, 3) * 10 + (/^[tb]/.test(k) ? 1 : 0);
+      const gap = f ? 2 : 12, hitCorner = avoid.some((b) => fx < b.right + gap && fx + w > b.left - gap && fy < b.bottom + gap && fy + h > b.top - gap) || keys.some((b) => fx < b.right + 2 && fx + w > b.left - 2 && fy < b.bottom + 2 && fy + h > b.top - 2) ? 500 : 0;
+      const c = hitCorner + out * 100 + onHim * 12 + covered(fx, fy, w, h, 6, 3) * 10 + (/^[tb]/.test(k) ? 1 : 0);
       if (c < cost) { cost = c; best = k; bestDx = dx; bestDy = dy - (k[0] === "b" ? drop : 0); }
     }
     el.dataset.at = best;
