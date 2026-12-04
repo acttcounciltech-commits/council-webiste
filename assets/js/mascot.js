@@ -30,6 +30,18 @@
     roles: (D.volunteerRoles || []).length,
     faqs: (D.faqs || []).length
   });
+  // "1 event", "9 events", "no events": so Acto never says "1 events" or "0 opportunities"
+  const many = (n, one, more) => (n === 0 ? `no ${more}` : n === 1 ? `1 ${one}` : `${n} ${more}`);
+  const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} & ${xs[xs.length - 1]}`);
+  const welcome = (c) => {
+    const got = [[c.upcoming, "event", "events"], [c.notices, "notice", "notices"], [c.opps, "opportunity", "opportunities"]].filter((x) => x[0]);
+    if (!got.length) return "Welcome to CEC ACTT Council — have a look around.";
+    return `Welcome to CEC ACTT Council — ${andList(got.map((x) => many(...x)))} ${got.length === 1 && got[0][0] === 1 ? "awaits" : "await"}.`;
+  };
+  const whatsOn = (c) => {
+    const got = [many(c.upcoming, "upcoming event", "upcoming events"), many(c.notices, "campus update", "campus updates")].filter((x) => !x.startsWith("no "));
+    return got.length ? `What's On: ${andList(got)} — tap a card!` : "What's On: new events & campus updates appear here soon.";
+  };
   const socialItems = () => (((S && S.site ? S.site() : D.site) || {}).socials || []).filter((x) => x && x.label && !/college/i.test(x.label));
   const socialList = () => {
     const names = socialItems().map((x) => x.label.trim()).filter(Boolean);
@@ -63,18 +75,18 @@
         : "Hello! I'm Acto. Read this campus story, see the author profile, and tap any photo to open the light-box viewer.";
     }
     const map = {
-      index: `Hello! I'm Acto. Welcome to CEC ACTT Council — ${c.upcoming} events, ${c.notices} notices & ${c.opps} opportunities await.`,
-      about: `Hello! I'm Acto. Explore ${c.councils} student councils, secretaries & 8 CEC branches here.`,
+      index: `Hello! I'm Acto. ${welcome(c)}`,
+      about: `Hello! I'm Acto. Explore ${many(c.councils, "student council", "student councils")}, secretaries & 8 CEC branches here.`,
       "office-bearers": "Hello! I'm Acto. Switch academic years or call/email any office bearer directly.",
       faculty: "Hello! I'm Acto. Meet the faculty advisors mentoring CEC ACTT Council's teams.",
-      events: `Hello! I'm Acto. Filter ${c.events} events & workshops, or open Calendar view.`,
+      events: c.events ? `Hello! I'm Acto. Filter ${many(c.events, "event", "events")} & workshops, or open Calendar view.` : "Hello! I'm Acto. New events & workshops appear here soon — or open Calendar view.",
       calendar: "Hello! I'm Acto. Colour-coded campus dates by council — tap any event for info.",
-      gallery: `Hello! I'm Acto. Browse ${c.photos} campus photos by tab, or tap any photo to zoom.`,
-      blog: `Hello! I'm Acto. Read ${c.posts} campus stories, tech explainers & hackathon recaps.`,
-      notices: `Hello! I'm Acto. ${c.notices} official notices — pinned circulars stay right on top.`,
-      opportunities: `Hello! I'm Acto. ${c.opps} open internships, hackathons & scholarships listed by due date.`,
-      help: `Hello! I'm Acto. Check ${c.faqs} campus FAQs or message a council officer anonymously.`,
-      join: `Hello! I'm Acto. ${c.roles} volunteer roles & council teams — all branches welcome!`,
+      gallery: c.photos ? `Hello! I'm Acto. Browse ${many(c.photos, "campus photo", "campus photos")} by tab, or tap any photo to zoom.` : "Hello! I'm Acto. Campus photos appear here soon.",
+      blog: c.posts ? `Hello! I'm Acto. Read ${many(c.posts, "campus story", "campus stories")}, tech explainers & hackathon recaps.` : "Hello! I'm Acto. Campus stories, tech explainers & hackathon recaps appear here soon.",
+      notices: c.notices ? `Hello! I'm Acto. ${many(c.notices, "official notice", "official notices")} — pinned circulars stay right on top.` : "Hello! I'm Acto. No official notices right now — check back soon.",
+      opportunities: c.opps ? `Hello! I'm Acto. ${many(c.opps, "open opportunity", "open internships, hackathons & scholarships")} listed by due date.` : "Hello! I'm Acto. No open opportunities right now — new internships & scholarships appear here by due date.",
+      help: c.faqs ? `Hello! I'm Acto. Check ${many(c.faqs, "campus FAQ", "campus FAQs")} or message a council officer anonymously.` : "Hello! I'm Acto. Message a council officer anonymously — campus FAQs appear here soon.",
+      join: c.roles ? `Hello! I'm Acto. ${many(c.roles, "volunteer role", "volunteer roles")} & council teams — all branches welcome!` : "Hello! I'm Acto. Council teams are open to all branches — volunteer roles appear here soon.",
       community: "Hello! I'm Acto. Student projects, achievements & Student's Guide links live here.",
     };
     return map[key] || "Hello! I'm Acto, the council's owl.";
@@ -83,7 +95,7 @@
     const c = counts();
     const pageTips = {
       index: [
-        `Home of CEC ACTT Council: ${c.councils} student councils serving CEC, Kommadi.`,
+        `Home of CEC ACTT Council: ${many(c.councils, "student council", "student councils")} serving CEC, Kommadi.`,
         "Scroll down for What's On, Opportunities, Campus Stories & Semester Timeline.",
         "Switch hero weather (Sunny, Rain, Snow) or tap Alerts at the bottom right.",
       ],
@@ -143,7 +155,7 @@
       ],
     };
     return (pageTips[key] || []).concat([
-      `Live snapshot: ${c.upcoming} upcoming events, ${c.notices} notices, ${c.opps} opportunities.`,
+      `Live snapshot: ${many(c.upcoming, "upcoming event", "upcoming events")}, ${many(c.notices, "notice", "notices")}, ${many(c.opps, "opportunity", "opportunities")}.`,
       `Follow CEC ACTT Council on ${socialList()} — links are in the footer!`,
       "Press Ctrl + K (or '/') anytime to search events, notices, leaders & FAQs.",
       "Tap the sun/moon icon for Dark Mode, or 'Hide Acto' to hide me anytime.",
@@ -155,7 +167,7 @@
   // the places he likes, in page order: what he stands by, where, and what he says there
   const PLACES = [
     { id: "modal", modal: true, at: () => $(".modal.open #reg-form") && $(".modal.open .modal-box"), spots: ["side-r", "side-l"], say: "Fill in your name, roll number, branch & email to register.", label: "Start", act: focus("#r-name") },
-    { id: "hero", at: () => lastOf("#hero .hero-actions .btn"), spots: ["perch", "right", "left", "under"], say: () => `Explore ${counts().upcoming} upcoming events, notices & campus stories.`, label: "See events", act: go("events") },
+    { id: "hero", at: () => lastOf("#hero .hero-actions .btn"), spots: ["perch", "right", "left", "under"], say: () => { const n = counts().upcoming; return n ? `Explore ${many(n, "upcoming event", "upcoming events")}, notices & campus stories.` : "Explore events, notices & campus stories."; }, label: "See events", act: go("events") },
     { id: "head", at: () => $(".page-header .container"), box: () => $(".page-header .has-panel > :last-child"), spots: ["top", "corner", "title"], say: () => helloFor(pageKey) },
     { id: "reg", at: () => { const b = $("#reg-btn"); return b && b.offsetWidth && !b.disabled && b; }, spots: ["right", "left", "top"], say: "Spots open — register with your roll number and email.", label: "Register", act: () => $("#reg-btn").click() },
     {
@@ -558,13 +570,13 @@
     if (active.matches("#hero, .page-header")) return { key: `${pageKey}:top`, text: bare(helloFor(pageKey)), noAct: true };
     const id = active.id || [...active.querySelectorAll("[id]")].map((x) => x.id).find((x) => /^(whats-on|opps|posts|about|timeline|gallery|story|vision|mission|principles|what-we-do|leadership|departments|up|now-block|past|moments|highlights|projects|achievements|voices|share|guide|faq|ask|volunteer|apply|contact|featured|view|people|list|photos)$/.test(x)) || "";
     const MAP = {
-      "whats-on": `What's On: ${c.upcoming} upcoming events & ${c.notices} campus updates — tap a card!`,
-      events: `What's On: ${c.upcoming} upcoming events & ${c.notices} campus updates — tap a card!`,
-      opps: `Opportunities: ${c.opps} open internships, challenges & fellowships.`,
-      posts: `Campus Stories: ${c.posts} student articles, AI explainers & event recaps.`,
-      about: `About Us: CEC ACTT Council connects 8 engineering branches across ${c.councils} councils.`,
-      timeline: `Semester at a Glance: ${c.events} events mapped month by month.`,
-      gallery: `Campus Moments: explore ${c.photos} photos or tap Gallery to filter by activity.`,
+      "whats-on": whatsOn(c),
+      events: whatsOn(c),
+      opps: c.opps ? `Opportunities: ${many(c.opps, "open opportunity", "open internships, challenges & fellowships")}.` : "Opportunities: new internships & fellowships appear here soon.",
+      posts: c.posts ? `Campus Stories: ${many(c.posts, "student article", "student articles")}, AI explainers & event recaps.` : "Campus Stories: student articles & event recaps appear here soon.",
+      about: `About Us: CEC ACTT Council connects 8 engineering branches across ${many(c.councils, "council", "councils")}.`,
+      timeline: c.events ? `Semester at a Glance: ${many(c.events, "event", "events")} mapped month by month.` : "Semester at a Glance: events appear here month by month.",
+      gallery: c.photos ? `Campus Moments: explore ${many(c.photos, "photo", "photos")} or tap Gallery to filter by activity.` : "Campus Moments: tap Gallery to see campus photos.",
       story: `Our Story: CEC ACTT Council brings all 8 branches together at CEC, Kommadi.`,
       vision: "Our Vision: build an active culture of learning, innovation & collaboration.",
       mission: "Our Mission: student-run events, workshops & open communication with management.",
@@ -575,30 +587,30 @@
       up: "Upcoming Events: pick a tab above or open any card for venue & registration.",
       "now-block": "Happening Now: live campus sessions & events running right now.",
       past: "Past Events: tap completed events to read full photo-story highlights.",
-      moments: `Photo Gallery: filter ${c.photos} photos by Events, Workshops, Competitions or Guests.`,
+      moments: c.photos ? `Photo Gallery: filter ${many(c.photos, "photo", "photos")} by Events, Workshops, Competitions or Guests.` : "Photo Gallery: campus photos appear here soon.",
       highlights: "Journey Highlights: curated photo recaps of major CEC ACTT Council events.",
       projects: "Project Showcase: student-built tech, hardware & software projects at CEC.",
       achievements: "Achievements: Smart India Hackathon teams, sports medals & NSS honours.",
       voices: "Student Voices: stories from members on how the council helped them grow.",
       share: pageKey === "community" && "Contribute: share an idea, project, article, or event photo album.",
       guide: "Student's Guide: quick portals for Exam Section, Library, Hostel, Canteen & T&P.",
-      faq: `FAQs: ${c.faqs} common answers on events, certificates, council rules & feedback.`,
+      faq: c.faqs ? `FAQs: ${many(c.faqs, "common answer", "common answers")} on events, certificates, council rules & feedback.` : "FAQs: answers on events, certificates & council rules appear here soon.",
       ask: "Ask the Council: message an office bearer (anonymous mode keeps email hidden).",
-      volunteer: `Volunteer Roles: ${c.roles} open teams — tap Apply on any card to pre-fill.`,
+      volunteer: c.roles ? `Volunteer Roles: ${many(c.roles, "open team", "open teams")} — tap Apply on any card to pre-fill.` : "Volunteer Roles: new teams appear here soon.",
       apply: "Join Us: pick a council team or volunteer role — only name & email needed.",
       contact: "Contact Info: CEC council office timings, key officers & official socials.",
-      featured: `Featured Story: tap above for ${c.posts} student stories, or filter by category.`,
+      featured: c.posts > 1 ? `Featured Story: tap above for ${c.posts} student stories, or filter by category.` : "Featured Story: tap above to read it.",
       photos: "Story Photos: tap any photo here to browse full-screen with captions.",
       view: "Campus Calendar: switch Month/List view or click an event for full details.",
       people: pageKey === "faculty" ? "Faculty Advisors: coordinators mentoring our 6 student councils." : "Office Bearers: switch year tabs above or tap Phone/Email to reach out.",
-      list: pageKey === "notices" ? `Official Notices: ${c.notices} notices — pinned items stay on top.` : `Open Opportunities: ${c.opps} listings sorted by upcoming deadlines.`
+      list: pageKey === "notices" ? (c.notices ? `Official Notices: ${many(c.notices, "notice", "notices")} — pinned items stay on top.` : "Official Notices: none right now — check back soon.") : (c.opps ? `Open Opportunities: ${many(c.opps, "listing", "listings")} sorted by upcoming deadlines.` : "Open Opportunities: none right now — check back soon.")
     };
     const key = `${pageKey}:${id || (active.classList.contains("who-block") ? "who" : active.className.split(" ")[0]) || "sec"}`;
     if (active.classList.contains("who-block")) return { key: `${pageKey}:who`, text: "Who to talk to: pick an issue to open the responsible secretary's profile.", noAct: true };
     if (id && MAP[id]) return { key, text: MAP[id], noAct: true };
-    if (active.querySelector(".more-events")) return { key: `${pageKey}:more`, text: `More Upcoming Events: explore ${c.upcoming} upcoming campus activities.`, noAct: true };
+    if (active.querySelector(".more-events")) return { key: `${pageKey}:more`, text: c.upcoming ? `More Upcoming Events: explore ${many(c.upcoming, "upcoming campus activity", "upcoming campus activities")}.` : "More Events: explore what the council has planned.", noAct: true };
     if (active.querySelector("#photos")) return { key: `${pageKey}:photos`, text: "Story Photos: tap any photo here to browse full-screen with captions.", noAct: true };
-    if (active.classList.contains("post-more-sec")) return { key: `${pageKey}:more-posts`, text: `More Stories: explore all ${c.posts} campus stories and event reports.`, noAct: true };
+    if (active.classList.contains("post-more-sec")) return { key: `${pageKey}:more-posts`, text: c.posts > 1 ? `More Stories: explore all ${c.posts} campus stories and event reports.` : "More Stories: explore campus stories and event reports.", noAct: true };
     if (pageKey === "event" && S && S.findEvent) {
       const ev = S.findEvent(slugNow());
       if (ev) return { key: `${pageKey}:detail`, text: `${ev.title} (${ev.venue || "CEC"}) — check schedule, Google Calendar & sharing options.`, noAct: true };
