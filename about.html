@@ -33,7 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261205a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261205b">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
@@ -224,13 +224,89 @@
     </article>`;
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Pull a card on its strap with a finger, mouse or pen: it follows from the top of the strap, the strap stretches,
+  // and when let go it springs back, swings and settles. A tap still turns it over. On a phone a sideways swipe still moves the
+  // leaders row (the browser keeps those), and a finger moving up still scrolls the page.
+  function stretchy(hang) {
+    const strap = hang.querySelector(".id-strap"), card = hang.querySelector(".id-card"), stage = hang.parentElement;
+    let ang = 0, va = 0, s = 0, vs = 0, tw = 0, raf = 0, last = 0, g = null;
+    const MAXA = 16, MAXS = 46;
+    const soft = (x, m) => m * Math.tanh(x / m);
+    const tilt = (x, y) => -Math.atan2(x, y) * 180 / Math.PI; // the strap's angle when the card is held at x, y from its top (CSS turns clockwise)
+    const put = () => {
+      hang.style.rotate = ang.toFixed(2) + "deg";
+      hang.style.setProperty("--pull", s.toFixed(1) + "px");
+      hang.style.setProperty("--pull-k", (1 + s / (strap.offsetHeight || 84)).toFixed(3));
+      card.style.setProperty("--ry", tw.toFixed(2) + "deg");
+    };
+    const rest = () => { ang = va = s = vs = tw = 0; hang.style.rotate = ""; hang.style.removeProperty("--pull"); hang.style.removeProperty("--pull-k"); card.style.removeProperty("--ry"); hang.classList.remove("held", "springing"); raf = 0; };
+    const spring = (t) => { // two damped springs: the swing and the stretch
+      const dt = Math.min(.034, (t - (last || t - 16)) / 1000); last = t;
+      va += (-150 * ang - 4.2 * va) * dt; ang += va * dt;
+      vs += (-320 * s - 20 * vs) * dt; s += vs * dt;
+      tw += (-tw * 9) * dt; tw = Math.max(-18, Math.min(18, tw - va * .004));
+      put();
+      if (Math.abs(ang) + Math.abs(va) * .03 + Math.abs(s) * .5 + Math.abs(vs) * .02 > .03) raf = requestAnimationFrame(spring); else rest();
+    };
+    const pivot = () => { const r = stage.getBoundingClientRect(); return [r.left + hang.offsetLeft + hang.offsetWidth / 2, r.top + hang.offsetTop]; };
+    let scroller = null; // a finger moving up: the page scrolls instead
+    hang.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || !hang.classList.contains("landed")) return;
+      cancelAnimationFrame(raf); raf = 0; hang.classList.remove("swing", "springing");
+      const [px, py] = pivot(), gx = e.clientX - px, gy = e.clientY - py;
+      g = { id: e.pointerId, type: e.pointerType, x0: e.clientX, y0: e.clientY, a0: tilt(gx, gy) - ang, d0: Math.hypot(gx, gy) - s, mode: e.pointerType === "touch" ? "" : "pull", hist: [] };
+      scroller = null;
+    });
+    hang.addEventListener("pointermove", (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+      if (!g.mode) { // a finger: decide what it wants once it has moved a little
+        if (Math.hypot(dx, dy) < 8) return;
+        g.mode = dy < 0 && -dy > Math.abs(dx) * .8 ? "scroll" : "pull";
+        if (g.mode === "scroll") scroller = { y: e.clientY, t: e.timeStamp, v: 0 };
+      }
+      if (g.mode === "scroll") {
+        const step = scroller.y - e.clientY, dt = Math.max(1, e.timeStamp - scroller.t);
+        scrollBy({ top: step, behavior: "instant" }); scroller.v = scroller.v * .6 + (step / dt) * 1000 * .4; scroller.y = e.clientY; scroller.t = e.timeStamp;
+        return;
+      }
+      if (!hang.classList.contains("held")) { // a real pull starts: no tap, and the card keeps following outside its box
+        if (g.type !== "touch" && Math.hypot(dx, dy) < 6) return;
+        hang.dataset.pulled = "1"; hang.classList.add("held");
+        try { hang.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      const [px, py] = pivot(), vx = e.clientX - px, vy = Math.max(20, e.clientY - py);
+      const a = soft(tilt(vx, vy) - g.a0, MAXA), extra = Math.hypot(vx, vy) - g.d0;
+      const ns = extra > 0 ? MAXS * (1 - Math.exp(-extra / 110)) : Math.max(-6, extra * .08);
+      g.hist.push([e.timeStamp, a, ns]); if (g.hist.length > 6) g.hist.shift();
+      tw = Math.max(-18, Math.min(18, tw * .7 + (a - ang) * 1.4));
+      ang = a; s = ns; put();
+    });
+    const up = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const was = g; g = null;
+      if (was.mode === "scroll") { const v = Math.max(-4000, Math.min(4000, scroller.v)); if (Math.abs(v) > 120) scrollBy({ top: v * .32, behavior: "smooth" }); return; }
+      if (!hang.classList.contains("held")) return; // a tap: the click turns it over
+      const h = was.hist, a = h[0], b = h[h.length - 1], dt = a && b && b[0] - a[0] > 0 ? (b[0] - a[0]) / 1000 : 0;
+      va = dt ? Math.max(-260, Math.min(260, (b[1] - a[1]) / dt)) : 0; vs = dt ? (b[2] - a[2]) / dt * .3 : 0;
+      hang.classList.remove("held"); hang.classList.add("springing"); last = 0; raf = requestAnimationFrame(spring);
+      setTimeout(() => delete hang.dataset.pulled, 400);
+    };
+    hang.addEventListener("pointerup", up);
+    hang.addEventListener("pointercancel", up);
+    hang.addEventListener("dragstart", (e) => e.preventDefault());
+  }
   const wire = (box) => box.querySelectorAll(".id-hang").forEach((hang) => {
     const card = hang.querySelector(".id-card");
     hang.addEventListener("animationend", () => { hang.classList.add("landed"); hang.classList.remove("swing"); });
-    card.addEventListener("click", () => { const on = card.classList.toggle("flipped"); card.setAttribute("aria-pressed", on); });
+    card.addEventListener("click", () => {
+      if (hang.dataset.pulled) { delete hang.dataset.pulled; return; } // that was a pull, not a tap
+      const on = card.classList.toggle("flipped"); card.setAttribute("aria-pressed", on);
+    });
     if (still) return;
+    stretchy(hang);
     card.addEventListener("pointerenter", (e) => {
-      if (!hang.classList.contains("landed") || hang.classList.contains("swing")) return;
+      if (e.pointerType !== "mouse" || !hang.classList.contains("landed") || hang.classList.contains("swing") || hang.classList.contains("held")) return;
       const r = card.getBoundingClientRect();
       hang.style.setProperty("--sw", (e.clientX < r.left + r.width / 2 ? -2.5 : 2.5) + "deg");
       hang.classList.add("swing");

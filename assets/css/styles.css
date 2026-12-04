@@ -1770,6 +1770,16 @@ body.loaded .hero-v2 .hero-rail { transition-delay: .44s; }
   0% { transform: rotate(0); } 25% { transform: rotate(var(--sw, 2.5deg)); } 50% { transform: rotate(calc(var(--sw, 2.5deg) * -.55)); }
   75% { transform: rotate(calc(var(--sw, 2.5deg) * .25)); } 100% { transform: rotate(0); }
 }
+/* pulling a card: the strap stretches from its top, the clip and card move down with it (about.html, stretchy) */
+.id-strap { transform-origin: 50% 0; scale: 1 var(--pull-k, 1); }
+.id-clip, .id-card { translate: 0 var(--pull, 0px); }
+.id-face img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .id-hang { touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .id-card { cursor: grab; }
+  .id-hang.held .id-card { cursor: grabbing; }
+  .id-hang.held .id-card, .id-hang.springing .id-card { transition: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .leader-card.in .id-hang, .leader-card.in .id-hang.landed.swing { animation: none; }
   .id-inner, .id-card { transition: none; }
