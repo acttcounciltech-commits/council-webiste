@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261229a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261229b">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
@@ -79,6 +79,7 @@
   const byDate = (k) => (a, b) => (a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : 0);
 
   // Lists that live inside a bigger section (for example the hero photos inside "site")
+  const AGES = [["0", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["older", "Older than 30 days"]];
   const regCountFor = (e, list) => (list || Store.get("feedback") || []).filter((f) => f.type === "Registration" && (f.eventSlug ? f.eventSlug === e.slug : f.event === e.title)).length;
   const whole = (name) => ({
     load: () => Store.get(name) || [],
@@ -128,11 +129,20 @@
         { k: "maxSeats", label: "Seat limit (optional)", type: "number", min: 1, max: 10000, step: 1, half: true, hint: "Leave empty for unlimited seats." }
       ],
       validate: (o) => (o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : o.regExtra && !o.regClose ? "Set the closing date first, then the extra time." : o.regExtra && o.regExtra <= o.regClose ? "Extra time must be later than the closing date." : o.regExtra && o.regExtra > (o.end || o.start) ? "Extra time can't go past the end of the event." : ""),
+      find: (e) => [UI.COUNCILS[e.council]?.name, fmtRange(e.start, e.end)],
+      filters: () => [
+        ["when", "Any time", [["up", "Upcoming"], ["month", "This month"], ["past", "Past"]], (e, v) => { const t = Store.todayStr(), end = e.end || e.start; return v === "up" ? end >= t : v === "past" ? end < t : e.start.slice(0, 7) <= t.slice(0, 7) && end.slice(0, 7) >= t.slice(0, 7); }],
+        ["council", "All councils", councilPick("events"), (e, v) => e.council === v],
+        ["type", "All kinds", pick("events", (e) => e.type), (e, v) => e.type === v],
+        ["reg", "Any registration", [["open", "Open now"], ["extra", "Extra time given"], ["closed", "Closed"], ["nodate", "No closing date"], ["link", "Through a link"], ["none", "No sign-up"]], (e, v) => {
+          const st = UI.regStatus(e)[0], way = e.reg || "site";
+          return v === "open" ? st === "open" : v === "closed" ? st === "closed" : v === "extra" ? st === "open" && UI.regEnd(e) !== (e.regClose || "") : v === "nodate" ? !!st && way !== "none" && !e.regClose : way === v; }]
+      ],
       heads: ["Event", "Date", "Kind", "Sign-ups"],
       columns: (e) => {
         const cnt = regCountFor(e), capTxt = e.maxSeats ? ` / ${e.maxSeats}` : "";
         return [withThumb(e.image, `<strong>${esc(e.title)}</strong>${sub(e.venue)}`), fmtRange(e.start, e.end), `<span class="tag plain">${esc(e.type || "Event")}</span>`,
-          `<span class="small">${(e.reg || "site") === "site" ? `${cnt}${capTxt}` : e.reg === "link" ? "Link" : "None"}${(e.end || e.start) < Store.todayStr() || !e.regClose ? "" : sub(UI.regClosed(e) ? `Closed ${fmtDate(UI.regEnd(e))}` : UI.regEnd(e) !== e.regClose ? `Extra time to ${fmtDate(UI.regEnd(e))}` : `Open to ${fmtDate(e.regClose)}`)}</span>`];
+          `<span class="small">${(e.reg || "site") === "site" ? (cnt ? `<button type="button" class="adm-regs" data-regs="${esc(e.title)}" title="See who signed up">${cnt}${capTxt}</button>` : `${cnt}${capTxt}`) : e.reg === "link" ? "Link" : "None"}${(e.end || e.start) < Store.todayStr() || !e.regClose ? "" : sub(UI.regClosed(e) ? `Closed ${fmtDate(UI.regEnd(e))}` : UI.regEnd(e) !== e.regClose ? `Extra time to ${fmtDate(UI.regEnd(e))}` : `Open to ${fmtDate(e.regClose)}`)}</span>`];
       },
       link: (e) => `event?slug=${encodeURIComponent(e.slug)}`
     },
@@ -148,6 +158,12 @@
         { k: "body", label: "Notice text", type: "textarea", required: true },
         { k: "link", label: "Attachment link (optional)", type: "url" },
         { k: "pinned", label: "Pin to top", type: "checkbox" }
+      ],
+      find: (n) => [fmtDate(n.date)],
+      filters: () => [
+        ["cat", "All categories", pick("notices", (n) => n.category), (n, v) => n.category === v],
+        ["pin", "Pinned or not", [["y", "Pinned"], ["n", "Not pinned"]], (n, v) => !!n.pinned === (v === "y")],
+        ["age", "Any date", AGES, (n, v) => recent(n.date, v)]
       ],
       heads: ["Notice", "Category", "Date"],
       columns: (n) => [`<strong>${esc(n.title)}</strong>${n.pinned ? ` <span class="tag tag-pinned plain">Pinned</span>` : ""}`, `<span class="tag plain">${esc(n.category)}</span>`, fmtDate(n.date)],
@@ -171,6 +187,12 @@
         { k: "photos", label: "Photos", type: "photos", ratio: RATIO.post }
       ],
       validate: (o) => (!o.photos.length ? "Add at least one photo." : ""),
+      find: (p) => [fmtDate(p.date)],
+      filters: () => [
+        ["cat", "All sections", pick("posts", (p) => p.category || "Event reports"), (p, v) => (p.category || "Event reports") === v],
+        ["by", "All writers", pick("posts", (p) => p.author), (p, v) => p.author === v],
+        ["age", "Any date", AGES, (p, v) => recent(p.date, v)]
+      ],
       heads: ["Post", "Section", "Date"],
       columns: (p) => [withThumb(UI.postCover(p), `<strong>${esc(p.title)}</strong>${sub(p.author)}`), `<span class="tag plain">${esc(p.category || "Event reports")}</span>`, fmtDate(p.date)],
       link: (p) => `post?slug=${encodeURIComponent(p.slug)}`
@@ -216,6 +238,7 @@
       validate: (o) => (o.start && o.end && o.end < o.start ? "\"Show until\" can't be before \"Show from\"." : o.button && !o.link ? "Add a link for the button, or clear the button text." : ""),
       formPreview: true,
       preview: (a) => Popup.open([a], { preview: true }),
+      filters: () => [["st", "Any status", ["Showing", "Scheduled", "Ended", "Off"].map((x) => [x, x]), (a, v) => { const t = Store.todayStr(); return v === (!a.active ? "Off" : a.start && a.start > t ? "Scheduled" : a.end && a.end < t ? "Ended" : "Showing"); }]],
       heads: ["Announcement", "Dates", "Time", "Status"],
       columns: (a) => {
         const t = Store.todayStr();
@@ -234,6 +257,11 @@
         { k: "caption", label: "Caption", required: true },
         { k: "council", label: "Council", type: "select", options: councilOpts, half: true },
         { k: "kind", label: "Gallery tab", type: "select", half: true, options: () => [{ value: "", label: "Choose from the caption" }, ...UI.GALLERY_KINDS.map(([k, l]) => ({ value: k, label: l }))] }
+      ],
+      find: (g) => [UI.COUNCILS[g.council]?.name],
+      filters: () => [
+        ["council", "All councils", councilPick("gallery"), (g, v) => g.council === v],
+        ["tab", "All gallery tabs", UI.GALLERY_KINDS, (g, v) => UI.galleryKind(g) === v]
       ],
       heads: ["Photo", "Council"],
       columns: (g) => [withThumb(g.src, `<strong>${esc(g.caption)}</strong>`), UI.councilTag(g.council)],
@@ -445,6 +473,11 @@
         { k: "deadline", label: "Last date to apply", type: "date", half: true, hint: "Leave empty if it changes every year." },
         { k: "featured", label: "Feature on the Home page", type: "checkbox" }
       ],
+      filters: () => [
+        ["type", "All kinds", pick("opportunities", (o) => o.type), (o, v) => o.type === v],
+        ["due", "Any deadline", [["soon", "Closing in 10 days"], ["open", "Still open"], ["closed", "Closed"], ["none", "No fixed date"]], (o, v) => { const t = Store.todayStr(); return v === "none" ? !o.deadline : v === "closed" ? !!o.deadline && o.deadline < t : v === "open" ? !o.deadline || o.deadline >= t : !!o.deadline && o.deadline >= t && (UI.parseDate(o.deadline) - UI.parseDate(t)) / 864e5 <= 10; }],
+        ["home", "Home page or not", [["y", "On the Home page"], ["n", "Not on the Home page"]], (o, v) => !!o.featured === (v === "y")]
+      ],
       heads: ["Opportunity", "Kind", "Deadline"],
       columns: (o) => [`<strong>${esc(o.title)}</strong>${o.featured ? ` <span class="tag tag-pinned plain">Home</span>` : ""}${sub(o.org)}`, `<span class="tag plain">${esc(o.type)}</span>`,
         `<span class="small">${o.deadline ? (o.deadline < Store.todayStr() ? `Closed ${fmtDate(o.deadline)}` : fmtDate(o.deadline)) : "No fixed date"}</span>`],
@@ -501,6 +534,7 @@
         { k: "topic", label: "Topic", required: true, half: true, placeholder: "Events, Council, Feedback, Campus..." },
         { k: "a", label: "Answer", type: "textarea", required: true }
       ],
+      filters: () => [["topic", "All topics", pick("faqs", (f) => f.topic), (f, v) => f.topic === v]],
       heads: ["Question", "Topic"],
       columns: (f) => [`<strong>${esc(f.q)}</strong>`, `<span class="tag plain">${esc(f.topic)}</span>`],
       link: () => "help#faq"
@@ -515,6 +549,7 @@
         { k: "commitment", label: "Time needed", placeholder: "A few hours per event" },
         { k: "desc", label: "What they do", type: "textarea", required: true }
       ],
+      filters: () => [["council", "All councils", councilPick("volunteerRoles"), (r, v) => r.council === v]],
       heads: ["Role", "Council"],
       columns: (r) => [`<strong>${esc(r.title)}</strong>${sub(r.commitment)}`, UI.councilTag(r.council)],
       link: () => "join#volunteer"
@@ -777,12 +812,13 @@
         <a class="adm-side-link" href="/" target="_blank">${icon("external")}View site</a>
         <button id="logout">${icon("logout")}Sign out</button>
       </nav>
-      <section class="admin-main"><div id="adm-top"></div><div id="panel"></div></section></div>`;
+      <section class="admin-main"><div class="adm-find"><div class="af-q">${icon("search")}<input class="input" type="search" id="find" placeholder="Find anything in Admin" aria-label="Find anything in Admin" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list"></div><div class="find-list" id="find-list" role="listbox" aria-label="Results" hidden></div></div><div id="adm-top"></div><div id="panel"></div></section></div>`;
     renderTopBar();
     const signOut = async () => { await Store.auth.signOut(); await refreshSessionAndData(); render(); };
     app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
     document.getElementById("adm-pick").onchange = (e) => { if (e.target.value === "__logout") signOut(); else go(e.target.value); };
     document.getElementById("logout").onclick = signOut;
+    wireFind(groups);
     const panel = document.getElementById("panel"), s = SCHEMAS[tab];
     if (tab === "dashboard") dashboard(panel);
     else if (tab === "feedback") feedback(panel);
@@ -792,6 +828,51 @@
     else if (tab === "colours") AdminColours.panel(panel, { head, icon, esc, render });
     else if (s.kind === "form") formPanel(panel, tab);
     else table(panel, tab);
+  }
+
+  // ---- Find anything: sections, settings and every item, from one box ----
+  function wireFind(groups) {
+    const q = document.getElementById("find"), list = document.getElementById("find-list");
+    let hits = [], at = -1;
+    const search = (text) => {
+      const out = [], tabs = groups.flatMap(([, items]) => items);
+      tabs.forEach(([k, l, ic]) => {
+        const s = SCHEMAS[k], fields = s && s.kind === "form" ? (s.fields || []).map((f) => f.label || f.section).filter(Boolean) : [];
+        if (hasWords(plain(l), text)) out.push({ rank: 0, ic, title: l, sub: "Section", run: () => go(k) });
+        else if (fields.length && hasWords(plain(l + " " + fields.join(" ")), text)) out.push({ rank: 1, ic, title: fields.find((f) => hasWords(plain(f), text)) || l, sub: l, run: () => go(k) });
+        if (s && s.kind === "list") rowsOf(s).forEach(({ it, i }) => {
+          const name = it.q || it.name || it.title || it.caption || it.label || it.quote || "", byName = hasWords(plain(name), text);
+          if (byName || hasWords(wordsOf(it, s.find && s.find(it)), text)) out.push({ rank: byName ? 2 : 4, ic, title: name, sub: l, run: () => { go(k); edit(k, refOf(s, it, i)); } });
+        });
+      });
+      (Store.get("feedback") || []).forEach((f) => { if (hasWords(wordsOf(f), text)) out.push({ rank: 3, ic: "message", title: f.name || f.position || "Anonymous", sub: `Inbox: ${f.type}${f.event ? `, ${f.event}` : ""}`, run: () => { FILT.feedback = { q: text, v: {}, open: false }; fbFilter = "all"; fbPage = 1; go("feedback"); } }); });
+      return out.sort((a, b) => a.rank - b.rank);
+    };
+    const close = () => { list.hidden = true; at = -1; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); };
+    const mark = () => { [...list.querySelectorAll("button")].forEach((b, i) => { b.setAttribute("aria-selected", i === at); if (i === at) { b.scrollIntoView({ block: "nearest" }); q.setAttribute("aria-activedescendant", b.id); } }); };
+    const draw = () => {
+      const t = q.value.trim();
+      if (!t) return close();
+      const all = search(t); hits = all.slice(0, 8); at = hits.length ? 0 : -1;
+      list.innerHTML = hits.map((h, i) => `<button type="button" role="option" id="fh-${i}" data-h="${i}" tabindex="-1">${icon(h.ic)}<span><strong>${esc(h.title)}</strong><small>${esc(h.sub)}</small></span></button>`).join("") + `<p class="find-n">${all.length ? (all.length > 8 ? `The first 8 of ${all.length}. Type more to narrow it down.` : `${all.length} found`) : "Nothing found. Try another word."}</p>`;
+      list.hidden = false; q.setAttribute("aria-expanded", "true"); mark();
+    };
+    const open = (i) => {
+      const h = hits[i]; if (!h) return;
+      if (hasUnsavedFormEdits() && !confirm("Leave this screen? What you typed here has not been saved.")) return;
+      h.run();
+    };
+    q.oninput = draw;
+    q.onfocus = () => { if (q.value.trim() && list.hidden) draw(); };
+    q.onkeydown = (e) => {
+      if (e.key === "Escape") { if (!list.hidden) { e.preventDefault(); e.stopPropagation(); close(); } return; }
+      if (list.hidden) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (hits.length) { at = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length; mark(); } }
+      else if (e.key === "Enter") { e.preventDefault(); open(at); }
+    };
+    list.onmousedown = (e) => e.preventDefault(); // keep the keyboard open while tapping a result
+    list.onclick = (e) => { const b = e.target.closest("[data-h]"); if (b) open(+b.dataset.h); };
+    q.onblur = () => setTimeout(close, 120);
   }
 
   function hasUnsavedFormEdits() {
@@ -1091,14 +1172,68 @@
   const indexOf = (s, all, ref) => (s.id ? all.findIndex((x) => String(x[s.id]) === ref) : +ref);
   const nameOf = (it) => it.title || it.name || it.caption || it.label || "this item";
 
+  // ---- Search and filters. Every list with more than 5 items gets them; each remembers what was chosen until you leave Admin. ----
+  function pick(name, f) { return [...new Set((Store.get(name) || []).map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((x) => [x, x]); }
+  function councilPick(name) { const used = new Set((Store.get(name) || []).map((x) => x.council)); return SEED.councils.filter((c) => used.has(c.slug)).map((c) => [c.slug, UI.COUNCILS[c.slug]?.name || c.name]); }
+  const recent = (date, v) => { const n = Math.round((UI.parseDate(Store.todayStr()) - UI.parseDate(date)) / 864e5); return v === "older" ? n > 30 : n <= +v; };
+  const FILT = {}, stateOf = (name) => (FILT[name] ||= { q: "", v: {}, open: false });
+  const plain = (t) => String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function wordsOf(it, extra) { // all the text of an item, without addresses of pictures
+    const out = [], walk = (x, k, d) => {
+      if (x == null || /^(src|image|photo|photos|backdrop|id|slug)$/.test(k)) return;
+      if (typeof x === "string" || typeof x === "number") out.push(x); else if (typeof x === "object" && d < 3) Object.entries(x).forEach(([a, b]) => walk(b, a, d + 1));
+    };
+    walk(it, "", 0);
+    return plain(out.concat(extra || []).filter(Boolean).join(" "));
+  }
+  const hasWords = (hay, q) => plain(q).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+  function filterBar(name, defs, what) {
+    const st = stateOf(name), used = defs.filter(([k]) => st.v[k]).length;
+    return `<div class="adm-filter ${st.open ? "open" : ""}" role="search" aria-label="Find in ${esc(what)}">
+      <div class="af-q">${icon("search")}<input class="input" type="search" id="af-q" value="${esc(st.q)}" placeholder="Search ${esc(what)}" aria-label="Search ${esc(what)}" autocomplete="off" enterkeyhint="search"></div>
+      ${defs.length ? `<button class="btn btn-outline af-more" type="button" id="af-more" aria-expanded="${st.open}" aria-controls="af-sels">Filters<b id="af-used" ${used ? "" : "hidden"}>${used}</b></button>
+      <div class="af-sels" id="af-sels">${defs.map(([k, all, list]) => `<select class="select ${st.v[k] ? "on" : ""}" data-af="${k}" aria-label="${esc(all)}"><option value="">${esc(all)}</option>${list.map(([v, l]) => `<option value="${esc(v)}" ${st.v[k] === v ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`).join("")}</div>` : ""}
+      <p class="af-n" role="status"><span id="af-n"></span><button class="af-clear" type="button" id="af-clear" hidden>Clear all</button></p></div>`;
+  }
+  function wireFilter(name, defs, draw) {
+    const st = stateOf(name), $ = (id) => document.getElementById(id), q = $("af-q");
+    const changed = () => {
+      const used = defs.filter(([k]) => st.v[k]).length;
+      if ($("af-used")) { $("af-used").hidden = !used; $("af-used").textContent = used; }
+      $("af-clear").hidden = !(used || st.q.trim());
+      document.querySelectorAll("[data-af]").forEach((s) => s.classList.toggle("on", !!s.value));
+      draw();
+    };
+    q.oninput = () => { st.q = q.value; changed(); };
+    q.onkeydown = (e) => { if (e.key === "Escape" && q.value) { e.preventDefault(); e.stopPropagation(); q.value = st.q = ""; changed(); } };
+    document.querySelectorAll("[data-af]").forEach((s) => (s.onchange = () => { st.v[s.dataset.af] = s.value; changed(); }));
+    if ($("af-more")) $("af-more").onclick = () => { st.open = !st.open; $("af-more").setAttribute("aria-expanded", st.open); $("af-more").closest(".adm-filter").classList.toggle("open", st.open); };
+    $("af-clear").onclick = () => { st.q = q.value = ""; st.v = {}; document.querySelectorAll("[data-af]").forEach((s) => (s.value = "")); changed(); q.focus(); };
+    $("af-clear").hidden = !(st.q.trim() || defs.some(([k]) => st.v[k]));
+  }
+
   // 12 rows a page in every table; each section remembers its page
   const PER = 12, pageOf = {};
   function table(p, name) {
-    const s = SCHEMAS[name], rows = rowsOf(s), movable = !s.id && !s.sort;
-    const pg = pageOf[name] = Math.min(pageOf[name] || 1, Math.max(1, Math.ceil(rows.length / PER))), offset = (pg - 1) * PER;
+    const s = SCHEMAS[name], every = rowsOf(s), defs = s.filters ? s.filters() : [], canFind = every.length > 5, st = stateOf(name), what = ({ gallery: "photos", councils: "councils", faqs: "questions", volunteerRoles: "roles" }[name]) || s.label.toLowerCase();
     p.innerHTML = head(s.label, s.intro, s.fixed ? "" : `<button class="btn btn-primary" id="add">${icon("plus")} New ${s.singular}</button>`) +
-      (s.toolbar ? s.toolbar() : "") +
-      (rows.length ? `<div class="table-wrap"><table><thead><tr>${s.heads.map((h) => `<th>${h}</th>`).join("")}<th><span class="sr-only">Actions</span></th></tr></thead><tbody>
+      (s.toolbar ? s.toolbar() : "") + (canFind ? filterBar(name, defs, what) : "") + `<div id="t-body"></div>`;
+    document.getElementById("add")?.addEventListener("click", () => edit(name, null));
+    if (s.wireToolbar) s.wireToolbar();
+    const box = document.getElementById("t-body");
+    const draw = () => {
+      const rows = !canFind ? every : every.filter(({ it }) => defs.every(([k, , , test]) => !st.v[k] || test(it, st.v[k])) && (!st.q.trim() || hasWords(wordsOf(it, s.find && s.find(it)), st.q)));
+      const narrowed = rows.length !== every.length || (canFind && !!(st.q.trim() || defs.some(([k]) => st.v[k])));
+      if (canFind) document.getElementById("af-n").textContent = narrowed ? `${rows.length} of ${every.length} ${what}` : `${every.length} ${what}`;
+      rowsTable(box, name, s, rows, every.length, narrowed, () => draw());
+    };
+    if (canFind) wireFilter(name, defs, () => { pageOf[name] = 1; draw(); });
+    draw();
+  }
+  function rowsTable(p, name, s, rows, total, narrowed, again) {
+    const movable = !s.id && !s.sort && !narrowed; // the order can only be changed while every row is showing
+    const pg = pageOf[name] = Math.min(pageOf[name] || 1, Math.max(1, Math.ceil(rows.length / PER))), offset = (pg - 1) * PER;
+    p.innerHTML = (rows.length ? `<div class="table-wrap"><table><thead><tr>${s.heads.map((h) => `<th>${h}</th>`).join("")}<th><span class="sr-only">Actions</span></th></tr></thead><tbody>
       ${UI.page(rows, pg, PER).map(({ it, i }, k) => { const n = offset + k, ref = esc(refOf(s, it, i)); return `<tr>${s.columns(it).map((c, j) => `<td data-label="${esc(s.heads[j] || "")}">${c}</td>`).join("")}<td class="td-actions"><div class="actions">
         ${movable ? `<button class="icon-btn" data-up="${i}" title="Move up" aria-label="Move up" ${n === 0 ? "disabled" : ""}><span class="rot-up">${icon("chevronLeft")}</span></button>
         <button class="icon-btn" data-down="${i}" title="Move down" aria-label="Move down" ${n === rows.length - 1 ? "disabled" : ""}><span class="rot-down">${icon("chevronLeft")}</span></button>` : ""}
@@ -1106,10 +1241,9 @@
         ${s.link ? `<a class="icon-btn" href="${esc(s.link(it))}" target="_blank" title="View on the site" aria-label="View on the site">${icon("external")}</a>` : ""}
         <button class="icon-btn" data-edit="${ref}" title="Edit" aria-label="Edit ${esc(nameOf(it))}">${icon("edit")}</button>
         ${s.fixed ? "" : `<button class="icon-btn" data-del="${ref}" title="Delete" aria-label="Delete ${esc(nameOf(it))}" style="color:var(--danger)">${icon("trash")}</button>`}</div></td></tr>`; }).join("")}
-      </tbody></table></div><nav id="t-pages"></nav>` : `<div class="empty">Nothing here yet.${s.fixed ? "" : ` Use “New ${s.singular}” to add one.`}</div>`);
-    UI.pager(document.getElementById("t-pages"), { total: rows.length, per: PER, page: pg, label: s.label.toLowerCase(), target: "#panel", onChange: (k) => { pageOf[name] = k; render(); } });
-    document.getElementById("add")?.addEventListener("click", () => edit(name, null));
-    if (s.wireToolbar) s.wireToolbar();
+      </tbody></table></div><nav id="t-pages"></nav>` : total ? `<div class="empty">Nothing matches. Try another word, or clear the filters.</div>` : `<div class="empty">Nothing here yet.${s.fixed ? "" : ` Use “New ${s.singular}” to add one.`}</div>`);
+    UI.pager(document.getElementById("t-pages"), { total: rows.length, per: PER, page: pg, label: s.label.toLowerCase(), target: "#panel", onChange: (k) => { pageOf[name] = k; again(); } });
+    p.querySelectorAll("[data-regs]").forEach((b) => (b.onclick = () => { FILT.feedback = { q: "", v: { event: b.dataset.regs, kind: "Registration" }, open: false }; fbFilter = "all"; fbPage = 1; go("feedback"); }));
     p.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => edit(name, b.dataset.edit)));
     p.querySelectorAll("[data-preview]").forEach((b) => (b.onclick = () => { const all = s.load(); s.preview(all[indexOf(s, all, b.dataset.preview)]); }));
     p.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => {
@@ -1137,36 +1271,55 @@
   }
 
   // ---------- Feedback inbox ----------
-  let fbFilter = "open", fbPage = 1, fbKind = "all";
+  let fbFilter = "open", fbPage = 1;
   // Kinds of message and where they come from
   const KINDS = [["all", "Everything"], ["help", "Questions & feedback"], ["Registration", "Event registrations"], ["join", "Join & volunteer"], ["ideas", "Ideas & contributions"]];
   const kindOf = (f) => f.type === "Registration" ? "Registration" : ["Join", "Volunteer", "Collaboration"].includes(f.type) ? "join" : ["Idea", "Contribution"].includes(f.type) ? "ideas" : "help";
   function feedback(p) {
-    const raw = Store.get("feedback") || [];
-    const all = raw.filter((f) => fbKind === "all" || kindOf(f) === fbKind), matching = all.filter((f) => fbFilter === "all" || (fbFilter === "open" ? !f.done : f.done));
+    const raw = Store.get("feedback") || [], st = stateOf("feedback");
+    const eventOf = (f) => (f.eventSlug && (Store.get("events") || []).find((e) => e.slug === f.eventSlug)?.title) || f.event || "";
+    const uniq = (g) => [...new Set(raw.map(g).filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((x) => [x, x]);
+    const defs = [
+      ["kind", "All messages", KINDS.slice(1), (f, v) => kindOf(f) === v],
+      ["event", "All events", uniq(eventOf), (f, v) => eventOf(f) === v],
+      ["to", "Sent to anyone", uniq((f) => f.position), (f, v) => f.position === v],
+      ["age", "Any date", AGES, (f, v) => recent(f.date, v)],
+      ["sort", "Newest first", [["old", "Oldest first"], ["name", "By name"]], () => true]
+    ].filter(([k, , list]) => list.length || st.v[k]);
+    const canFind = raw.length > 0;
+    p.innerHTML = head("Inbox", "Everything sent from the site: the Help desk, event registrations, Join us and ideas from the Community page.") +
+      (Store.mode === "supabase" ? `<div class="adm-toolbar" ${liveInboxPending ? "" : "hidden"}><button class="btn btn-outline btn-sm" type="button" id="fb-live-btn" ${liveInboxPending ? "" : "hidden"}>${liveInboxPending} new update${liveInboxPending === 1 ? "" : "s"} — click to refresh</button></div>` : "") +
+      (canFind ? filterBar("feedback", defs, "messages") : "") + `<div id="t-body"></div>`;
+    document.getElementById("fb-live-btn")?.addEventListener("click", async () => {
+      liveInboxPending = 0;
+      await Store.inbox.load().catch(() => {});
+      render();
+    });
+    const box = document.getElementById("t-body");
+    const draw = () => inboxList(box, raw, raw.filter((f) => defs.every(([k, , , test]) => !st.v[k] || test(f, st.v[k])) && (!st.q.trim() || hasWords(wordsOf(f, [eventOf(f), fmtDate(f.date)]), st.q))), st, draw);
+    if (canFind) wireFilter("feedback", defs, () => { fbPage = 1; draw(); });
+    draw();
+  }
+  function inboxList(p, raw, found, st, again) {
+    const by = { old: (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0), name: (a, b) => (a.name || "~").localeCompare(b.name || "~") }[st.v.sort];
+    const all = by ? (st.v.sort === "old" ? [...found].reverse() : [...found]).sort(by) : found, matching = all.filter((f) => fbFilter === "all" || (fbFilter === "open" ? !f.done : f.done));
     fbPage = Math.min(fbPage, Math.max(1, Math.ceil(matching.length / 10)));
     const items = UI.page(matching, fbPage, 10);
     const n = { open: all.filter((f) => !f.done).length, done: all.filter((f) => f.done).length, all: all.length };
     const who = (f) => f.position ? `To: ${esc(f.position)}` : f.name ? `From: ${esc(f.name)}` : "Anonymous";
     const extra = (f) => [f.event && `Event: ${esc(f.event)}`, f.kind && f.kind !== f.type && esc(f.kind), f.title && `“${esc(f.title)}”`, f.interest && `For: ${esc(f.interest)}`, f.roll && `Roll no. ${esc(f.roll)}`, f.branch && esc(f.branch), f.phone && `<a href="tel:${esc(f.phone)}" style="color:var(--accent)">${esc(f.phone)}</a>`].filter(Boolean).join(" · ");
-    p.innerHTML = head("Inbox", "Everything sent from the site: the Help desk, event registrations, Join us and ideas from the Community page.") + `
-      <div class="adm-toolbar"><label class="small muted" for="fb-kind">Show</label><select class="select" id="fb-kind">${KINDS.map(([k, l]) => `<option value="${k}" ${fbKind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-        ${Store.mode === "supabase" ? `<button class="btn btn-outline btn-sm" type="button" id="fb-live-btn" ${liveInboxPending ? "" : "hidden"}>${liveInboxPending} new update${liveInboxPending === 1 ? "" : "s"} — click to refresh</button>` : ""}</div>
+    const narrowed = found.length !== raw.length || !!(st.q.trim() || ["kind", "event", "to", "age"].some((k) => st.v[k]));
+    if (document.getElementById("af-n")) document.getElementById("af-n").textContent = narrowed ? `${found.length} of ${raw.length} messages` : `${raw.length} ${raw.length === 1 ? "message" : "messages"}`;
+    p.innerHTML = `
       <div class="tabs adm-tabs" role="tablist">${[["open", "Open"], ["done", "Handled"], ["all", "All"]].map(([k, l]) => `<button class="tab ${fbFilter === k ? "active" : ""}" data-f="${k}" role="tab" aria-selected="${fbFilter === k}">${l} <span class="muted">${n[k]}</span></button>`).join("")}</div>
       ${items.length ? items.map((f) => `<div class="card adm-fb ${f.done ? "done" : ""}"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px">
         <div><strong>${who(f)}</strong> <span class="tag plain" style="margin-left:6px;${f.type === "Complaint" ? "color:var(--danger)" : ""}">${esc(f.type)}</span>${f.done ? ` <span class="tag plain">Handled</span>` : ""}</div>
         <span class="muted small">${fmtDate(f.date)} · ${f.email ? `<a href="mailto:${esc(f.email)}" style="color:var(--accent)">${esc(f.email)}</a>` : "Anonymous"}</span></div>
         ${extra(f) ? `<p class="muted small" style="margin-bottom:6px">${extra(f)}</p>` : ""}<p>${esc(f.message)}</p>
         <div class="adm-fb-actions"><button class="btn btn-outline btn-sm" data-done="${esc(f.id)}">${icon(f.done ? "refresh" : "check")} ${f.done ? "Mark as open" : "Mark as handled"}</button>
-        <button class="btn btn-danger btn-sm" data-del="${esc(f.id)}">${icon("trash")} Delete</button></div></div>`).join("") : `<div class="empty">${fbFilter === "open" ? "Nothing waiting. Everything here has been handled." : "No messages here."}</div>`}<nav id="f-pages"></nav>`;
-    UI.pager(document.getElementById("f-pages"), { total: matching.length, per: 10, page: fbPage, label: "messages", target: "#panel", onChange: (k) => { fbPage = k; render(); } });
-    document.getElementById("fb-live-btn")?.addEventListener("click", async () => {
-      liveInboxPending = 0;
-      await Store.inbox.load().catch(() => {});
-      render();
-    });
-    p.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { fbFilter = b.dataset.f; fbPage = 1; render(); }));
-    document.getElementById("fb-kind").onchange = (e) => { fbKind = e.target.value; fbPage = 1; render(); };
+        <button class="btn btn-danger btn-sm" data-del="${esc(f.id)}">${icon("trash")} Delete</button></div></div>`).join("") : `<div class="empty">${narrowed ? (n.all ? `Nothing under this tab. The tabs above show where the ${n.all} ${n.all === 1 ? "match is" : "matches are"}.` : "Nothing matches. Try another word, or clear the filters.") : fbFilter === "open" ? "Nothing waiting. Everything here has been handled." : "No messages here."}</div>`}<nav id="f-pages"></nav>`;
+    UI.pager(document.getElementById("f-pages"), { total: matching.length, per: 10, page: fbPage, label: "messages", target: "#panel", onChange: (k) => { fbPage = k; again(); } });
+    p.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { fbFilter = b.dataset.f; fbPage = 1; again(); p.querySelector(`[data-f="${fbFilter}"]`)?.focus(); }));
     p.querySelectorAll("[data-done]").forEach((b) => (b.onclick = async () => {
       const f = (Store.get("feedback") || []).find((x) => x.id === b.dataset.done);
       if (!f) return;
