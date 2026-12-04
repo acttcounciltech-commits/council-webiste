@@ -397,6 +397,25 @@ tr:last-child td { border-bottom: 0; }
 tbody tr { transition: background-color .16s var(--ease); }
 tbody tr:hover { background: var(--bg); }
 td .actions { display: flex; gap: 8px; justify-content: flex-end; }
+/* Admin: two scroll bars. The side menu stays in place and scrolls on its own with a slim bar;
+   the page's own bar (a little wider, orange when held) moves only the main area. */
+@media (min-width: 801px) {
+  .admin-side { position: sticky; top: 65px; align-self: start; height: calc(100vh - 65px); height: calc(100dvh - 65px);
+    overflow-y: auto; overscroll-behavior: contain; }
+  .admin-side::-webkit-scrollbar { width: 6px; }
+  .admin-side::-webkit-scrollbar-track { background: transparent; }
+  .admin-side::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 6px; }
+  .admin-side::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+}
+@supports not selector(::-webkit-scrollbar) { /* Firefox: it only takes a width and two colours */
+  @media (min-width: 801px) { .admin-side { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; } }
+  html:has(body.admin-body) { scrollbar-color: var(--muted) var(--bg); }
+}
+html:has(body.admin-body)::-webkit-scrollbar { width: 12px; }
+html:has(body.admin-body)::-webkit-scrollbar-track { background: var(--bg); border-left: 1px solid var(--line); }
+html:has(body.admin-body)::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 12px; border: 3px solid var(--bg); }
+html:has(body.admin-body)::-webkit-scrollbar-thumb:hover { background: var(--text-2); }
+html:has(body.admin-body)::-webkit-scrollbar-thumb:active { background: var(--accent); }
 @media (max-width: 800px) {
   .admin-layout { grid-template-columns: 1fr; }
   .admin-side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; }
