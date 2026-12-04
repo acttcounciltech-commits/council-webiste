@@ -16,7 +16,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), OUT = join(ROOT, "_site"), SITE = "https://councilwebiste.vercel.app";
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url))), OUT = join(ROOT, "_site"), SITE = "https://cecacttcouncil.vercel.app";
 const read = (p) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
 const write = (p, s) => { mkdirSync(dirname(join(OUT, p)), { recursive: true }); writeFileSync(join(OUT, p), s); };
 const hash = (s) => createHash("sha256").update(s).digest("hex").slice(0, 10);
@@ -129,7 +129,7 @@ function render(file, search = "") {
   const path = "/" + (file === "index.html" ? "" : file.replace(/\.html$/, ""));
   const win = {
     document, localStorage: store, sessionStorage: store, console: { log() {}, warn() {}, error() {}, info() {} },
-    location: { pathname: path, search, hash: "", href: SITE + path + search, origin: SITE, hostname: "councilwebiste.vercel.app", protocol: "https:", host: "councilwebiste.vercel.app", reload() {}, replace() {} },
+    location: { pathname: path, search, hash: "", href: SITE + path + search, origin: SITE, hostname: "cecacttcouncil.vercel.app", protocol: "https:", host: "cecacttcouncil.vercel.app", reload() {}, replace() {} },
     history: none, navigator: { userAgent: "build", maxTouchPoints: 0, onLine: true }, matchMedia: () => ({ matches: false, addEventListener() {}, addListener() {} }),
     addEventListener: (n, f) => (listeners[n] ||= []).push(f), removeEventListener() {}, dispatchEvent: () => true,
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, requestIdleCallback: () => 0,

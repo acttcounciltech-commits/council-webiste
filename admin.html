@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Admin · CEC ACTT Council</title>
-  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="icon" href="assets/img/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png?v=2" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
   <meta name="theme-color" content="#b4532a">
   <meta name="robots" content="noindex">
   <script src="assets/js/theme.js?v=20261203g"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261227a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261228a">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
-  <script src="assets/js/store.js?v=20261221a"></script>
+  <script src="assets/js/store.js?v=20261228a"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261226b"></script>
+  <script src="assets/js/layout.js?v=20261228a"></script>
   <script src="assets/js/popup.js?v=20261226a"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
@@ -305,7 +305,9 @@
         { k: "name", label: "Name", required: true, half: true },
         { k: "role", label: "Role", required: true, half: true },
         { k: "phone", label: "Phone", type: "tel", half: true },
-        { k: "email", label: "Email", type: "email", half: true }
+        { k: "email", label: "Email", type: "email", half: true },
+        { k: "photo", label: "Photo (optional)", type: "photo", size: 600, hint: "Leave empty to show their initials.", ratio: RATIO.portrait },
+        { k: "bio", label: "Short introduction (optional)", type: "textarea", hint: "One or two sentences, shown on the Office bearers page." }
       ],
       heads: ["Name", "Role", "Contact"],
       columns: (b) => [`<strong>${esc(b.name)}</strong>`, esc(b.role), `${esc(b.email || "")}${sub(b.phone)}`],
@@ -318,7 +320,9 @@
         { k: "name", label: "Name", required: true, half: true },
         { k: "role", label: "Role", required: true, half: true },
         { k: "email", label: "Email", type: "email", half: true },
-        { k: "phone", label: "Phone", type: "tel", half: true }
+        { k: "phone", label: "Phone", type: "tel", half: true },
+        { k: "photo", label: "Photo (optional)", type: "photo", size: 600, hint: "Leave empty to show their initials.", ratio: RATIO.portrait },
+        { k: "bio", label: "Short introduction (optional)", type: "textarea", hint: "One or two sentences, shown on the Faculty page." }
       ],
       heads: ["Name", "Role", "Contact"],
       columns: (f) => [`<strong>${esc(f.name)}</strong>`, esc(f.role), `${esc(f.email || "")}${sub(f.phone)}`],
@@ -968,6 +972,10 @@
       </div>
 
       <div class="dash-grid">
+        <section class="card dash-card s-12" id="visits" hidden>
+          <div class="dash-card-h"><div><h2>Visitors</h2><p>Pages opened in the last 30 days. Nothing about who opened them is kept.</p></div><span class="dash-figure" id="vis-n"></span></div>
+          <div class="vis-grid"><div class="dv" id="ch-visits"></div><div id="vis-pages"></div></div>
+        </section>
         <section class="card dash-card s-8">
           <div class="dash-card-h"><div><h2>Events per month</h2><p>Every event on the calendar this academic year</p></div><span class="dash-figure">${events.length}<small>events</small></span></div>
           <div class="dv" id="ch-months"></div>
@@ -1035,6 +1043,19 @@
       if (w) lineChart(w, weekData, { label: `Items published per month over the last 6 months: ${weekData.map((d) => `${d.label} ${d.v}`).join(", ")}` });
     };
     drawCharts();
+    // visitors: shown once the counter is set up in Supabase
+    Store.viewStats(30).then((v) => {
+      const box = document.getElementById("visits");
+      if (!v || !box) return;
+      const byDay = Object.fromEntries((v.days || []).map((x) => [x.day, x.views]));
+      const data = Array.from({ length: 30 }, (_, k) => { const x = new Date(T); x.setDate(T.getDate() - 29 + k); const n = byDay[iso(x)] || 0; return { label: k % 7 === 1 ? `${x.getDate()} ${MON[x.getMonth()]}` : "", v: n, tip: `<strong>${x.getDate()} ${MON[x.getMonth()]}</strong><span>${n} ${n === 1 ? "visit" : "visits"}</span>` }; });
+      const nameOfPath = (u) => { const s = /slug=(.+)/.exec(u)?.[1]; return s ? ((u.startsWith("/event") ? events : posts).find((x) => x.slug === s)?.title || s) : u === "/" ? "Home" : u.slice(1).replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()); };
+      box.hidden = false;
+      const total = data.reduce((a, d) => a + d.v, 0);
+      document.getElementById("vis-n").innerHTML = `${total}<small>${total === 1 ? "visit" : "visits"}</small>`;
+      document.getElementById("vis-pages").innerHTML = (v.pages || []).length ? hbars(v.pages.map((x) => ({ label: nameOfPath(x.path), v: x.views, tip: `${nameOfPath(x.path)}: ${x.views}` }))) : `<p class="muted small">No visits counted yet.</p>`;
+      lineChart(document.getElementById("ch-visits"), data, { label: `Visits per day, last 30 days. Total ${total}` });
+    }).catch(() => {});
     clearTimeout(dashboard._t);
     if (!dashboard._bound) { dashboard._bound = true; addEventListener("resize", () => { clearTimeout(dashboard._t); dashboard._t = setTimeout(() => { if (tab === "dashboard" && document.getElementById("ch-months")) dashboard._redraw && dashboard._redraw(); }, 150); }); }
     dashboard._redraw = drawCharts;

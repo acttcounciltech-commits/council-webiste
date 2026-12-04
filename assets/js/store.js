@@ -418,8 +418,18 @@ window.Store = (function () {
     try { return (await anonRpc("get_event_reg_counts")) || {}; } catch (e) { return {}; }
   }
 
+  // Visitor count. Does nothing until the counter is set up in Supabase.
+  function countView(path) { if (mode === "supabase") anonRpc("count_view", { p_path: path }).catch(() => {}); }
+  async function viewStats(days) {
+    const sb = mode === "supabase" && getAdminClient();
+    if (!sb) return null;
+    const { data, error } = await sb.rpc("get_view_stats", { p_days: days || 30 });
+    return error ? null : data;
+  }
+
   function send(msg) {
     _lastError = "";
+    const trap = [...document.querySelectorAll('input[name="cec_extra"]')].map((i) => i.value).find(Boolean);
     if (mode === "demo") {
       const list = get("feedback") || [];
       list.unshift({ id: "f" + Date.now(), date: todayStr(), ...msg });
@@ -427,7 +437,7 @@ window.Store = (function () {
     }
     return (async () => {
       try {
-        await anonRpc("submit_message", { p: msg });
+        await anonRpc("submit_message", { p: trap ? { ...msg, website: trap } : msg });
         return true;
       } catch (err) {
         setError(friendlyError(err));
@@ -724,7 +734,7 @@ window.Store = (function () {
     meta: () => ({ ..._remoteMeta }),
     loadMeta,
     history, restore,
-    inbox, upload, storage, auth, admins, eventRegCounts,
+    inbox, upload, storage, auth, admins, eventRegCounts, countView, viewStats,
     site: () => SEED.site,
     events: () => get("events").sort(byStart),
     upcomingEvents: () => { const t = todayStr(); return get("events").filter((e) => (e.end || e.start) >= t).sort(byStart); },

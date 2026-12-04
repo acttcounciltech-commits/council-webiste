@@ -47,10 +47,6 @@
 #up, #now, #past, .post-grid, #proj { gap: 12px; }
 #proj .proj-team { margin-top: 2px; padding-top: 8px; }
 
-/* Home: the newest story stays large, the others are rows */
-main:has(> #hero) .post-grid > .post-card:first-child { display: block; }
-main:has(> #hero) .post-grid > .post-card:first-child .post-cover { aspect-ratio: 16 / 9; height: auto; }
-main:has(> #hero) .post-grid > .post-card:first-child .post-body > p { -webkit-line-clamp: 2; }
 
 /* ---------- Home ---------- */
 #opp-list { gap: 10px; }
@@ -167,3 +163,44 @@ article.notice .body > .btn { grid-column: 1 / -1; justify-self: start; margin-t
 .pop-launch .pl-icon { width: 40px; height: 40px; }
 .pop-launch .pl-icon .icon { width: 19px; height: 19px; }
 .pop-launch .pl-count { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; font-size: .75rem; line-height: 1; color: var(--accent-ink); background: var(--card); border: 1px solid var(--line-strong); }
+
+/* ---------- Happening next ---------- */
+.next-up { grid-template-columns: 112px minmax(0, 1fr); gap: 0; margin-bottom: 20px; }
+.nu-pic { min-height: 100%; }
+.nu-body { padding: 14px 14px 14px 16px; }
+.nu-body h3 { font-size: 1.25rem; }
+.nu-sum { display: none; }
+.nu-meta { gap: 4px 14px; font-size: .8125rem; }
+.nu-side { padding: 12px 14px; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+.nu-left { flex: 1 1 auto; white-space: nowrap; font-size: .875rem; gap: 6px; }
+.nu-left b { font-size: 1.625rem; }
+.nu-side .btn { min-height: 44px; padding-inline: 14px; white-space: nowrap; }
+.nu-side .btn-primary + .btn-outline { display: none; } /* the title and photo open the details */
+.nu-note { max-width: none; }
+#notices > .notice-row:nth-child(n+4) { display: none; }
+
+/* Home: the next events are rows under it, like on the Events page */
+.whats-on .events-list.no-lead { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; gap: 12px; margin: 0; padding: 0; overflow: visible; -webkit-mask: none; mask: none; }
+.events-list.no-lead > .event-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); }
+.events-list.no-lead > .event-card:nth-child(n+3) { display: none; }
+.whats-on .events-list.no-lead > .event-card .event-cover { aspect-ratio: auto; height: 100%; min-height: 120px; position: relative; }
+.events-list.no-lead .cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.events-list.no-lead .event-cover .date-chip { left: 8px; bottom: 8px; width: 48px; }
+.events-list.no-lead .event-body { padding: 14px 14px 14px 16px; gap: 6px; }
+.events-list.no-lead .event-body > p { display: none; }
+.events-list.no-lead .meta { border-top: 0; padding-top: 2px !important; margin-top: 0 !important; gap: 2px 12px; }
+.events-list.no-lead .post-more { display: none; }
+
+/* ---------- Home: photos in one swipe row ---------- */
+.mo-grid.mo-grid { display: grid; grid-auto-flow: column; grid-template: 200px / none; grid-auto-columns: 72%; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none;
+  margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
+.mo-grid::-webkit-scrollbar { display: none; }
+.mo-grid .mo-ph.mo-ph { grid-column: auto; grid-row: 1; scroll-snap-align: start; }
+
+/* ---------- Folded blocks ---------- */
+.fold:not(.open) { max-height: var(--fold); overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 72px), transparent); mask-image: linear-gradient(#000 calc(100% - 72px), transparent); }
+.fold-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; margin-top: 4px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: .9375rem; font-weight: 500; cursor: pointer; }
+.fold-btn .icon { width: 16px; height: 16px; transition: transform .2s ease; }
+.fold-btn[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.gd-grid { gap: 12px; }
+.gd { padding: 18px; }

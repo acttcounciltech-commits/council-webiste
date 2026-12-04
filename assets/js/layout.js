@@ -5,6 +5,7 @@
     x: '<path d="M18 6 6 18M6 6l12 12"/>',
     arrowRight: '<path d="M5 12h14M12 5l7 7-7 7"/>',
     arrowLeft: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+    chevronDown: '<path d="m6 9 6 6 6-6"/>',
     chevronLeft: '<path d="m15 18-6-6 6-6"/>',
     chevronRight: '<path d="m9 18 6-6-6-6"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -207,11 +208,16 @@
       <span class="opp-go">${ext ? "Open the website" : "See details"} ${icon(ext ? "external" : "arrowRight")}</span></a>`;
   }
 
+  // The council's mark: the four letters of ACTT, two by two
+  const MARK_TXT = `<span class="bm-t"><i>AC</i><i>TT</i></span>`;
+  const MARK = `<span class="brand-mark bm" aria-hidden="true">${MARK_TXT}</span>`;
+
   function personCard(p) {
     return `<div class="card person reveal">
-      <div class="avatar">${initials(p.name)}</div>
+      ${p.photo ? `<div class="avatar has-ph"><img src="${esc(photo(p.photo))}" alt="" loading="lazy" data-i="${esc(initials(p.name))}" onerror="this.parentNode.textContent=this.dataset.i"></div>` : `<div class="avatar">${initials(p.name)}</div>`}
       <h3>${esc(p.name)}</h3>
       <div class="role">${esc(p.role)}</div>
+      ${p.bio ? `<p class="person-bio">${esc(p.bio)}</p>` : ""}
       <div class="contact">
         ${p.phone ? `<a class="icon-btn" href="tel:${esc(p.phone.replace(/\s/g, ""))}" title="${esc(p.phone)}" aria-label="Call ${esc(p.name)}">${icon("phone")}</a>` : ""}
         ${p.email ? `<a class="icon-btn" href="mailto:${esc(p.email)}" title="${esc(p.email)}" aria-label="Email ${esc(p.name)}">${icon("mail")}</a>` : ""}
@@ -255,7 +261,7 @@
     el.className = "nav nav-instant";
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("nav-instant")));
     el.innerHTML = `<div class="container nav-inner">
-      <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(siteName(site))}<small>${esc(site.institute)}</small></span></a>
+      <a class="brand" href="/">${MARK}<span>${esc(siteName(site))}<small>${esc(site.institute)}</small></span></a>
       <div class="nav-right">
         <button class="search-btn" type="button" aria-label="Search the site" title="Search (Ctrl + K)">${icon("search")}<span class="sb-label">Search</span><kbd>Ctrl K</kbd></button>
         <button class="theme-toggle" type="button" aria-label="Switch theme">${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
@@ -325,7 +331,7 @@
     el.innerHTML = `<div class="container">
       <div class="footer-grid">
         <div>
-          <a class="brand" href="/"><span class="brand-mark">SC</span><span>${esc(siteName(s))}<small>${esc(s.institute)}</small></span></a>
+          <a class="brand" href="/">${MARK}<span>${esc(siteName(s))}<small>${esc(s.institute)}</small></span></a>
           <p class="small" style="max-width:300px">${esc(siteTagline(s))}</p>
           <div class="socials">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.label)}">${icon(x.icon)}</a>`).join("")}</div>
         </div>
@@ -333,7 +339,7 @@
           <li><a href="about">About Us</a></li><li><a href="calendar">Calendar</a></li>
           <li><a href="notices">Notices</a></li><li><a href="gallery">Gallery</a></li>
           <li><a href="opportunities">Opportunities</a></li><li><a href="help">Help Desk</a></li></ul></div>
-        <div><h4>Student Council</h4><ul>
+        <div><h4>The Council</h4><ul>
           <li><a href="about">About the Council</a></li><li><a href="office-bearers">Office Bearers</a></li>
           <li><a href="faculty">Faculty Advisors</a></li><li><a href="community">Community</a></li>
           <li><a href="join">Join Us</a></li></ul></div>
@@ -605,7 +611,7 @@
     "about.html": () => {
       const year = Object.keys(SEED.bearers).sort().reverse()[0], ob = (SEED.bearers[year] || []).length;
       return `<div class="pp-seal">
-        <div class="ps-top"><span class="ps-stamp" aria-hidden="true"><span>SC</span></span>
+        <div class="ps-top"><span class="ps-stamp" aria-hidden="true">${MARK_TXT}</span>
           <div><p class="ps-label">Council ${esc(year)}</p><strong>Elected by students</strong></div></div>
         <div class="ph-faces">${UI.leaders().map((l) => `<button data-open="${l.slug}" title="${esc(l.name)}, ${esc(l.role)}" aria-label="Open the profile of ${esc(l.name)}">${portrait(l, "face")}</button>`).join("")}</div>
         <p class="ps-foot"><span><b class="ph-count" data-to="${SEED.councils.length}">0</b> councils</span><span><b class="ph-count" data-to="${ob}">0</b> office bearers</span><span>Tap a face</span></p></div>`;
@@ -637,7 +643,7 @@
       return `<div class="pp-vcard">
         ${vp ? `<div class="pv-back" aria-hidden="true"><span>${esc(vp.name)}</span><small>${esc(vp.role)}</small></div>` : ""}
         <div class="pv-card">
-          <div class="pv-top"><span class="brand-mark" aria-hidden="true">SC</span><span class="pv-year">${esc(year)}</span></div>
+          <div class="pv-top">${MARK}<span class="pv-year">${esc(year)}</span></div>
           <strong class="pv-name">${esc(pres.name)}</strong>
           <span class="pv-role">${esc(pres.role)}, CEC ACTT Council</span>
           <div class="pv-lines">
@@ -683,7 +689,7 @@
         ? `${(SEED.faqs || []).length} FAQs &amp; anonymous support`
         : (() => { const n = (Store.get("feedback") || []).filter((x) => (x.date || "").slice(0, 7) === ym).length; return `${n} ${n === 1 ? "message" : "messages"} this month`; })();
       return `<a class="pp-chat" href="#faq" aria-label="Frequently asked questions">
-        ${f ? `<p class="pq-q"><span>${esc(f.q)}</span></p><p class="pq-a"><span class="brand-mark" aria-hidden="true">SC</span><span>${esc(f.a.split(". ")[0].replace(/\.$/, ""))}.</span></p>` : ""}
+        ${f ? `<p class="pq-q"><span>${esc(f.q)}</span></p><p class="pq-a">${MARK}<span>${esc(f.a.split(". ")[0].replace(/\.$/, ""))}.</span></p>` : ""}
         <p class="pq-foot"><span class="pq-dot" aria-hidden="true"></span>Replies in about 3 working days · ${foot}</p></a>`;
     },
     // Gallery: a few prints dropped on the table
@@ -840,7 +846,7 @@
   function seoBase() {
     const can = document.querySelector('link[rel="canonical"]')?.getAttribute("href");
     try { if (can && /^https?:/i.test(can)) return new URL(can).origin; } catch (e) {}
-    return /^https?:\/\/(?!localhost|127\.0\.0\.1)/i.test(location.origin) ? location.origin : "https://councilwebiste.vercel.app";
+    return /^https?:\/\/(?!localhost|127\.0\.0\.1)/i.test(location.origin) ? location.origin : "https://cecacttcouncil.vercel.app";
   }
   function absSeoUrl(u) {
     const s = String(u || "");
@@ -1005,6 +1011,45 @@
 
   window.UI = { isOldDefault, regStatus, GALLERY_KINDS, galleryKind, author, img, photo, headerParts: (file) => ({ photo: HEADER_PHOTOS[file] ? img(PHOTO(HEADER_PHOTOS[file]), "", { cls: "ph-bg", first: true, sizes: "100vw", more: ' aria-hidden="true"' }) : "",
     side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
+
+  // ---- Phones: long blocks start folded, with a button that opens them. The words stay in the page for Google and screen readers. ----
+  function folds() {
+    if (!matchMedia("(max-width: 760px)").matches) return;
+    document.querySelectorAll("[data-fold]").forEach((el) => {
+      const h = +el.dataset.fold;
+      if (el.dataset.folded || el.scrollHeight < h + 120) return;
+      el.dataset.folded = "1"; el.classList.add("fold"); el.style.setProperty("--fold", h + "px");
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "fold-btn"; b.setAttribute("aria-expanded", "false");
+      if (el.id) b.setAttribute("aria-controls", el.id);
+      const set = (open) => {
+        el.classList.toggle("open", open); b.setAttribute("aria-expanded", open);
+        b.innerHTML = `${open ? "Show less" : el.dataset.more || "Read more"} ${icon("chevronDown")}`;
+      };
+      b.onclick = () => { const open = !el.classList.contains("open"); set(open); if (!open) el.scrollIntoView({ block: "center" }); };
+      el.addEventListener("focusin", () => set(true)); // a keyboard user never lands on something hidden
+      el.after(b); set(false);
+    });
+  }
+  // ---- A private visitor count: which page was opened, nothing about who opened it ----
+  function countVisit() {
+    try {
+      if (Store.mode !== "supabase" || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname) || /admin/.test(location.pathname)) return;
+      const slug = param("slug"), path = (location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/").replace(/(.)\/$/, "$1")) + (slug ? `?slug=${slug}` : "");
+      const key = "cec-v:" + path; // a refresh in the same tab is not a new visit
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+      setTimeout(() => Store.countView(path), 2500);
+    } catch (e) {}
+  }
+  document.addEventListener("DOMContentLoaded", () => { setTimeout(folds, 0); countVisit(); });
+
+  // ---- Forms: one hidden box. People never see it; spam robots fill in everything. ----
+  document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("form.form").forEach((f) => {
+    const d = document.createElement("div"); d.className = "hp"; d.setAttribute("aria-hidden", "true");
+    d.innerHTML = `<input type="text" name="cec_extra" tabindex="-1" autocomplete="off">`;
+    f.append(d);
+  }));
 
   document.addEventListener("DOMContentLoaded", () => {
     renderNav(); renderFooter(); renderAnnouncement(); renderToTop(); prefetchPages(); renderPageSchema();
