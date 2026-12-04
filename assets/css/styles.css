@@ -2550,9 +2550,32 @@ body:has(.pop-launch.show) .to-top { bottom: calc(80px + env(safe-area-inset-bot
   .admin-side { display: none !important; }
   .adm-mobile-bar { position: sticky; top: 64px; z-index: 30; display: flex; gap: 8px; align-items: center; padding: 10px 16px;
     background: var(--bg); border-bottom: 1px solid var(--line); }
-  .adm-pick { position: relative; flex: 1; display: flex; align-items: center; }
-  .adm-pick > .icon { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--accent-ink); pointer-events: none; }
-  .adm-pick .select { padding-left: 40px; height: 44px; font-weight: 500; }
+  .adm-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px 0 6px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; }
+  .adm-pick:active { background: var(--raised); }
+  .adm-pick-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--accent); color: var(--on-accent); }
+  .adm-pick-ic .icon { width: 18px; height: 18px; }
+  .adm-pick-t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; font-weight: 500; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .adm-pick-t small { font-size: .72rem; font-weight: 400; color: var(--muted); }
+  .adm-pick > .icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
+  .adm-menu-box { padding-bottom: 0; }
+  .adm-menu-box .head { margin-bottom: 4px; }
+  .adm-menu-box .head .btn { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .adm-menu-g { margin: 14px 4px 6px; font-size: .8rem; font-weight: 500; color: var(--muted); }
+  .adm-menu-list { display: grid; gap: 2px; }
+  .adm-menu-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 10px 6px 6px; border-radius: 12px;
+    background: none; border: 0; color: var(--text-2); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
+  .adm-menu-list button:active { background: var(--raised); }
+  .adm-menu-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--raised); color: var(--text-2); }
+  .adm-menu-ic .icon { width: 18px; height: 18px; }
+  .adm-menu-l { flex: 1; min-width: 0; }
+  .adm-menu-n { min-width: 28px; padding: 2px 8px; border-radius: 99px; background: var(--raised); color: var(--muted); font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums; }
+  .adm-menu-list button.on { background: var(--raised); color: var(--text); font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); }
+  .adm-menu-list button.on .adm-menu-ic { background: var(--accent); color: var(--on-accent); }
+  .adm-menu-list button.on .adm-menu-n { background: var(--card); color: var(--text); }
+  .adm-menu-foot { position: sticky; bottom: 0; display: flex; gap: 10px; margin: 16px -18px 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    background: var(--card); border-top: 1px solid var(--line); }
+  .adm-menu-foot .btn { flex: 1; justify-content: center; height: 46px; }
   .adm-mobile-bar .btn { width: 44px; height: 44px; padding: 0; justify-content: center; }
   .admin-main { padding: 20px 16px 40px; }
   .admin-main .top { margin-bottom: 18px; }
@@ -2567,6 +2590,7 @@ body:has(.pop-launch.show) .to-top { bottom: calc(80px + env(safe-area-inset-bot
   /* tables become one card per row */
   .admin-main .table-wrap { background: none; border: 0; overflow: visible; }
   .admin-main table, .admin-main tbody { display: block; width: 100%; }
+  .admin-main table.sr-only { width: 1px; } /* the hidden chart tables for screen readers must not widen the page */
   .admin-main thead { display: none; }
   .admin-main tbody tr { display: grid; grid-template-columns: 1fr; gap: 6px; margin-bottom: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
   .admin-main tbody tr:hover { background: var(--card); }
@@ -3965,8 +3989,6 @@ h2, .section-head h2, .about-v3 h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); 
   .reg-box .input { height: 48px; font-size: 16px; } /* 16px: phones don't zoom in when typing */
   .reg-box .field label { margin-bottom: 6px; }
   .reg-form { gap: 28px; padding-bottom: 4px; }
-  /* a sheet covers the page on phones: Acto steps aside so he never sits on a box or a button */
-  body:has(> .modal.open) .acto, body:has(> .modal.open) .acto-bits { opacity: 0 !important; visibility: hidden !important; }
   .rs-box { padding: 26px 18px 0; }
   .rs-x { top: 12px; right: 12px; }
   .rs-tick { width: 52px; height: 52px; }

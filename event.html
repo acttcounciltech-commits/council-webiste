@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261204y">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261205a">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
@@ -40,10 +40,10 @@
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230a"></script>
   <script src="assets/js/manta.js?v=20261204p" defer></script>
-  <script src="assets/js/mascot.js?v=20261204d" defer></script>
+  <script src="assets/js/mascot.js?v=20261204f" defer></script>
   <script src="assets/js/share.js?v=20261230b"></script>
   <script src="assets/js/share-poster.js?v=20261204s"></script>
-  <script src="assets/js/checkin.js?v=20261204c"></script>
+  <script src="assets/js/checkin.js?v=20261204d"></script>
 </head>
 <body class="has-hero nav-light-top">
 <header id="nav"></header>
@@ -86,11 +86,6 @@
     });
     const story = Store.posts().find((p) => p.event === e.slug);
     const isPast = (e.end || e.start) < Store.todayStr();
-    // Google Calendar link (all-day event; end date is exclusive)
-    const d = (s) => s.replace(/-/g, "");
-    const endEx = UI.parseDate(e.end || e.start); endEx.setDate(endEx.getDate() + 1);
-    const endStr = `${endEx.getFullYear()}${String(endEx.getMonth() + 1).padStart(2, "0")}${String(endEx.getDate()).padStart(2, "0")}`;
-    const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${d(e.start)}/${endStr}&details=${encodeURIComponent(e.summary)}&location=${encodeURIComponent(e.venue)}`;
     const more = Store.upcomingEvents().filter((x) => x.slug !== e.slug).slice(0, 4);
     // Registration: on this site (default), through an outside link, or not needed
     const reg = e.reg || "site", regKey = "cec-demo:registered";
@@ -128,7 +123,6 @@
               <li>${icon("grid")}<span><strong>Council</strong><br>${councilTag(e.council)}</span></li>
             </ul>
             ${regBlock}${isPast || isClosed ? "" : openNote}
-            ${isPast ? "" : `<a class="btn ${reg === "none" ? "btn-primary" : "btn-outline"}" style="width:100%;margin-top:10px" href="${gcal}" target="_blank" rel="noopener">${icon("calendar")} Add to Google Calendar</a>`}
             ${story ? `<a class="btn btn-primary" style="width:100%;margin-top:24px" href="post?slug=${encodeURIComponent(story.slug)}">${icon("image")} Photos and story (${story.photos?.length || 0})</a>` : ""}
             <div class="share-row"><button class="btn btn-outline" id="share">${window.SharePoster ? SharePoster.icon : icon("link")} Share</button></div>
             <a class="reg-help" href="help?topic=${encodeURIComponent("Event support")}&event=${encodeURIComponent(e.title)}#ask">Need help with this event? Ask the help desk ${icon("arrowRight")}</a>
@@ -193,7 +187,7 @@
       const shutForGood = () => { shut(); const seat = document.getElementById("reg-seats"); if (seat) seat.remove(); rb.outerHTML = closedNote; };
       const shut = () => { m.classList.remove("open"); document.body.style.overflow = ""; back?.focus(); };
       rb.onclick = () => {
-        if (done()) return window.Checkin ? Checkin.show(e, myTicket(), { gcal: isPast ? "" : gcal }) : UI.toast("You're already registered for this event");
+        if (done()) return window.Checkin ? Checkin.show(e, myTicket()) : UI.toast("You're already registered for this event");
         if (UI.regClosed(e)) return shutForGood();
         back = rb; m.classList.add("open"); document.body.style.overflow = "hidden"; setTimeout(() => $("r-name").focus(), 60);
       };
@@ -202,7 +196,7 @@
       addEventListener("keydown", (x) => { if (x.key === "Escape" && m.classList.contains("open")) shut(); });
       $("reg-form").onsubmit = async (x) => {
         x.preventDefault();
-        if (UI.regClosed(e)) { UI.toast("Registration has closed for this event"); return shutForGood(); }
+        if (UI.regClosed(e)) { UI.toast("Registration has closed for this event"); window.CECActo?.say?.("Sorry, registration closed for this event while the form was open."); return shutForGood(); }
         const err = $("r-err"), all = ["r-name", "r-roll", "r-branch", "r-email"], need = all.filter((id) => !$(id).value.trim());
         all.forEach((id) => $(id).removeAttribute("aria-invalid"));
         const fail = (ids, msg) => { ids.forEach((id) => $(id).setAttribute("aria-invalid", "true")); err.textContent = msg; err.hidden = false; $(ids[0]).focus(); };
@@ -211,14 +205,15 @@
         err.hidden = true;
         const btn = $("reg-form").querySelector('[type="submit"]'), orig = btn.innerHTML;
         btn.disabled = true; btn.textContent = "Sending…";
-        let ok = false;
+        let ok = false, broke = false;
         try {
           ok = await Store.send({ type: "Registration", eventSlug: e.slug, event: e.title, name: $("r-name").value.trim(), roll: $("r-roll").value.trim(), branch: $("r-branch").value.trim(), email: $("r-email").value.trim(), phone: $("r-phone").value.trim(), message: `Registered for ${e.title}` });
-        } finally {
+        } catch (y) { broke = true; } finally {
           btn.disabled = false; btn.innerHTML = orig;
         }
-        if (!ok) {
-          err.textContent = Store.lastError() || "Couldn't send. Check your internet and try again.";
+        if (!ok) { // said in the form, and by Acto, who reads this message out
+          err.textContent = !navigator.onLine ? "You're offline. Your details are still here: connect to the internet and press Register again."
+            : (!broke && Store.lastError()) || "Your registration didn't go through. Your details are still here: press Register to try again.";
           err.hidden = false; return;
         }
         try { const l = JSON.parse(localStorage.getItem(regKey) || "[]"); l.push(e.slug); localStorage.setItem(regKey, JSON.stringify(l)); } catch (y) {}
@@ -226,7 +221,7 @@
         if (e.checkin && window.Checkin && code) Checkin.keep(e.slug, { id: code, ...who });
         $("reg-form").reset(); shut(); label();
         // the "you're registered" window: event details, and the QR ticket to download when the event uses check-in
-        if (window.Checkin) Checkin.show(e, myTicket(), { fresh: true, gcal: isPast ? "" : gcal, who });
+        if (window.Checkin) Checkin.show(e, myTicket(), { fresh: true, who });
         else UI.toast(`You're registered for ${e.title}`);
       };
     }

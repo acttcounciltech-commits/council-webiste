@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261204y">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261205a">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
@@ -22,7 +22,7 @@
   <script src="assets/js/layout.js?v=20261230a"></script>
   <script src="assets/js/share.js?v=20261230b"></script>
   <script src="assets/js/share-poster.js?v=20261204s"></script>
-  <script src="assets/js/checkin.js?v=20261204c"></script>
+  <script src="assets/js/checkin.js?v=20261204d"></script>
   <script src="assets/js/popup.js?v=20261204b"></script>
   <script src="assets/js/admin-colours.js?v=20261218c"></script>
 </head>
@@ -807,10 +807,15 @@
 
     app.innerHTML = `<div class="admin-layout">
       <div class="adm-mobile-bar">
-        <label class="adm-pick">${icon(here ? here[2] : "grid")}<span class="sr-only">Section</span>
-          <select class="select" id="adm-pick" aria-label="Admin section">${groups.map(([g, items]) => `<optgroup label="${g || "Overview"}">${items.map(([k, l]) => { const n = countFor(k); return `<option value="${k}" ${tab === k ? "selected" : ""}>${l}${n != null ? ` (${n})` : ""}</option>`; }).join("")}</optgroup>`).join("")}<optgroup label="Account"><option value="__logout">Sign out</option></optgroup></select>
-        </label>
+        <button type="button" class="adm-pick" id="adm-pick" aria-haspopup="dialog" aria-controls="adm-menu"><span class="adm-pick-ic">${icon(here ? here[2] : "grid")}</span><span class="adm-pick-t"><small>Admin</small>${here ? here[1] : "Dashboard"}</span>${icon("chevronDown")}</button>
         <a class="btn btn-outline btn-sm" href="/" target="_blank" aria-label="View site">${icon("external")}</a>
+      </div>
+      <div class="modal adm-menu" id="adm-menu" role="dialog" aria-modal="true" aria-label="Admin sections">
+        <div class="modal-box adm-menu-box">
+          <div class="head"><h2>Admin</h2><button type="button" class="btn btn-ghost btn-sm" data-menu-close aria-label="Close">${icon("x")}</button></div>
+          ${groups.map(([g, items]) => `<p class="adm-menu-g">${g || "Overview"}</p><div class="adm-menu-list">${items.map(([k, l, ic]) => { const n = countFor(k); return `<button type="button" data-tab="${k}" class="${tab === k ? "on" : ""}" ${tab === k ? 'aria-current="page"' : ""}><span class="adm-menu-ic">${icon(ic)}</span><span class="adm-menu-l">${l}</span>${n != null ? `<span class="adm-menu-n">${n}</span>` : ""}</button>`; }).join("")}</div>`).join("")}
+          <div class="adm-menu-foot"><a class="btn btn-outline" href="/" target="_blank">${icon("external")}View site</a><button type="button" class="btn btn-outline" id="menu-logout">${icon("logout")}Sign out</button></div>
+        </div>
       </div>
       <nav class="admin-side" aria-label="Admin sections">
         ${groups.map(([g, items]) => `${g ? `<p class="adm-group">${g}</p>` : ""}${items.map(([k, l, ic]) => { const n = countFor(k); return `<button data-tab="${k}" class="${tab === k ? "active" : ""}" ${tab === k ? 'aria-current="page"' : ""}>${icon(ic)}${l}${n != null ? `<span class="count">${n}</span>` : ""}</button>`; }).join("")}`).join("")}
@@ -821,9 +826,14 @@
       <section class="admin-main"><div class="adm-find"><div class="af-q">${icon("search")}<input class="input" type="search" id="find" placeholder="Find anything in Admin" aria-label="Find anything in Admin" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="find-list" aria-autocomplete="list"></div><div class="find-list" id="find-list" role="listbox" aria-label="Results" hidden></div></div><div id="adm-top"></div><div id="panel"></div></section></div>`;
     renderTopBar();
     const signOut = async () => { await Store.auth.signOut(); await refreshSessionAndData(); render(); };
-    app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => go(b.dataset.tab)));
-    document.getElementById("adm-pick").onchange = (e) => { if (e.target.value === "__logout") signOut(); else go(e.target.value); };
+    const menu = document.getElementById("adm-menu"), pick = document.getElementById("adm-pick");
+    const shut = (back) => { if (!menu.classList.contains("open")) return; menu.classList.remove("open"); document.documentElement.style.overflow = ""; if (back) pick.focus(); };
+    pick.onclick = () => { menu.classList.add("open"); document.documentElement.style.overflow = "hidden"; (menu.querySelector(".on") || menu.querySelector("[data-tab]")).focus(); };
+    menu.onclick = (e) => { if (e.target === menu || e.target.closest("[data-menu-close]")) shut(true); };
+    menu.onkeydown = (e) => { if (e.key === "Escape") shut(true); };
+    app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { shut(); go(b.dataset.tab); }));
     document.getElementById("logout").onclick = signOut;
+    document.getElementById("menu-logout").onclick = () => { shut(); signOut(); };
     wireFind(groups);
     const panel = document.getElementById("panel"), s = SCHEMAS[tab];
     if (tab === "dashboard") dashboard(panel);

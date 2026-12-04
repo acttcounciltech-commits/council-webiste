@@ -65,7 +65,7 @@
     if (key === "event") {
       const ev = S && S.findEvent ? S.findEvent(slugNow()) : null;
       return ev
-        ? `Hello! I'm Acto. Viewing ${ev.title} at ${ev.venue || "campus"} — check timing, registration status & Google Calendar links here.`
+        ? `Hello! I'm Acto. Viewing ${ev.title} at ${ev.venue || "campus"} — check timing, registration and sharing here.`
         : "Hello! I'm Acto. Here you'll find event timings, venue, organising council, live seat counts, and quick registration.";
     }
     if (key === "post") {
@@ -146,7 +146,7 @@
         "Submit projects, ideas, or photo albums right in the form below.",
       ],
       event: [
-        "Save dates with 'Add to Google Calendar' or share a WhatsApp preview card.",
+        "Share any event on WhatsApp with the Share button.",
         "Need team info or certificates? Use the Help Desk link in the sidebar.",
       ],
       post: [
@@ -616,7 +616,7 @@
     if (active.classList.contains("post-more-sec")) return { key: `${pageKey}:more-posts`, text: c.posts > 1 ? `More Stories: explore all ${c.posts} campus stories and event reports.` : "More Stories: explore campus stories and event reports.", noAct: true };
     if (pageKey === "event" && S && S.findEvent) {
       const ev = S.findEvent(slugNow());
-      if (ev) return { key: `${pageKey}:detail`, text: `${ev.title} (${ev.venue || "CEC"}) — check schedule, Google Calendar & sharing options.`, noAct: true };
+      if (ev) return { key: `${pageKey}:detail`, text: `${ev.title} (${ev.venue || "CEC"}) — check the schedule, register or share it.`, noAct: true };
     }
     const h2 = $("h2, h1", active);
     if (h2 && h2.textContent.trim()) return { key: `${pageKey}:${slugify(h2.textContent)}`, text: `${h2.textContent.trim()} — tap any item here to explore details.`, noAct: true };
@@ -717,10 +717,11 @@
     root.append(c); setTimeout(() => c.remove(), 1600);
   }
   function celebrate(text) { const f = () => { feel("party", 2600); confetti(); sound("party", false); speak(text); }; settle(); if (flight) pending = f; else f(); }
-  function puzzled(text, field) {
+  function puzzled(text, field, retry) {
     settle();
-    if (flight) { pending = () => puzzled(text, field); return; }
-    feel("confused", 4000); sound("hmm", false); speak(text, field ? { label: "Fix it", act: () => field.focus() } : {});
+    if (flight) { pending = () => puzzled(text, field, retry); return; }
+    feel("confused", 4000); sound("hmm", false);
+    speak(text, retry ? { label: "Try again", act: retry } : field ? { label: "Fix it", act: () => field.focus() } : {});
     if (field) lookAtField(field);
   }
 
@@ -750,7 +751,11 @@
       if (e.dataset.acto) return; e.dataset.acto = "1";
       new MutationObserver(() => { // the form's own message is shown: he says it too
         if (e.hidden || !e.textContent.trim()) return;
-        setTimeout(() => puzzled(e.textContent.trim(), inForm(document.activeElement)), 40);
+        setTimeout(() => { // a box to fix has the cursor; otherwise the sending itself failed, so he offers to send again
+          const form = e.closest("form"), sentBad = form && form.id === "reg-form" && !form.querySelector("[aria-invalid=true]"); // the registration form marks its bad boxes in red
+          const field = sentBad ? null : inForm(document.activeElement);
+          puzzled(e.textContent.trim(), field, !field && form ? () => form.requestSubmit() : null);
+        }, 40);
       }).observe(e, { attributes: true, attributeFilter: ["hidden"], childList: true, subtree: true });
     });
   }
@@ -940,6 +945,9 @@
     }, { passive: true, capture: true });
     wireForms();
   }
+
+  // other scripts can ask him to say something that went wrong (the event page does, when registration closes mid-form)
+  window.CECActo = { say: (text) => { if (ready && root.classList.contains("on") && text) puzzled(String(text), null); } };
 
   const css = document.createElement("link");
   css.rel = "stylesheet"; css.href = me.src.replace("/js/mascot.js", "/css/mascot.css");
