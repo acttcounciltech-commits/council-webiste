@@ -916,9 +916,9 @@
       "@type": "Organization",
       "@id": `${base}/#organization`,
       "name": siteName(s),
-      "alternateName": "CEC Student Council",
+      "alternateName": ["CEC Council", "CEC ACTT", "ACTT Council", "ACTT Council CEC", "CEC Student Council"],
       "url": `${base}/`,
-      "email": s.email || undefined,
+      "email": s.email && !/@example\./i.test(s.email) ? s.email : undefined, // a made-up address is never given to search engines
       "telephone": s.phone || undefined,
       "logo": `${base}/assets/img/apple-touch-icon.png`,
       "parentOrganization": {
@@ -984,7 +984,7 @@
     const graph = [];
     if (file === "index.html") {
       graph.push(orgSchema(base));
-      graph.push({ "@type": "WebSite", "@id": `${base}/#website`, "name": "CEC ACTT Council", "url": `${base}/`, "inLanguage": "en-IN", "publisher": { "@id": `${base}/#organization` } });
+      graph.push({ "@type": "WebSite", "@id": `${base}/#website`, "name": "CEC ACTT Council", "alternateName": ["CEC Council", "CEC ACTT", "ACTT Council", "ACTT Council CEC", "CEC Student Council"], "url": `${base}/`, "inLanguage": "en-IN", "publisher": { "@id": `${base}/#organization` } });
       setJsonLd("ld-site", { "@context": "https://schema.org", "@graph": graph });
       return;
     }

@@ -206,7 +206,9 @@ if (live) {
   const day = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || "") && d <= today ? `<lastmod>${d}</lastmod>` : ""); // never a date in the future
   const url = (loc, mod = "") => `  <url><loc>${SITE}${loc}</loc>${mod}</url>\n`;
   let s = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
-  for (const p of PAGES) s += url(p === "index" ? "/" : "/" + p);
+  const newest = (list) => list.map((x) => x.date || "").filter((d) => d <= today).sort().pop() || "";
+  const changed = { blog: newest(live.posts || []), notices: newest(live.notices || []) };
+  for (const p of PAGES) s += url(p === "index" ? "/" : "/" + p, day(changed[p]));
   for (const e of live.events) s += url("/event?slug=" + encodeURIComponent(e.slug), day(e.end || e.start));
   for (const p of live.posts) s += url("/post?slug=" + encodeURIComponent(p.slug), day(p.date));
   write("sitemap.xml", s + "</urlset>\n");
