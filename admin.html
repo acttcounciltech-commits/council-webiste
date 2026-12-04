@@ -17,10 +17,10 @@
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
-  <script src="assets/js/store.js?v=20261204q"></script>
+  <script src="assets/js/store.js?v=20261204r"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261230a"></script>
-  <script src="assets/js/share.js?v=20261230b"></script>
+  <script src="assets/js/layout.js?v=20261230b"></script>
+  <script src="assets/js/share.js?v=20261230c"></script>
   <script src="assets/js/share-poster.js?v=20261204s"></script>
   <script src="assets/js/checkin.js?v=20261204d"></script>
   <script src="assets/js/popup.js?v=20261204b"></script>
@@ -44,7 +44,7 @@
   const { icon, esc, fmtDate, fmtRange, slugify } = UI;
   const app = document.getElementById("app");
   // Photos in assets/img/photos (add new file names here after copying them into that folder)
-  const PHOTOS = ["hero-1.jpg", "hero-2.jpg", "hero-3.jpg", "hero-4.jpg", "hero-5.jpg", "students.jpg", "computer-lab.jpg", "sih-2026-poster.jpg", "sports-day-1.jpg", "sports-day-2.jpg", "sports-day-3.jpg", "teachers-day-1.jpg", "teachers-day-2.jpg", "teachers-day-3.jpg", "teachers-day-4.jpg", "hackathon-1.jpg", "hackathon-2.jpg", "hackathon-3.jpg", "hackathon-4.jpg", "hackathon-5.jpg", "engineers-day-1.jpg", "engineers-day-2.jpg", "engineers-day-3.jpg", "engineers-day-4.jpg", "awareness-1.jpg", "awareness-2.jpg", "awareness-3.jpg", "felicitation.jpg", "guest-lecture.jpg"];
+  const PHOTOS = ["home-sih-hackathon.jpg", "home-students.jpg", "home-engineers-day.jpg", "home-audience.jpg", "home-teachers-day.jpg", "hero-1.jpg", "hero-2.jpg", "hero-3.jpg", "hero-4.jpg", "hero-5.jpg", "students.jpg", "computer-lab.jpg", "sih-2026-poster.jpg", "sports-day-1.jpg", "sports-day-2.jpg", "sports-day-3.jpg", "teachers-day-1.jpg", "teachers-day-2.jpg", "teachers-day-3.jpg", "teachers-day-4.jpg", "hackathon-1.jpg", "hackathon-2.jpg", "hackathon-3.jpg", "hackathon-4.jpg", "hackathon-5.jpg", "engineers-day-1.jpg", "engineers-day-2.jpg", "engineers-day-3.jpg", "engineers-day-4.jpg", "awareness-1.jpg", "awareness-2.jpg", "awareness-3.jpg", "felicitation.jpg", "guest-lecture.jpg"];
   const LIB = PHOTOS.map((p) => "assets/img/photos/" + p);
 
   // Best photo shape for each place on the site (matches how the site crops them)

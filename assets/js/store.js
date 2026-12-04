@@ -180,7 +180,38 @@ window.Store = (function () {
     _readyPromise = syncIfStale(false).catch(() => false);
   }
 
-  const get = (name) => clone(SEED[name]);
+  // Launch pictures for the events (made for the site's launch, until the council has its own photos of each event).
+  // An event still showing its first college photo, or none, shows its launch picture. A photo chosen or uploaded in Admin always wins.
+  const P0 = "assets/img/photos/", LAUNCH = {
+    "coding-marathon": "computer-lab.jpg", "git-github-workshop": "computer-lab.jpg", "nss-blood-donation": "awareness-3.jpg",
+    "genai-masterclass": "guest-lecture.jpg", "sankranti-celebrations": "", "inter-department-cricket": "", "ideathon-2027": "",
+    "sports-day-2026": "sports-day-1.jpg", "teachers-day-2026": "teachers-day-1.jpg", "sih-2026-internal-hackathon": "hackathon-3.jpg", "engineers-day-2026": "engineers-day-3.jpg"
+  };
+  const launchPic = (e) => {
+    const was = e && Object.prototype.hasOwnProperty.call(LAUNCH, e.slug) ? LAUNCH[e.slug] : null;
+    return was !== null && (e.image || "") === (was && P0 + was) ? { ...e, image: P0 + "event-" + e.slug + ".jpg" } : e;
+  };
+  // The same for the blog stories: a story whose first photo is still the one it started with gets its launch cover in front.
+  // Its other photos stay. Once Admin changes the story's first photo, the story shows that instead.
+  const BLOG = {
+    "start-with-ai-in-second-year": "computer-lab.jpg", "my-first-hackathon": "hackathon-5.jpg", "free-tools-for-students": "students.jpg",
+    "core-jobs-after-engineers-day": "engineers-day-2.jpg", "engineers-day-2026": "engineers-day-1.jpg", "sih-2026-internal-hackathon-in-photos": "hackathon-1.jpg",
+    "teachers-day-2026": "teachers-day-1.jpg", "sports-day-2026": "sports-day-1.jpg", "awareness-campaign-2026": "awareness-1.jpg"
+  };
+  const blogPic = (p) => {
+    const was = p && Object.prototype.hasOwnProperty.call(BLOG, p.slug) ? BLOG[p.slug] : null, ph = (p && p.photos) || [];
+    return was && ph[0] && ph[0].src === P0 + was ? { ...p, photos: [{ src: P0 + "blog-" + p.slug + ".jpg", caption: p.title }, ...ph] } : p;
+  };
+  // And for the Home slideshow: a slide still showing its first college photo shows its launch picture. A photo changed in Admin wins.
+  const HOME = {
+    [P0 + "hero-1.jpg"]: "home-sih-hackathon.jpg", [P0 + "hero-5.jpg"]: "home-students.jpg", [P0 + "hero-2.jpg"]: "home-engineers-day.jpg",
+    [P0 + "hero-3.jpg"]: "home-audience.jpg", [P0 + "hero-4.jpg"]: "home-teachers-day.jpg"
+  };
+  const get = (name) => {
+    const v = clone(SEED[name]);
+    if (!Array.isArray(v)) return v;
+    return name === "events" ? v.map(launchPic) : name === "posts" ? v.map(blogPic) : v;
+  };
 
   function parseConflict(err) {
     const msg = String((err && err.message) || "");
@@ -775,6 +806,7 @@ window.Store = (function () {
     history, restore,
     inbox, upload, storage, auth, admins, eventRegCounts, countView, viewStats,
     site: () => SEED.site,
+    homeSlides: () => ((SEED.site && SEED.site.heroSlides) || []).map((s) => (s && HOME[s.src] ? { ...s, src: P0 + HOME[s.src] } : s)),
     events: () => get("events").sort(byStart),
     upcomingEvents: () => { const t = todayStr(); return get("events").filter((e) => (e.end || e.start) >= t).sort(byStart); },
     pastEvents: () => { const t = todayStr(); return get("events").filter((e) => (e.end || e.start) < t).sort(byStart).reverse(); },

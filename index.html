@@ -33,7 +33,7 @@
   <meta property="og:title" content="CEC ACTT Council · Chaitanya Engineering College, Kommadi">
   <meta property="og:description" content="Official portal of CEC ACTT Council at Chaitanya Engineering College, Kommadi, Visakhapatnam — campus events, notices, opportunities, blogs, and help desk.">
   <meta property="og:url" content="https://cecacttcouncil.vercel.app/">
-  <meta property="og:image" content="https://cecacttcouncil.vercel.app/assets/img/share/page-index.jpg?v=4ebbb977">
+  <meta property="og:image" content="https://cecacttcouncil.vercel.app/assets/img/share/page-index.jpg?v=d3b7b3de">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -41,7 +41,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="CEC ACTT Council · Chaitanya Engineering College, Kommadi">
   <meta name="twitter:description" content="Official portal of CEC ACTT Council at Chaitanya Engineering College, Kommadi, Visakhapatnam — campus events, notices, opportunities, blogs, and help desk.">
-  <meta name="twitter:image" content="https://cecacttcouncil.vercel.app/assets/img/share/page-index.jpg?v=4ebbb977">
+  <meta name="twitter:image" content="https://cecacttcouncil.vercel.app/assets/img/share/page-index.jpg?v=d3b7b3de">
   <!-- share-preview:end -->
   <script src="assets/js/theme.js?v=20261203g"></script>
   <link rel="preconnect" href="https://anqbyupijvpgoslwxplm.supabase.co" crossorigin>
@@ -53,9 +53,9 @@
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
-  <script src="assets/js/store.js?v=20261204q"></script>
+  <script src="assets/js/store.js?v=20261204r"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
-  <script src="assets/js/layout.js?v=20261230a"></script>
+  <script src="assets/js/layout.js?v=20261230b"></script>
   <script src="assets/js/manta.js?v=20261204p" defer></script>
   <script src="assets/js/mascot.js?v=20261204f" defer></script>
   <script src="assets/js/hero-lines.js?v=20261227a" defer></script>
@@ -374,7 +374,7 @@
   })();
 
   // ---- Full-screen slideshow with a numbered photo rail ----
-  const slides = SEED.site.heroSlides, slideBox = document.getElementById("slides"), dots = document.getElementById("dots");
+  const slides = Store.homeSlides ? Store.homeSlides() : SEED.site.heroSlides, slideBox = document.getElementById("slides"), dots = document.getElementById("dots");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   slideBox.innerHTML = slides.map((sl) => `<div class="hero-slide" data-bg="${esc(UI.photo(sl.src))}"></div>`).join("");
   // the photos are only fetched when the slideshow is shown: with the wave or the walking students on, phones save about half a megabyte

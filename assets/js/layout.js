@@ -99,7 +99,7 @@
 
   // Photos. The college photos have WebP copies in two sizes (see DIMS: [width, height]), which are 3 to 8 times lighter than the
   // JPGs; link previews keep the JPGs. Photos uploaded in Admin are WebP already. Width and height keep the page from jumping.
-  const DIMS = { "awareness-1": [1152, 648], "awareness-2": [1152, 648], "awareness-3": [1152, 648], "computer-lab": [1024, 683], "engineers-day-1": [1400, 756], "engineers-day-2": [1400, 756], "engineers-day-3": [1400, 756], "engineers-day-4": [1400, 756], "felicitation": [1400, 788], "guest-lecture": [1152, 648], "hackathon-1": [1400, 756], "hackathon-2": [1400, 756], "hackathon-3": [1400, 756], "hackathon-4": [1400, 756], "hackathon-5": [1400, 756], "hero-1": [1600, 864], "hero-2": [1600, 864], "hero-3": [1600, 864], "hero-4": [1600, 864], "hero-5": [1024, 576], "sih-2026-poster": [1400, 933], "sports-day-1": [1400, 756], "sports-day-2": [1400, 756], "sports-day-3": [1400, 756], "students": [1024, 683], "teachers-day-1": [1400, 756], "teachers-day-2": [1400, 756], "teachers-day-3": [1400, 756], "teachers-day-4": [1400, 756] };
+  const DIMS = { "awareness-1": [1152, 648], "awareness-2": [1152, 648], "awareness-3": [1152, 648], "computer-lab": [1024, 683], "engineers-day-1": [1400, 756], "engineers-day-2": [1400, 756], "engineers-day-3": [1400, 756], "engineers-day-4": [1400, 756], "felicitation": [1400, 788], "guest-lecture": [1152, 648], "hackathon-1": [1400, 756], "hackathon-2": [1400, 756], "hackathon-3": [1400, 756], "hackathon-4": [1400, 756], "hackathon-5": [1400, 756], "hero-1": [1600, 864], "hero-2": [1600, 864], "hero-3": [1600, 864], "hero-4": [1600, 864], "hero-5": [1024, 576], "sih-2026-poster": [1400, 933], "sports-day-1": [1400, 756], "sports-day-2": [1400, 756], "sports-day-3": [1400, 756], "students": [1024, 683], "teachers-day-1": [1400, 756], "teachers-day-2": [1400, 756], "teachers-day-3": [1400, 756], "teachers-day-4": [1400, 756], "event-engineers-day-2026": [1400, 840], "event-sih-2026-internal-hackathon": [1400, 840], "event-teachers-day-2026": [1400, 840], "event-sports-day-2026": [1400, 840], "event-ideathon-2027": [1400, 840], "event-inter-department-cricket": [1400, 840], "event-sankranti-celebrations": [1400, 840], "event-nss-blood-donation": [1400, 933], "event-genai-masterclass": [1400, 840], "event-git-github-workshop": [1400, 840], "event-coding-marathon": [1400, 933], "blog-start-with-ai-in-second-year": [1400, 840], "blog-my-first-hackathon": [1400, 840], "blog-free-tools-for-students": [1400, 840], "blog-core-jobs-after-engineers-day": [1400, 840], "blog-engineers-day-2026": [1400, 840], "blog-sih-2026-internal-hackathon-in-photos": [1400, 840], "blog-teachers-day-2026": [1400, 840], "blog-sports-day-2026": [1400, 840], "blog-awareness-campaign-2026": [1400, 840], "home-sih-hackathon": [1600, 960], "home-students": [1600, 960], "home-engineers-day": [1600, 960], "home-audience": [1600, 960], "home-teachers-day": [1600, 960], "page-about": [1600, 1067], "page-blog": [1600, 1067], "page-calendar": [1600, 1200], "page-community": [1600, 898], "page-events": [1600, 1001], "page-faculty": [1600, 1065], "page-help": [1600, 1200], "page-join": [1600, 1200], "page-notices": [1600, 1067], "page-office-bearers": [1600, 1056], "page-opportunities": [1600, 800] };
   const local = (src) => { const m = /^\/?(assets\/img\/photos\/([\w-]+))\.jpe?g$/i.exec(src || ""); return m && DIMS[m[2]] ? [m[1], ...DIMS[m[2]]] : null; };
   const photo = (src, small) => { const p = local(src); return p ? `${p[0]}${small ? "-640" : ""}.webp` : src || ""; };
   function img(src, alt, o = {}) {
@@ -708,10 +708,10 @@
 
   // A photo from the college for each page header (the page's own world)
   const HEADER_PHOTOS = {
-    "events.html": "hackathon-4.jpg", "calendar.html": "engineers-day-1.jpg", "blog.html": "teachers-day-3.jpg",
-    "notices.html": "awareness-1.jpg", "office-bearers.html": "teachers-day-1.jpg",
-    "faculty.html": "teachers-day-4.jpg", "about.html": "felicitation.jpg", "gallery.html": "hackathon-1.jpg",
-    "opportunities.html": "hackathon-5.jpg", "community.html": "students.jpg", "help.html": "guest-lecture.jpg", "join.html": "sports-day-3.jpg"
+    "events.html": "page-events.jpg", "calendar.html": "page-calendar.jpg", "blog.html": "page-blog.jpg",
+    "notices.html": "page-notices.jpg", "office-bearers.html": "page-office-bearers.jpg",
+    "faculty.html": "page-faculty.jpg", "about.html": "page-about.jpg", "gallery.html": "hackathon-1.jpg",
+    "opportunities.html": "page-opportunities.jpg", "community.html": "page-community.jpg", "help.html": "page-help.jpg", "join.html": "page-join.jpg"
   };
 
   function renderHeaderPanel() {
