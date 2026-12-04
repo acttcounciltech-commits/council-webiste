@@ -145,7 +145,7 @@ function render(file, search = "") {
   run(read("assets/js/data.js"), "data.js");
   win.__live = JSON.stringify(live);
   run("Object.assign(SEED, JSON.parse(__live));", "live");
-  for (const f of ["theme.js", "palette.js", "store.js", "layout.js"]) run(read("assets/js/" + f), f);
+  for (const f of ["theme.js", "palette.js", "store.js", "layout.js", "share.js"]) run(read("assets/js/" + f), f);
   // the page's own code: the inline scripts of <body>
   const body = html.slice(html.indexOf("<body"));
   for (const m of body.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*(?:ld\+json|"module"))[^>]*>([\s\S]*?)<\/script>/g)) run(m[1], file);
