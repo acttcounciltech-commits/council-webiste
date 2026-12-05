@@ -911,6 +911,9 @@
       const imgUrl = absSeoUrl(opts.image);
       setMetaTag("property", "og:image", imgUrl);
       setMetaTag("name", "twitter:image", imgUrl);
+      const alt = opts.imageAlt || opts.title; // the picture is this page's own, so describe it with this page's words
+      setMetaTag("property", "og:image:alt", alt);
+      setMetaTag("name", "twitter:image:alt", alt);
     }
     if (opts.type) setMetaTag("property", "og:type", opts.type);
     if (opts.noindex === true) setMetaTag("name", "robots", "noindex, follow");
