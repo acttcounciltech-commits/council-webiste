@@ -551,7 +551,7 @@
       if (txt) return { key: `${pageKey}:${here.id}`, text: txt, label: here.label, act: here.act };
     }
     const c = counts(), vh = vpHeight(), topEdge = navEnd(), probe = topEdge + (vh - topEdge) * 0.42;
-    const blocks = [...document.querySelectorAll("main section, main > article, main > .container, .page-header, .cta-band, .quick-tiles, #timeline, .who-block, #mission, #up, #now-block, #past, #faq, #volunteer, .socials, .contact-card:has(.social-list), button#share, footer#footer")].filter((e) => e.offsetHeight > 0);
+    const blocks = [...document.querySelectorAll("main section, main > article, main > .container, .page-header, .cta-band, .qindex, #timeline, .who-block, #mission, #up, #now-block, #past, #faq, #volunteer, .socials, .contact-card:has(.social-list), button#share, footer#footer")].filter((e) => e.offsetHeight > 0);
     let active = null, bestScore = 1e9;
     for (const el of blocks) {
       const r = el.getBoundingClientRect();
@@ -565,7 +565,7 @@
     if (active.matches(".socials, .contact-card:has(.social-list)")) return { key: `${pageKey}:socials`, text: `Follow CEC ACTT Council on ${socialList()} for reels & updates!`, noAct: true };
     if (active.matches("button#share")) return { key: `${pageKey}:share-btn`, text: "Share this link with friends — ready for WhatsApp & social apps!", noAct: true };
     if (active.matches("footer#footer")) return { key: `${pageKey}:footer`, text: `Links, ${socialList()} socials, dark mode & Hide Acto live here.`, noAct: true };
-    if (active.matches(".quick-tiles")) return { key: `${pageKey}:quick`, text: "Quick Links: jump straight to About, Calendar, Gallery, Opportunities, Help or Blog.", noAct: true };
+    if (active.matches(".qindex")) return { key: `${pageKey}:quick`, text: "Quick Links: jump straight to About, Calendar, Gallery, Opportunities, Help or Blog.", noAct: true };
     if (active.matches(".cta-band")) {
       const b = ctaBtn();
       return { key: `${pageKey}:cta`, text: pageKey === "index" ? "Got an idea or want to join a council? Start here." : "Want to take part in CEC ACTT Council? Jump in here.", label: b ? b.textContent : "Go", act: () => { if (b) b.click(); } };

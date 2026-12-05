@@ -48,7 +48,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&family=Italiana&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261205b">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261205d">
   <link rel="stylesheet" href="assets/css/hero-name.css?v=20261204b">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261228a" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
@@ -57,7 +57,7 @@
   <script src="assets/js/palette.js?v=20261221a"></script>
   <script src="assets/js/layout.js?v=20261230c"></script>
   <script src="assets/js/manta.js?v=20261204p" defer></script>
-  <script src="assets/js/mascot.js?v=20261204f" defer></script>
+  <script src="assets/js/mascot.js?v=20261205a" defer></script>
   <script src="assets/js/hero-lines.js?v=20261227a" defer></script>
   <script src="assets/js/hero-crowd.js?v=20261225a" defer></script>
   <script src="assets/js/popup.js?v=20261204b" defer></script>
@@ -128,7 +128,7 @@
         <div><span class="eyebrow"><span class="hk-line" aria-hidden="true"></span>Explore &amp; grow</span><h2>Opportunities</h2><p>Explore learning experiences, technical challenges and opportunities that help you expand your knowledge, develop practical skills and discover new possibilities.</p></div>
         <a class="btn btn-outline" href="opportunities">All opportunities</a>
       </div>
-      <div class="grid grid-3" id="opp-list"></div>
+      <div class="opp-tracks" id="opp-list"></div>
     </div>
   </section>
 
@@ -191,13 +191,16 @@
   <!-- 7. Quick links and an invitation to get involved -->
   <section class="section" style="padding-top:0">
     <div class="container">
-      <nav class="quick-tiles reveal" aria-label="Quick links">
-        <a href="about"><span data-icon="users"></span><span class="qt"><b>About Us</b><small>Discover our identity and purpose.</small></span></a>
-        <a href="calendar"><span data-icon="calendar"></span><span class="qt"><b>Calendar</b><small>Stay informed about upcoming activities.</small></span></a>
-        <a href="gallery"><span data-icon="image"></span><span class="qt"><b>Student Gallery</b><small>Explore moments from campus.</small></span></a>
-        <a href="opportunities"><span data-icon="globe"></span><span class="qt"><b>Opportunities</b><small>Discover opportunities to learn and grow.</small></span></a>
-        <a href="help#faq"><span data-icon="message"></span><span class="qt"><b>Help Desk</b><small>Find answers and assistance.</small></span></a>
-        <a href="blog"><span data-icon="book"></span><span class="qt"><b>Blog</b><small>Explore ideas, insights and knowledge.</small></span></a>
+      <nav class="qindex reveal" aria-label="Quick links">
+        <div class="qx-stage" aria-hidden="true"><span class="qx-cap"></span></div>
+        <ol class="qx-list">
+          <li><a href="about" data-page="about.html"><span class="qx-n" aria-hidden="true">01</span><span class="qx-thumb" aria-hidden="true"></span><span class="qx-t"><b>About Us</b><small>Discover our identity and purpose.</small></span><span class="qx-go" aria-hidden="true" data-icon="arrowRight"></span></a></li>
+          <li><a href="calendar" data-page="calendar.html"><span class="qx-n" aria-hidden="true">02</span><span class="qx-thumb" aria-hidden="true"></span><span class="qx-t"><b>Calendar</b><small>Stay informed about upcoming activities.</small></span><span class="qx-go" aria-hidden="true" data-icon="arrowRight"></span></a></li>
+          <li><a href="gallery" data-page="gallery.html"><span class="qx-n" aria-hidden="true">03</span><span class="qx-thumb" aria-hidden="true"></span><span class="qx-t"><b>Student Gallery</b><small>Explore moments from campus.</small></span><span class="qx-go" aria-hidden="true" data-icon="arrowRight"></span></a></li>
+          <li><a href="opportunities" data-page="opportunities.html"><span class="qx-n" aria-hidden="true">04</span><span class="qx-thumb" aria-hidden="true"></span><span class="qx-t"><b>Opportunities</b><small>Discover opportunities to learn and grow.</small></span><span class="qx-go" aria-hidden="true" data-icon="arrowRight"></span></a></li>
+          <li><a href="help#faq" data-page="help.html"><span class="qx-n" aria-hidden="true">05</span><span class="qx-thumb" aria-hidden="true"></span><span class="qx-t"><b>Help Desk</b><small>Find answers and assistance.</small></span><span class="qx-go" aria-hidden="true" data-icon="arrowRight"></span></a></li>
+          <li><a href="blog" data-page="blog.html"><span class="qx-n" aria-hidden="true">06</span><span class="qx-thumb" aria-hidden="true"></span><span class="qx-t"><b>Blog</b><small>Explore ideas, insights and knowledge.</small></span><span class="qx-go" aria-hidden="true" data-icon="arrowRight"></span></a></li>
+        </ol>
       </nav>
       <div class="cta-band reveal">
         <div>
@@ -285,17 +288,40 @@
       ${UI.newTag(n)}<span class="tag plain ${n.pinned ? "tag-pinned" : ""}">${n.pinned ? "Pinned · " : ""}${esc(n.category)}</span>
       <h4>${esc(n.title)}</h4></div></a>`).join("");
 
-  // Opportunities: three ways in, each with how many are open right now
+  // Opportunities: three ways in, each with how many are open right now and the next one coming
   (function () {
-    const ev = (t) => upcoming.filter((e) => e.type === t).length, op = (...t) => Store.opportunities().filter((o) => t.includes(o.type)).length;
-    const open = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : "New ones soon");
+    const evs = (t) => upcoming.filter((e) => e.type === t), ops = Store.opportunities().filter((o) => ["Internship", "Programme"].includes(o.type));
+    const nextEv = (e) => e && [e.title, UI.fmtDate(e.start)], nextOp = (o) => o && [o.title, o.deadline ? "apply by " + UI.fmtDate(o.deadline) : o.org || ""];
     document.getElementById("opp-list").innerHTML = [
-      ["events?type=Workshop", "book", "Technical Workshops", "Explore emerging technologies through practical learning experiences and expert-led sessions.", "Explore Workshops", open(ev("Workshop"), "coming up", "coming up")],
-      ["events?type=Hackathon", "users", "Hackathons & Ideathons", "Collaborate, solve problems and transform creative ideas into innovative solutions.", "Explore Challenges", open(ev("Hackathon"), "coming up", "coming up")],
-      ["opportunities", "globe", "Internships & Programs", "Discover external learning programs, internships and opportunities for professional growth.", "Explore Opportunities", open(op("Internship", "Programme"), "open now", "open now")]
-    ].map(([href, ic, t, d, go, n]) => `<a class="card opp-card reveal" href="${href}">
-      <div class="opp-top"><span class="opp-kind">${icon(ic)}</span><span class="opp-due">${n}</span></div>
-      <h3>${esc(t)}</h3><p class="opp-desc">${esc(d)}</p><span class="opp-go">${go} ${icon("arrowRight")}</span></a>`).join("");
+      ["events?type=Workshop", "Technical Workshops", "Explore emerging technologies through practical learning experiences and expert-led sessions.", "Explore Workshops", evs("Workshop").length, "coming up", nextEv(evs("Workshop")[0])],
+      ["events?type=Hackathon", "Hackathons & Ideathons", "Collaborate, solve problems and transform creative ideas into innovative solutions.", "Explore Challenges", evs("Hackathon").length, "coming up", nextEv(evs("Hackathon")[0])],
+      ["opportunities", "Internships & Programs", "Discover external learning programs, internships and opportunities for professional growth.", "Explore Opportunities", ops.length, "open now", nextOp(ops[0])]
+    ].map(([href, t, d, go, n, word, next]) => `<a class="otrack reveal" href="${href}">
+      <span class="ot-count">${n ? `<b>${n}</b><small>${word}</small>` : `<small>New ones soon</small>`}</span>
+      <h3>${esc(t)}</h3><p class="ot-desc">${esc(d)}</p>
+      ${next ? `<span class="ot-next"><small>Next</small><span>${esc(next[0])}${next[1] ? ` <i>· ${esc(next[1])}</i>` : ""}</span></span>` : ""}
+      <span class="ot-go">${go} ${icon("arrowRight")}</span></a>`).join("");
+  })();
+
+  // Quick links: each page with its own top photo; on a computer, the photo of the link you point at fills the frame
+  (function () {
+    const nav = document.querySelector(".qindex");
+    if (!nav) return;
+    const links = [...nav.querySelectorAll(".qx-list a")], stage = nav.querySelector(".qx-stage"), cap = nav.querySelector(".qx-cap");
+    links.forEach((a) => {
+      const src = UI.headerPhoto(a.dataset.page);
+      if (!src) return;
+      stage.insertAdjacentHTML("beforeend", UI.img(src, "", { sizes: "(max-width: 800px) 1px, 480px" }).replace("<img ", `<img data-for="${a.dataset.page}" `));
+      a.querySelector(".qx-thumb").innerHTML = UI.img(src, "", { sizes: "(max-width: 800px) 46vw, 1px" });
+    });
+    const show = (a) => {
+      links.forEach((x) => x.classList.toggle("on", x === a));
+      stage.querySelectorAll("img").forEach((im) => im.classList.toggle("on", im.dataset.for === a.dataset.page));
+      cap.textContent = a.querySelector("b").textContent;
+    };
+    if (!links.length) return; // the site build runs this without a real page
+    links.forEach((a) => { a.addEventListener("pointerenter", () => show(a)); a.addEventListener("focus", () => show(a)); });
+    show(links[0]);
   })();
 
   // From the blog: the three newest stories
