@@ -152,13 +152,15 @@ article.notice .body > .btn { grid-column: 1 / -1; justify-self: start; margin-t
 .err404 a:not(.btn) { min-height: 44px; display: inline-flex; align-items: center; }
 
 /* ---------- Home: the weather is one round button in the bottom corner, level with the announcements button;
-   tap it and the choices open above it. It fades away once the picture is scrolled past ---------- */
-.weather { position: fixed; z-index: 80; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); flex-direction: column-reverse; gap: 0; padding: 0; width: 48px; border-radius: 24px; overflow: hidden;
+   each tap moves on to the next weather. It fades away once the picture is scrolled past ---------- */
+.weather { position: fixed; z-index: 80; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); gap: 0; padding: 0; width: 48px; height: 48px; border-radius: 24px; overflow: hidden;
   transition: opacity .25s ease, visibility 0s; }
 .weather.away { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
-.weather button { width: 46px; height: 0; opacity: 0; visibility: hidden; transition: height .32s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s .32s; }
-.weather button[aria-checked="true"] { order: -1; height: 46px; opacity: 1; visibility: visible; transition-delay: 0s; }
-.weather.open button { height: 46px; opacity: 1; visibility: visible; transition-delay: 0s; }
+.weather button { display: none; width: 46px; height: 46px; }
+.weather button[aria-checked="true"] { display: inline-flex; }
+.weather button[aria-checked="true"] svg { animation: wx-turn .45s cubic-bezier(.22, 1, .36, 1); }
+@keyframes wx-turn { from { opacity: 0; transform: rotate(-80deg) scale(.6); } }
+@media (prefers-reduced-motion: reduce) { .weather button[aria-checked="true"] svg { animation: none; } }
 
 /* ---------- Home: the number of announcements is a badge on the megaphone ---------- */
 .pop-launch { right: 14px; width: 48px; height: 48px; padding: 0; gap: 0; justify-content: center; bottom: calc(14px + env(safe-area-inset-bottom)); }

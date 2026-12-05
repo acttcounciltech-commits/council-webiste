@@ -50,7 +50,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&family=Italiana&display=swap">
   <link rel="stylesheet" href="assets/css/styles.css?v=20261205d">
   <link rel="stylesheet" href="assets/css/hero-name.css?v=20261204b">
-  <link rel="stylesheet" href="assets/css/phone.css?v=20261205b" media="(max-width: 760px)">
+  <link rel="stylesheet" href="assets/css/phone.css?v=20261205c" media="(max-width: 760px)">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261204s"></script>
@@ -427,16 +427,17 @@
       pick(saved, true);
       wx.hidden = false;
       const small = matchMedia("(max-width: 760px)"), fold = () => wx.classList.remove("open");
-      // phones: one round button fixed in the bottom corner, level with the announcements button; tap it and the
-      // choices open above it. It shows only while the picture is in view. Computers: in the corner of the picture.
+      // phones: one round button fixed in the bottom corner, level with the announcements button; each tap moves on
+      // to the next weather (sunny, rain, snow). It shows only while the picture is in view. Computers: in the corner of the picture.
       const hero = wx.parentNode;
       const place = () => { if (small.matches) { if (wx.parentNode !== document.body) document.body.appendChild(wx); } else if (wx.parentNode !== hero) hero.appendChild(wx); };
       place(); small.addEventListener("change", place);
       if (window.IntersectionObserver) new IntersectionObserver((en) => { wx.classList.toggle("away", !en[0].isIntersecting); if (!en[0].isIntersecting) fold(); }, { threshold: 0.2 }).observe(hero);
       wx.addEventListener("click", (e) => {
         const b = e.target.closest("[data-w]"); if (!b) return;
-        if (small.matches && !wx.classList.contains("open")) { wx.classList.add("open"); return; }
-        fold(); pick(b.dataset.w); try { localStorage.setItem("cec-weather", b.dataset.w); } catch (err) {}
+        const order = ["sunny", "rain", "snow"], cur = lines.weather();
+        const name = small.matches && b.dataset.w === cur ? order[(order.indexOf(cur) + 1) % order.length] : b.dataset.w; // phones: tap the one showing for the next
+        fold(); pick(name); try { localStorage.setItem("cec-weather", name); } catch (err) {}
       });
       document.addEventListener("pointerdown", (e) => { if (!wx.contains(e.target)) fold(); }, { passive: true });
       addEventListener("scroll", fold, { passive: true });
@@ -446,7 +447,6 @@
         if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
         e.preventDefault();
         const all = [...wx.querySelectorAll("[data-w]")], i = all.findIndex((b) => b.getAttribute("aria-checked") === "true");
-        if (small.matches) wx.classList.add("open");
         const next = all[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length];
         next.click(); next.focus();
       });
