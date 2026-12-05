@@ -706,7 +706,8 @@
     function resize() {
       const r = host.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), phone = r.width < 760;
       W = r.width; H = r.height; aspect = W / H;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+      if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } // setting the size, even to the same, wipes the picture and stalls a frame
       gl.viewport(0, 0, cv.width, cv.height);
       if (phone !== phoneNow) { phoneNow = phone; buildGrid(phone); buildFloats(phone); loadCity(phone); }
       readTheme();
@@ -976,7 +977,9 @@
     new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible) wake(); }).observe(host);
     document.addEventListener("visibilitychange", wake);
     document.addEventListener("themechange", () => requestAnimationFrame(() => { readTheme(); wake(); }));
-    let rt; const again = () => { clearTimeout(rt); rt = setTimeout(() => { resize(); wake(); }, 120); }; addEventListener("resize", again);
+    let rt; const again = () => { clearTimeout(rt); rt = setTimeout(() => { resize(); wake(); }, 120); };
+    // a phone's address bar showing or hiding while you scroll is not a real resize: the picture keeps its size, so leave it running
+    addEventListener("resize", () => { const r = host.getBoundingClientRect(); if (Math.round(r.width) === Math.round(W) && Math.round(r.height) === Math.round(H)) return; again(); });
     if (words && window.ResizeObserver) { let was = 0; new ResizeObserver(() => { const b = Math.round(words.offsetHeight); if (was && b !== was && W < 760) again(); was = b; }).observe(words); }
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); host.classList.remove("hl-on"); cv.remove(); });
     // the wave rises once the loading screen has gone; check for that for a few seconds
