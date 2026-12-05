@@ -151,9 +151,14 @@ article.notice .body > .btn { grid-column: 1 / -1; justify-self: start; margin-t
 .post-meta { flex-wrap: wrap; gap: 0 10px; }
 .err404 a:not(.btn) { min-height: 44px; display: inline-flex; align-items: center; }
 
-/* ---------- Home: the weather is a short row of three, centred just under the two buttons ---------- */
-.weather { position: relative; left: auto; bottom: auto; display: flex; width: max-content; margin: 14px auto 0; gap: 4px; padding: 3px; border-radius: 14px; }
-.weather button { width: 44px; height: 40px; }
+/* ---------- Home: the weather is one round button in the bottom corner, level with the announcements button;
+   tap it and the choices open above it. It fades away once the picture is scrolled past ---------- */
+.weather { position: fixed; z-index: 80; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); flex-direction: column-reverse; gap: 0; padding: 0; width: 48px; border-radius: 24px; overflow: hidden;
+  transition: opacity .25s ease, visibility 0s; }
+.weather.away { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; }
+.weather button { width: 46px; height: 0; opacity: 0; visibility: hidden; transition: height .32s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s .32s; }
+.weather button[aria-checked="true"] { order: -1; height: 46px; opacity: 1; visibility: visible; transition-delay: 0s; }
+.weather.open button { height: 46px; opacity: 1; visibility: visible; transition-delay: 0s; }
 
 /* ---------- Home: the number of announcements is a badge on the megaphone ---------- */
 .pop-launch { right: 14px; width: 48px; height: 48px; padding: 0; gap: 0; justify-content: center; bottom: calc(14px + env(safe-area-inset-bottom)); }
