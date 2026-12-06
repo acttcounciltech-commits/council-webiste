@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261205d">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261206a">
   <script src="assets/js/data.js?v=20261222c"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
@@ -134,7 +134,7 @@
         { k: "regClose", label: "Registration closes on (optional)", type: "date", half: true, hint: "The last day. After it nobody can register, in any way. Leave empty to keep sign-ups open until the event ends." },
         { k: "regExtra", label: "Extra time until (optional)", type: "date", half: true, hint: "Only to approve more time after the closing date. Clear it to close again." },
         { k: "maxSeats", label: "Seat limit (optional)", type: "number", min: 1, max: 10000, step: 1, half: true, hint: "Leave empty for unlimited seats." },
-        { k: "checkin", label: "QR check-in at the door", type: "checkbox", hint: "Each student gets a QR ticket when they register on this site. At the event, open Check-in in Admin and scan the tickets to record who came. Leave it off for events without check-in." }
+        { k: "checkin", label: "QR check-in at the door", type: "checkbox", needs: { k: "reg", is: "site", note: "Only for sign-ups on this site. With a link, or no sign-up, the site doesn't know who registered, so it can't make tickets." }, hint: "Each student gets a QR ticket when they register on this site. At the event, open Check-in in Admin and scan the tickets to record who came. Leave it off for events without check-in." }
       ],
       validate: (o) => (o.checkin && (o.reg || "site") !== "site" ? "QR check-in needs registration on this site. Change how students register, or turn QR check-in off." : o.end && o.end < o.start ? "End date can't be before the start date." : o.reg === "link" && !o.regLink ? "Add the registration link, or pick another way to register." : o.regClose && (o.end || o.start) && o.regClose > (o.end || o.start) ? "Registration closing date can't be after the event ends." : o.regExtra && !o.regClose ? "Set the closing date first, then the extra time." : o.regExtra && o.regExtra <= o.regClose ? "Extra time must be later than the closing date." : o.regExtra && o.regExtra > (o.end || o.start) ? "Extra time can't go past the end of the event." : ""),
       find: (e) => [UI.COUNCILS[e.council]?.name, fmtRange(e.start, e.end)],
@@ -1887,7 +1887,7 @@
     const hint = f.hint ? `<p class="muted small adm-hint">${f.hint}</p>` : "";
     if (f.type === "photos") return photosHtml(f);
     if (f.type === "photo") return photoHtml(f);
-    if (f.type === "checkbox") return `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""}> ${f.label}</label>${hint}`;
+    if (f.type === "checkbox") return `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""}> ${f.label}</label>${f.needs ? `<p class="small adm-off-note" id="${id}-off" hidden>${esc(f.needs.note)}</p>` : ""}${hint}`;
     let input;
     if (f.type === "select") {
       const o = typeof f.options === "function" ? f.options() : f.options;
@@ -1922,6 +1922,14 @@
     fields.filter((f) => f.type === "photo").forEach((f) => { single[f.k] = getPath(obj, f.k) || ""; wireSingle(root, f); });
     photoState = (obj.photos || []).map((ph) => ({ ...ph }));
     if (fields.some((f) => f.type === "photos")) wirePhotos();
+    // a checkbox that only makes sense with one choice of another field (QR check-in needs sign-ups on this site):
+    // with any other choice it is switched off and greyed out, with a short note saying why
+    fields.filter((f) => f.needs).forEach((f) => {
+      const box = root.querySelector("#" + fid(f.k)), src = root.querySelector("#" + fid(f.needs.k)), note = root.querySelector("#" + fid(f.k) + "-off");
+      if (!box || !src) return;
+      const sync = () => { const ok = (src.value || f.needs.is) === f.needs.is; if (!ok) box.checked = false; box.disabled = !ok; box.closest(".check")?.classList.toggle("is-off", !ok); if (note) note.hidden = ok; };
+      src.addEventListener("change", sync); sync();
+    });
   }
 
   // Reads the form into a copy of `base`; returns { out } or { error, el }
