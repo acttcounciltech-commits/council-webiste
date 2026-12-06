@@ -474,6 +474,71 @@
         ctx.fillText("CEC", f.x + f.w / 2, f.y + f.h / 2 + wave(5)); ctx.restore();
       }
     }
+    // ---------- the sky: drifting clouds, the sun (or the moon and stars at night) and birds now and then.
+    // Birds keep to the clear band between the top bar and the headline; everything sits behind the buildings. ----------
+    const nav = document.getElementById("nav");
+    let sky = null, clouds = [], stars = [], flock = null, nextFlock = 8, skyRead = 0;
+    function measureSky() {
+      const r = host.getBoundingClientRect(), navB = nav ? Math.max(0, nav.getBoundingClientRect().bottom - (r.top + scrollY)) : 70;
+      let gl = Infinity, gr = -Infinity, gt = Infinity, gb = -Infinity;
+      if (words) for (const c of words.children) { const b = c.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue; gl = Math.min(gl, b.left - r.left); gr = Math.max(gr, b.right - r.left); gt = Math.min(gt, b.top - r.top); gb = Math.max(gb, b.bottom - r.top); }
+      if (gt === Infinity) { gl = W * 0.2; gr = W * 0.8; gt = H * 0.25; gb = H * 0.5; }
+      const band = Math.max(40, gt - navB), k = phone ? 0.72 : 1, low = Math.max(navB + 60, roof - 24);
+      sky = { navB, gl, gr, gt, gb, band, k, low, birdLane: navB + band * 0.45,
+        sun: { x: W - (phone ? 34 : Math.max(70, W * 0.09)), y: navB + band * (phone ? 0.42 : 0.48), r: phone ? 13 : 24 } };
+      // clouds spread from the top band down to the rooftops, each drifting at its own pace
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const n = phone ? 4 : 6;
+      clouds = Array.from({ length: n }, (_, i) => ({ w: (70 + rnd() * 90) * k, y: navB + 18 * k + ((i + rnd() * 0.8) / n) * Math.max(30, low - navB - 40 * k), x0: rnd(), v: (4 + rnd() * 6) * k }));
+      stars = [];
+      for (let i = 0; i < (phone ? 22 : 44); i++) {
+        const x = rnd() * W, y = navB + 6 + rnd() * Math.max(20, low - navB - 10);
+        const inText = x > gl - 14 && x < gr + 14 && y > gt - 10 && y < gb + 10, nearMoon = Math.hypot(x - sky.sun.x, y - sky.sun.y) < sky.sun.r * 2.2;
+        if (!inText && !nearMoon) stars.push({ x, y, r: 0.7 + rnd() * 1.1, p: rnd() * TAU });
+      }
+    }
+    function drawCloud(x, y, w) {
+      const h = w * 0.34;
+      ctx.beginPath(); ctx.roundRect(x, y - h * 0.42, w, h * 0.42, h * 0.21);
+      for (const [cx, cy, cr] of [[0.27, 0.42, 0.42], [0.52, 0.66, 0.6], [0.76, 0.4, 0.4]]) { ctx.moveTo(x + w * cx + h * cr, y - h * cy); ctx.arc(x + w * cx, y - h * cy, h * cr, 0, TAU); }
+      ctx.fill();
+    }
+    function drawSky(t, show) {
+      if (!sky) return;
+      const { k, sun } = sky, SI = dark ? "rgba(239, 233, 222, .74)" : "rgba(31, 27, 22, .82)";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineJoin = "round"; ctx.lineCap = "round";
+      // stars (night only), twinkling
+      if (dark) for (const s of stars) { ctx.globalAlpha = 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.5 + s.p)); ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fillStyle = "#efe9de"; ctx.fill(); }
+      ctx.globalAlpha = 1;
+      // the sun, slowly turning its rays; at night a crescent moon with a soft glow
+      if (!dark) {
+        ctx.save(); ctx.translate(sun.x, sun.y); ctx.rotate(t * 0.12);
+        ctx.strokeStyle = "#e9a23b"; ctx.lineWidth = 2 * k;
+        for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * sun.r * 1.38, Math.sin(a) * sun.r * 1.38); ctx.lineTo(Math.cos(a) * sun.r * (i % 2 ? 1.62 : 1.78), Math.sin(a) * sun.r * (i % 2 ? 1.62 : 1.78)); ctx.stroke(); }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(sun.x, sun.y, sun.r, 0, TAU); ctx.fillStyle = "#f6c453"; ctx.fill(); ctx.strokeStyle = SI; ctx.lineWidth = 1.4 * k; ctx.stroke();
+      } else {
+        const gl = ctx.createRadialGradient(sun.x, sun.y, sun.r * 0.6, sun.x, sun.y, sun.r * 3); gl.addColorStop(0, "rgba(239, 230, 208, .18)"); gl.addColorStop(1, "rgba(239, 230, 208, 0)");
+        ctx.fillStyle = gl; ctx.fillRect(sun.x - sun.r * 3, sun.y - sun.r * 3, sun.r * 6, sun.r * 6);
+        ctx.beginPath(); ctx.arc(sun.x, sun.y, sun.r, -Math.PI / 2, Math.PI / 2, true); ctx.ellipse(sun.x - sun.r * 0.18, sun.y, sun.r * 0.52, sun.r, 0, Math.PI / 2, -Math.PI / 2, false); ctx.closePath();
+        ctx.fillStyle = "#efe6d0"; ctx.fill(); ctx.strokeStyle = SI; ctx.lineWidth = 1.3 * k; ctx.stroke();
+      }
+      // clouds: soft, no outline, so the headline in front of them stays calm
+      ctx.fillStyle = dark ? "rgba(239, 233, 222, .07)" : "rgba(255, 255, 255, .72)";
+      for (const c of clouds) { const span = W + c.w * 2, x = ((c.x0 * span + (still ? 0 : c.v * t)) % span) - c.w; drawCloud(x, c.y, c.w); }
+      if (!show || still) return;
+      // birds: a small flock crosses now and then, left to right
+      if (!flock && t > nextFlock) flock = { t0: t, n: 3 + ((Math.random() * 3) | 0), y: sky.birdLane + (Math.random() - 0.5) * sky.band * 0.25, v: (38 + Math.random() * 18) * (phone ? 0.8 : 1) };
+      if (flock) {
+        const lead = -30 + (t - flock.t0) * flock.v; ctx.strokeStyle = SI; ctx.lineWidth = 1.4 * k;
+        for (let i = 0; i < flock.n; i++) {
+          const x = lead - Math.ceil(i / 2) * 15 * k, y = flock.y + Math.ceil(i / 2) * (i % 2 ? -6 : 6) * k + Math.sin(t * 2 + i) * 1.5 * k, f = Math.sin(t * 9 + i * 1.7) * 2.6 * k;
+          ctx.beginPath(); ctx.moveTo(x - 6 * k, y - 2 * k - f); ctx.quadraticCurveTo(x - 3 * k, y - 4.5 * k - f, x, y); ctx.quadraticCurveTo(x + 3 * k, y - 4.5 * k - f, x + 6 * k, y - 2 * k - f); ctx.stroke();
+        }
+        if (lead - Math.ceil(flock.n / 2) * 15 * k > W + 20) { flock = null; nextFlock = t + 14 + Math.random() * 12; }
+      }
+    }
+
     function place(p, first) {
       if (p.kind === "sleep") {
         // a dog asleep near the far kerb, off to one side so the middle stays clear
@@ -506,7 +571,7 @@
       if (phone) h0 = Math.max(100, Math.min(170, st * 0.4));
       roadY = H - h0 * (phone ? 0.5 : 0.46); // the far kerb of the road; the buildings stand behind it
       campusU = Math.min((st - h0 * 0.5) / 352, W / 478); roof = phone ? roadY - campusU * 200 : roadY - h0 * 1.3; // the whole campus fits: 352 units to the top of the flag, 478 from side to side
-      readTheme();
+      readTheme(); measureSky();
       const n = Math.max(10, Math.min(60, Math.round(W / (phone ? 34 : 38))));
       peeps = Array.from({ length: n }, () => { const p = {}; place(p, true); return p; });
       // and the campus dogs: two trotting on the road (one on phones) and one asleep by the kerb
@@ -519,6 +584,8 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
       // entrance: the crowd rises into view from the bottom edge (no fading, so limbs never look see-through)
       const lift = (1 - intro) * h0 * 1.25;
+      drawSky(t, intro > 0.98);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(sc, 0, Math.round(lift * 0.2 * dpr));
       drawLive(t, lift * 0.2);
       cctx.setTransform(1, 0, 0, 1, 0, 0); cctx.clearRect(0, 0, crowdCv.width, crowdCv.height);
@@ -559,6 +626,7 @@
       raf = 0;
       const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
       if (!introAt && document.body.classList.contains("loaded")) introAt = now;
+      if (introAt && !skyRead && now - introAt > 1700) { skyRead = 1; measureSky(); }
       const intro = still ? 1 : introAt ? 1 - Math.pow(1 - Math.min(1, (now - introAt) / 1400), 3) : 0;
       if (!still) for (const p of peeps) {
         p.x += p.dir * p.v * dt;
