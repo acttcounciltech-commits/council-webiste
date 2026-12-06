@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261206a">
-  <script src="assets/js/data.js?v=20261222c"></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261206b">
+  <script src="assets/js/data.js?v=20261222d"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
   <script src="assets/js/store.js?v=20261204s"></script>
@@ -387,6 +387,7 @@
         { k: "collegeUrl", label: "College website", type: "url", half: true },
         { section: "Home page" },
         { k: "heroStyle", label: "Hero animation", type: "select", options: () => [{ value: "wave", label: "Wave of lines, with floating boats and books" }, { value: "crowd", label: "Students walking across the campus" }], hint: "The moving picture behind the headline. Visitors see the new one the next time they open the Home page." },
+        { k: "loaderStyle", label: "Loading screen", type: "select", options: () => [{ value: "campus", label: "Campus lines: the college is drawn and its windows light up" }, { value: "stars", label: "Stars and fill: specks build ACTT, it fills with orange, then bursts" }], hint: "Shown when someone opens or refreshes the Home page. Visitors see the new one the next time they open the site." },
         { k: "heroTitle", label: "Tagline under the council's name", required: true, hint: "Short sentences ending in a full stop. The last word of each is shown in orange, e.g. Explore Ideas. Embrace Technology. Advance Together." },
         { k: "heroSub", label: "Longer line (not shown on the Home page at the moment)", type: "textarea", hint: "Kept in case it is wanted again later." },
         { section: "Announcement bar (small banner on every page)" },
@@ -1144,6 +1145,7 @@
             <button type="button" data-go="popups"><span>${icon("megaphone")}Pop-ups</span><b class="${popOn && popN ? "on" : ""}">${popOn ? `${popN} showing` : "Off"}</b></button>
             <button type="button" data-go="settings"><span>${icon("bell")}Announcement bar</span><b class="${ann.on ? "on" : ""}">${ann.on ? "On" : "Off"}</b></button>
             <button type="button" id="hero-toggle" title="Switch the Home page animation"><span>${icon("refresh")}Home hero</span><b class="on">${SEED.site.heroStyle === "wave" ? "Wave" : "Students walking"}</b></button>
+            <button type="button" id="loader-toggle" title="Switch the loading screen"><span>${icon("refresh")}Loading screen</span><b class="on">${SEED.site.loaderStyle === "stars" ? "Stars and fill" : "Campus lines"}</b></button>
             <button type="button" data-go="colours"><span>${icon("drop")}Colours</span><b class="on">${esc(Palette.saved().name)}</b></button>
             <button type="button" data-go="notices"><span>${icon("bell")}Notices</span><b>${Store.notices().filter((n) => n.pinned).length} pinned</b></button>
           </div>
@@ -1187,6 +1189,17 @@
 
     p.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { tipOff(); go(b.dataset.go); }));
     p.querySelectorAll("[data-new]").forEach((b) => (b.onclick = () => { go(b.dataset.new); edit(b.dataset.new, null); }));
+    // one tap switches the loading screen between the campus drawing and the stars
+    document.getElementById("loader-toggle").onclick = async () => {
+      const btn = document.getElementById("loader-toggle");
+      const site = Store.get("site");
+      site.loaderStyle = site.loaderStyle === "stars" ? "campus" : "stars";
+      btn.disabled = true;
+      try {
+        if (await Store.set("site", site)) { UI.toast(`Loading screen is now: ${site.loaderStyle === "stars" ? "Stars and fill" : "Campus lines"}`); render(); }
+        else UI.toast(Store.lastError() || "Could not switch the loading screen");
+      } finally { btn.disabled = false; }
+    };
     // one tap switches the Home page animation between the wave and the students walking
     document.getElementById("hero-toggle").onclick = async () => {
       const btn = document.getElementById("hero-toggle");

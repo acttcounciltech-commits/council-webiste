@@ -17,6 +17,8 @@ window.SEED = {
     heroTitle: "Explore Ideas. Embrace Technology. Advance Together",
     // Animation behind the Home headline: "wave" (lines with floating things) or "crowd" (students walking)
     heroStyle: "wave",
+    // Loading screen on Home: "campus" (the college drawn in lines) or "stars" (specks build ACTT and fill with orange)
+    loaderStyle: "campus",
     heroSub: "",
     // Site-wide announcement shown in a small banner on every page
     announcement: { on: false, text: "", link: "", label: "Read more" },

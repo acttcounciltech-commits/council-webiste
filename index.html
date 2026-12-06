@@ -48,10 +48,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&family=Italiana&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261206a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261206b">
   <link rel="stylesheet" href="assets/css/hero-name.css?v=20261204b">
   <link rel="stylesheet" href="assets/css/phone.css?v=20261205c" media="(max-width: 760px)">
-  <script src="assets/js/data.js?v=20261222c"></script>
+  <script src="assets/js/data.js?v=20261222d"></script>
   <script src="assets/js/config.js?v=20261218a"></script>
   <script src="assets/js/store.js?v=20261204s"></script>
   <script src="assets/js/palette.js?v=20261221a"></script>
@@ -64,14 +64,30 @@
 </head>
 <body class="has-hero is-loading">
 <!-- Loading screen -->
-<div class="loader" id="loader" role="status" aria-live="polite" aria-label="Loading the CEC ACTT Council website">
+<div class="loader" id="loader" data-style="campus" role="status" aria-live="polite" aria-label="Loading the CEC ACTT Council website">
+  <div class="ls-cols" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <canvas class="ls-cv" aria-hidden="true"></canvas>
   <div class="lx">
-    <div class="lx-mark" aria-hidden="true"><span>S</span><span>C</span></div>
+    <svg class="lc-art" viewBox="0 0 640 280" aria-hidden="true">
+      <g class="lc-wins"></g>
+      <path class="lc-line" pathLength="1" d="M20 230 H620" style="animation-delay:0s"/>
+      <path class="lc-line" pathLength="1" d="M110 230 V160 H230 M530 230 V160 H410" style="animation-delay:.15s"/>
+      <path class="lc-line" pathLength="1" d="M230 230 V110 H410 V230" style="animation-delay:.3s"/>
+      <path class="lc-line" pathLength="1" d="M222 110 H418 M238 110 V100 H402 V110" style="animation-delay:.5s"/>
+      <path class="lc-line" pathLength="1" d="M306 82 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0" style="animation-delay:.7s"/>
+      <path class="lc-line" pathLength="1" d="M300 230 V200 a20 20 0 0 1 40 0 V230" style="animation-delay:.6s"/>
+      <path class="lc-line" pathLength="1" d="M250 100 V40" style="animation-delay:.8s"/>
+      <path class="lc-flag" d="M251 41 L284 49 L251 57 Z"/>
+      <g class="lc-wave"></g>
+    </svg>
+    <div class="ls-slot" aria-hidden="true"></div>
     <p class="lx-name"><span class="lx-mask"><span>CEC ACTT Council</span></span></p>
     <p class="lx-sub"><span class="lx-mask"><span>Chaitanya Engineering College · Kommadi</span></span></p>
-    <div class="lx-progress" aria-hidden="true"><span class="lx-track"><i id="loader-fill"></i></span><span class="lx-pct"><span id="loader-pct">0</span>%</span></div>
+    <p class="lx-pct" aria-hidden="true"><span id="loader-pct">0</span>%</p>
   </div>
 </div>
+<script>try { if (Store.site().loaderStyle === "stars") document.getElementById("loader").setAttribute("data-style", "stars"); } catch (e) {}</script>
+<script src="assets/js/loader.js?v=20261206a"></script>
 <header id="nav"></header>
 
 <main>
@@ -472,7 +488,9 @@
 
   // ---- Loading screen: on every open and refresh; progress follows the hero photos loading ----
   (function () {
-    const loader = document.getElementById("loader"), fill = document.getElementById("loader-fill"), pct = document.getElementById("loader-pct");
+    const loader = document.getElementById("loader"), pct = document.getElementById("loader-pct");
+    // if loader.js could not run, a plain fade instead of an animation
+    const LX = window.CecLoader || { min: 600, set() {}, finish(reveal) { reveal(); loader.classList.add("done"); setTimeout(() => loader.remove(), 900); } };
     if (document.documentElement.classList.contains("intro-seen")) {
       // Coming from another page of the site: skip the loader, keep the hero entrance
       loader.remove();
@@ -480,21 +498,20 @@
       setTimeout(() => { document.body.classList.add("loaded"); go(0); }, 30);
       return;
     }
-    const start = performance.now(), MIN = reduce ? 200 : 600, MAX = 3500;
-    let loaded = 0, shown = 0, drawn = -1, finished = false;
+    const start = performance.now(), MIN = reduce ? 200 : LX.min, MAX = 3500; // the animation needs a little time to be seen
+    let loaded = 0, shown = 0, finished = false;
     const target = () => Math.min(1, loaded / slides.length);
     // The photos are only waited for when they will be shown: with the wave or the walking students on, they are not even fetched
     const animated = !!document.createElement("canvas").getContext && !!window.WebGLRenderingContext;
     if (animated) document.fonts.ready.then(() => (loaded = slides.length)); else slides.forEach((sl) => { const im = new Image(); im.onload = im.onerror = () => loaded++; im.src = UI.photo(sl.src); });
-    // the bar is moved by a CSS transition, so it stays smooth while the page is busy
-    const draw = (p) => { fill.style.transform = `scaleX(${p.toFixed(3)})`; };
+    const draw = (p) => LX.set(p);
     function tick(now) {
       const t = now - start;
       const want = Math.max(target(), Math.min(0.9, t / MAX)); // keeps moving on a slow connection
       const timeCap = Math.min(1, t / MIN);                    // never finishes faster than MIN
       shown += (Math.min(want, timeCap) - shown) * 0.1;
       if ((target() >= 1 && t >= MIN) || t >= MAX) shown = Math.max(shown, 0.995);
-      if (Math.abs(shown - drawn) > 0.02 || shown >= 0.995) { drawn = shown; draw(shown); }
+      draw(shown);
       pct.textContent = Math.round(shown * 100);
       if (shown >= 0.995 && !finished) return finish();
       requestAnimationFrame(tick);
@@ -502,14 +519,12 @@
     setTimeout(() => { if (!finished) finish(); }, MAX + 500); // background tabs pause animation frames
     function finish() {
       finished = true; draw(1); pct.textContent = "100";
-      loader.classList.add("full");
-      setTimeout(() => {
-        loader.classList.add("done");
+      // each style plays its own ending, then the hero comes in
+      LX.finish(() => {
         document.body.classList.remove("is-loading");
         document.body.classList.add("loaded");
         go(0);
-        setTimeout(() => loader.remove(), 900);
-      }, reduce ? 100 : 380);
+      });
     }
     requestAnimationFrame(tick);
   })();

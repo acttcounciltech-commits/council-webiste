@@ -4084,3 +4084,50 @@ h2, .section-head h2, .about-v3 h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); 
   .qx-stage img, .qx-t b, .qx-go, .qx-list a, .qx-thumb img, .otrack::before, .ot-go .icon { transition: none; }
   .qx-stage img { transform: none; }
 }
+
+/* =====================================================================
+   Loading screen, two styles picked in Admin (data-style on #loader):
+   campus — the college drawn in lines, its windows light up as it loads
+   stars  — specks build ACTT, an orange wave fills it, it bursts and the
+            screen lifts away in strips
+   ===================================================================== */
+#loader[data-style] { background: var(--bg); }
+#loader[data-style="stars"] { background: transparent; }
+#loader .lx { width: min(92vw, 640px); padding: 0; }
+#loader .lx-pct { min-width: 0; margin: 18px 0 0; text-align: center; opacity: 0; animation: lxFade .5s ease .45s forwards; }
+#loader .lx-name { margin-top: 22px; }
+#loader:not([data-style="stars"]) .ls-cols, #loader:not([data-style="stars"]) .ls-cv, #loader:not([data-style="stars"]) .ls-slot, #loader[data-style="stars"] .lc-art { display: none; }
+
+/* campus */
+.lc-art { display: block; width: 100%; height: auto; overflow: visible; }
+.lc-line { fill: none; stroke: var(--text); stroke-opacity: .72; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: lcDraw 1.4s cubic-bezier(.22, 1, .36, 1) forwards; }
+.lc-soft { stroke-opacity: .28; stroke-width: 1; animation-duration: 1.8s; }
+.lc-win { fill: var(--text); fill-opacity: .07; transition: fill .5s, fill-opacity .5s, filter .5s; }
+.lc-win.on { fill: var(--cta); fill-opacity: 1; filter: drop-shadow(0 0 4px rgba(var(--k-f97316), .75)); }
+.lc-flag { fill: var(--cta); transform-box: fill-box; transform-origin: left center; animation: lcFlag .8s cubic-bezier(.22, 1, .36, 1) 1.1s both, lcWave 2.4s ease-in-out 2s infinite; }
+@keyframes lcDraw { to { stroke-dashoffset: 0; } }
+@keyframes lcFlag { from { transform: scaleX(0); } }
+@keyframes lcWave { 50% { transform: scaleX(.86) skewY(3deg); } }
+
+/* stars */
+.ls-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ls-slot { width: min(86vw, 560px); height: clamp(110px, 27vw, 190px); }
+#loader[data-style="stars"] .lx { position: relative; pointer-events: none; }
+.ls-cols { position: absolute; inset: 0; display: flex; }
+.ls-cols i { position: relative; flex: 1 0 0; margin-right: -2px; background: var(--bg); transition: transform 1s cubic-bezier(.76, 0, .24, 1); }
+.ls-cols i::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--cta); } /* the orange edge as each strip lifts */
+.ls-cols i:nth-child(2) { transition-delay: .05s; } .ls-cols i:nth-child(3) { transition-delay: .1s; } .ls-cols i:nth-child(4) { transition-delay: .15s; }
+.ls-cols i:nth-child(5) { transition-delay: .2s; } .ls-cols i:nth-child(6) { transition-delay: .25s; } .ls-cols i:nth-child(7) { transition-delay: .3s; } .ls-cols i:nth-child(8) { transition-delay: .35s; }
+#loader.lift .ls-cols i { transform: translateY(-104%); }
+#loader[data-style="stars"].done { opacity: 0; transition: opacity .4s ease, visibility 0s linear .4s; }
+
+@media (max-width: 760px) {
+  #loader .lx { margin-top: -10vh; margin-top: -10svh; }
+  #loader .lx-name { font-size: 2rem; }
+  #loader .lx-sub { font-size: .875rem; }
+  .ls-cols i:nth-child(n+7) { display: none; } /* six strips on a phone */
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-line, .lc-flag, #loader .lx-pct { animation: none !important; stroke-dashoffset: 0; opacity: 1; }
+  .ls-cols i { transition: none; }
+}
