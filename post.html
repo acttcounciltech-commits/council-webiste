@@ -80,7 +80,7 @@
     const postDesc = (p.excerpt || paras[0] || p.title).slice(0, 158);
     const base = UI.seoBase();
     UI.setSeo({
-      title: `${p.title} · CEC ACTT Council Blog`,
+      title: [" · CEC ACTT Council Blog", " · CEC ACTT Blog", " · CEC ACTT", ""].map((s) => p.title + s).find((t) => t.length <= 60) || p.title, // the longest ending that still fits in a Google result
       description: postDesc,
       canonical: postCan,
       type: "article",
