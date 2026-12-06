@@ -929,6 +929,7 @@
       "@id": `${base}/#organization`,
       "name": siteName(s),
       "alternateName": ["CEC Council", "CEC ACTT", "ACTT Council", "ACTT Council CEC", "CEC Student Council"],
+      "description": s.tagline || "The student council of Chaitanya Engineering College, Kommadi, Visakhapatnam.", // the one line search engines and AI answers quote
       "url": `${base}/`,
       "email": s.email && !/@example\./i.test(s.email) ? s.email : undefined, // a made-up address is never given to search engines
       "telephone": s.phone || undefined,
@@ -983,7 +984,16 @@
           "addressCountry": "IN"
         }
       },
-      "organizer": { "@type": "Organization", "name": "CEC ACTT Council", "url": `${base}/` }
+      "organizer": { "@type": "Organization", "name": "CEC ACTT Council", "url": `${base}/` },
+      // every council event is free to attend; this is what search engines read as "Free"
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR",
+        "availability": "https://schema.org/InStock",
+        "url": `${base}/event?slug=${encodeURIComponent(e.slug)}`
+      }
     };
   }
   function renderPageSchema() {

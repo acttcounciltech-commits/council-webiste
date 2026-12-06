@@ -214,6 +214,24 @@ if (live) {
   for (const e of live.events) s += url("/event?slug=" + encodeURIComponent(e.slug), day(e.end || e.start));
   for (const p of live.posts) s += url("/post?slug=" + encodeURIComponent(p.slug), day(p.date));
   write("sitemap.xml", s + "</urlset>\n");
+
+  // ---------- llms.txt: a plain summary of the site for AI tools (https://llmstxt.org) ----------
+  const one = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  const metaOf = (p) => { const m = /<meta name="description" content="([^"]*)"/.exec(read(p + ".html")); return m ? m[1].replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"') : ""; };
+  const titleOf = (p) => { const m = /<title>(.*?)<\/title>/s.exec(read(p + ".html")); return one(m ? m[1].split(" · ")[0].replace(/&amp;/g, "&") : p); };
+  const dmy = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || "") ? new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
+  const site = live.site || {};
+  const evs = [...(live.events || [])].filter((e) => /^[a-z0-9-]+$/.test(e.slug || "")).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
+  const posts = [...(live.posts || [])].filter((p) => /^[a-z0-9-]+$/.test(p.slug || "")).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  let t = `# CEC ACTT Council\n\n> ${one(site.tagline || "The student council of Chaitanya Engineering College, Kommadi, Visakhapatnam.")}\n\n`;
+  t += `CEC ACTT Council is the student council of ${one(site.institute || "Chaitanya Engineering College")}, Kommadi, Visakhapatnam, Andhra Pradesh, India. `
+    + `It runs campus events, workshops, hackathons, sports and cultural programmes, posts official notices, shares opportunities such as internships and scholarships, and publishes student stories. `
+    + `All council events are free for students. College website: ${site.collegeUrl || "https://cec.ac.in/"}\n\n`;
+  t += `## Main pages\n\n` + PAGES.map((p) => `- [${p === "index" ? "Home" : titleOf(p)}](${SITE}${p === "index" ? "/" : "/" + p}): ${one(metaOf(p))}`).join("\n") + "\n\n";
+  t += `## Events\n\n` + evs.map((e) => `- [${one(e.title)}](${SITE}/event?slug=${e.slug}): ${[dmy(e.start) + (e.end && e.end !== e.start ? " to " + dmy(e.end) : ""), one(e.venue)].filter(Boolean).join(", ")}. ${one(e.summary)}`).join("\n") + "\n\n";
+  t += `## Blog\n\n` + posts.map((p) => `- [${one(p.title)}](${SITE}/post?slug=${p.slug}): ${[dmy(p.date), one(p.excerpt)].filter(Boolean).join(". ")}`).join("\n") + "\n\n";
+  t += `## Optional\n\n- [Sitemap](${SITE}/sitemap.xml): every public page\n`;
+  write("llms.txt", t);
 }
 // ---------- fingerprints ----------
 // Every style and script a page asks for as "file?v=..." gets a fingerprint of the file itself, so a changed file
