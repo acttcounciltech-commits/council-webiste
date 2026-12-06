@@ -653,7 +653,62 @@ window.Store = (function () {
     }
   };
 
+  // Two-step sign-in: after the password, an admin who set up an authenticator app types its 6-digit code.
+  // Until then the session is "aal1" and the database treats it as not an admin (see is_admin() in
+  // supabase/migrations/20261206000001_two_step_login.sql), so a stolen password alone opens nothing.
+  async function needsCode(sb) {
+    try {
+      const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      return !error && !!data && data.nextLevel === "aal2" && data.currentLevel !== "aal2";
+    } catch (e) { return false; }
+  }
+  const mfa = {
+    // the authenticator apps this admin has set up (only finished ones)
+    async factors() {
+      if (mode !== "supabase") return [];
+      const { data, error } = await getAdminClient().auth.mfa.listFactors();
+      if (error) throw new Error(friendlyError(error));
+      return (data && data.totp) || [];
+    },
+    // step 1 of setting up: a QR code (an SVG picture as a data: address) and the same key as text
+    async start() {
+      if (mode !== "supabase") return { ok: false, error: "Two-step sign-in needs the real database." };
+      try {
+        const sb = getAdminClient();
+        const { data: list } = await sb.auth.mfa.listFactors();
+        // a setup that was started but never finished blocks a new one, so clear it first
+        for (const f of (list && list.all) || []) if (f.factor_type === "totp" && f.status !== "verified") await sb.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+        const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Authenticator app " + new Date().toISOString().slice(0, 10) });
+        if (error) return { ok: false, error: friendlyError(error) };
+        return { ok: true, factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+      } catch (err) { return { ok: false, error: friendlyError(err) }; }
+    },
+    // step 2 of setting up, and every sign-in after it: check a 6-digit code
+    async verify(code, factorId) {
+      if (mode !== "supabase") return { ok: false, error: "Two-step sign-in needs the real database." };
+      try {
+        const sb = getAdminClient();
+        let id = factorId;
+        if (!id) { const f = await mfa.factors(); id = f[0] && f[0].id; }
+        if (!id) return { ok: false, error: "No authenticator app is set up for this account." };
+        const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: id, code: String(code || "").replace(/\s+/g, "") });
+        if (error) return { ok: false, error: /invalid|expired/i.test(error.message) ? "That code is wrong or has expired. Type the newest code from the app." : friendlyError(error) };
+        return { ok: true };
+      } catch (err) { return { ok: false, error: friendlyError(err) }; }
+    },
+    // remove an authenticator app (the database asks for a fresh code first: the session must be aal2)
+    async remove(factorId) {
+      if (mode !== "supabase") return { ok: false, error: "Two-step sign-in needs the real database." };
+      try {
+        const { error } = await getAdminClient().auth.mfa.unenroll({ factorId });
+        if (error) return { ok: false, error: friendlyError(error) };
+        return { ok: true };
+      } catch (err) { return { ok: false, error: friendlyError(err) }; }
+    }
+  };
+
   const auth = {
+    mfa,
     pendingPasswordSetup: () => _pendingPasswordSetup,
     clearPendingPasswordSetup: () => { _pendingPasswordSetup = null; },
     async status() {
@@ -668,7 +723,7 @@ window.Store = (function () {
         if (!session) return { mode, signedIn: false, isAdmin: false, admin: null, session: null };
         const { data: admin, error: aErr } = await sb.rpc("get_my_admin");
         if (aErr) return { mode, signedIn: true, isAdmin: false, admin: null, session, error: friendlyError(aErr) };
-        return { mode, signedIn: true, isAdmin: !!admin, admin: admin || null, session };
+        return { mode, signedIn: true, isAdmin: !!admin, admin: admin || null, session, needsCode: await needsCode(sb) };
       } catch (err) {
         return { mode, signedIn: false, isAdmin: false, admin: null, session: null, error: friendlyError(err) };
       }
@@ -689,7 +744,7 @@ window.Store = (function () {
           await sb.auth.signOut().catch(() => {});
           return { ok: false, error: "This account is not listed as a council admin. Ask a council owner to grant access." };
         }
-        return { ok: true, admin, session: data.session };
+        return { ok: true, admin, session: data.session, needsCode: await needsCode(sb) };
       } catch (err) {
         return { ok: false, error: friendlyError(err) };
       }

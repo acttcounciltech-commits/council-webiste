@@ -250,5 +250,38 @@ const stampAll = (dir) => {
 };
 stampAll(OUT);
 
+// ---------- only our own scripts may run ----------
+// Each page gets a Content-Security-Policy <meta> listing the fingerprint (sha256) of every script written inside it.
+// The browser then runs those scripts and the files from this site, and refuses any other script, so text that slips
+// into a page (an injection) cannot run. It works together with the wider policy in vercel.json: a browser obeys both.
+// Run this last: any change to a page after it would change the fingerprints.
+const JS_TYPE = /^(?:|text\/javascript|application\/javascript|module)$/i;
+// layout.js adds a small inline script of prefetch rules on every page (type="speculationrules"); it needs a fingerprint too
+const rulesText = (/const PREFETCH_RULES = '([^']+)';/.exec(readFileSync(join(ROOT, "assets/js/layout.js"), "utf8")) || [])[1];
+if (!rulesText) throw new Error("PREFETCH_RULES not found in layout.js");
+const RULES_SUM = `'sha256-${createHash("sha256").update(rulesText, "utf8").digest("base64")}'`;
+const guardAll = (dir) => {
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, d.name);
+    if (d.isDirectory()) { guardAll(p); continue; }
+    if (!d.name.endsWith(".html")) continue;
+    const h = readFileSync(p, "utf8");
+    if (h.includes('http-equiv="Content-Security-Policy"')) throw new Error(`${p} already has a policy`);
+    const sums = new Set();
+    for (const m of h.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      const attrs = m[1], type = (/\btype\s*=\s*["']?([^"'\s>]*)/i.exec(attrs) || [, ""])[1];
+      if (/\bsrc\s*=/i.test(attrs) || !JS_TYPE.test(type)) continue; // files from this site, and data such as ld+json
+      // browsers read CR LF as LF before they take the fingerprint
+      sums.add(`'sha256-${createHash("sha256").update(m[2].replace(/\r\n?/g, "\n"), "utf8").digest("base64")}'`);
+    }
+    const meta = `<meta http-equiv="Content-Security-Policy" content="script-src ${["'self'", RULES_SUM, ...sums].join(" ")}">`;
+    const at = /<meta charset[^>]*>/i.exec(h) || /<head[^>]*>/i.exec(h);
+    if (!at) continue;
+    const i = at.index + at[0].length;
+    writeFileSync(p, h.slice(0, i) + "\n  " + meta + h.slice(i));
+  }
+};
+guardAll(OUT);
+
 console.log(`Built _site: ${baked} pages with their content${live ? ", content version " + live._version : ""}.`);
 if (!existsSync(join(OUT, "index.html"))) process.exit(1);

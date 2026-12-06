@@ -1,5 +1,8 @@
 # Non-runtime backend, planning, and maintenance folders
-supabase/
+# (the database rules in supabase/migrations are kept in git so every change to them has a history;
+#  they hold no keys or passwords. .vercelignore still keeps all of supabase/ off the website.)
+supabase/*
+!supabase/migrations/
 docs/
 tools/
 README.md

@@ -98,7 +98,7 @@
     const regBlock = isPast ? "" : isClosed ? closedNote : reg === "none"
       ? `<p class="reg-note">${icon("users")}<span>No sign-up on this site. Register with the ${esc(head)}.</span></p>`
       : reg === "link" && e.regLink
-        ? `<a class="btn btn-primary btn-reg" href="${esc(e.regLink)}" target="_blank" rel="noopener">${icon("check")} Register ${icon("external")}</a>`
+        ? `<a class="btn btn-primary btn-reg" href="${esc(UI.safeUrl(e.regLink))}" target="_blank" rel="noopener">${icon("check")} Register ${icon("external")}</a>`
         : `<button class="btn btn-primary btn-reg" id="reg-btn" type="button"></button><p class="muted small" id="reg-seats" style="margin-top:8px" hidden></p>`;
     main.innerHTML = `
       <section class="container" style="padding-top:24px">

@@ -2,7 +2,7 @@
    The physics, geometry, materials and foil shader are the original; the React wrapper was
    replaced with createLanyard(container, options) -> { update(partial), nudge(), destroy() }. */
 
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import * as THREE from "./vendor/three-0.170.0.module.js";
 
 const CARD_SIZES = { portrait: [1.6, 2.25], landscape: [2.25, 1.6] };
 const ANCHORS = { left: 0.27, center: 0.5, right: 0.73 };

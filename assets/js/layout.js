@@ -63,6 +63,14 @@
   };
   (SEED.councils || []).forEach((c) => { if (COUNCILS[c.slug] && c.name) COUNCILS[c.slug].name = c.name.replace(/ Council$/, ""); });
 
+  // A face photo that fails to load shows the person's initials instead. This is a listener, not onerror="" on the
+  // picture, because the site's security rules (Content-Security-Policy) block scripts written inside the HTML.
+  document.addEventListener("error", (e) => {
+    const im = e.target;
+    if (!(im instanceof HTMLImageElement) || !im.parentNode) return;
+    if (im.dataset.initialsText != null) im.parentNode.textContent = im.dataset.initialsText;
+    else if (im.dataset.initials != null) { const sp = document.createElement("span"); sp.textContent = im.dataset.initials; im.parentNode.replaceChild(sp, im); }
+  }, true);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const parseDate = (s) => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); };
@@ -82,8 +90,15 @@
     const f = String(p || "").split("/").pop() || "index.html";
     return f.includes(".") ? f : `${f}.html`;
   };
+  // Links typed in Admin may only be web, email or phone links (or a page of this site): a javascript: or data: link
+  // would run code when pressed, so it becomes "#". Browsers ignore spaces and control characters in a link, so this does too.
+  const safeUrl = (u) => {
+    const s = String(u ?? "").trim(), bare = s.replace(/[\u0000-\u0020\u007f-\u009f]/g, "");
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(bare);
+    return scheme && !/^(https?|mailto|tel)$/i.test(scheme[1]) ? "#" : s;
+  };
   const cleanHref = (u) => {
-    const s = String(u || "");
+    const s = safeUrl(u);
     if (!s || /^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(s)) return s;
     if (/^index\.html([?#]|$)/i.test(s)) return "/" + s.replace(/^index\.html/i, "");
     return s.replace(/^([a-z0-9/_-]+)\.html(?=[?#]|$)/i, "$1");
@@ -162,7 +177,7 @@
         <div class="head">${newTag(n)}${n.pinned ? `<span class="tag tag-pinned plain">${icon("pin")} Pinned</span>` : ""}<span class="tag plain">${esc(n.category)}</span></div>
         <h3>${esc(n.title)}</h3>
         <p class="muted small" style="margin-top:4px">${esc(n.body)}</p>
-        ${n.link ? `<a class="btn btn-ghost btn-sm" href="${esc(n.link)}" target="_blank" rel="noopener">${icon("file")} View attachment</a>` : ""}
+        ${n.link ? `<a class="btn btn-ghost btn-sm" href="${esc(safeUrl(n.link))}" target="_blank" rel="noopener">${icon("file")} View attachment</a>` : ""}
       </div></article>`;
   }
 
@@ -219,7 +234,7 @@
 
   function personCard(p) {
     return `<div class="card person reveal">
-      ${p.photo ? `<div class="avatar has-ph"><img src="${esc(photo(p.photo))}" alt="" loading="lazy" data-i="${esc(initials(p.name))}" onerror="this.parentNode.textContent=this.dataset.i"></div>` : `<div class="avatar">${initials(p.name)}</div>`}
+      ${p.photo ? `<div class="avatar has-ph"><img src="${esc(photo(p.photo))}" alt="" loading="lazy" data-initials-text="${esc(initials(p.name))}"></div>` : `<div class="avatar">${initials(p.name)}</div>`}
       <h3>${esc(p.name)}</h3>
       <div class="role">${esc(p.role)}</div>
       ${p.bio ? `<p class="person-bio">${esc(p.bio)}</p>` : ""}
@@ -338,7 +353,7 @@
         <div>
           <a class="brand" href="/">${MARK}<span>${esc(siteName(s))}<small>${esc(s.institute)}</small></span></a>
           <p class="small" style="max-width:300px">${esc(siteTagline(s))}</p>
-          <div class="socials">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.label)}">${icon(x.icon)}</a>`).join("")}</div>
+          <div class="socials">${s.socials.map((x) => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener" aria-label="${esc(x.label)}">${icon(x.icon)}</a>`).join("")}</div>
         </div>
         <div><h4>On Campus</h4><ul>
           <li><a href="about">About Us</a></li><li><a href="calendar">Calendar</a></li>
@@ -349,7 +364,7 @@
           <li><a href="faculty">Faculty Advisors</a></li><li><a href="community">Community</a></li>
           <li><a href="join">Join Us</a></li></ul></div>
         <div><h4>Contact</h4><ul class="footer-contact">
-          <li>${icon("mapPin")}<span>${esc(s.address)}<br><a href="${esc(s.mapUrl)}" target="_blank" rel="noopener" style="color:var(--on-deep);text-decoration:underline;text-underline-offset:3px">Get directions</a></span></li>
+          <li>${icon("mapPin")}<span>${esc(s.address)}<br><a href="${esc(safeUrl(s.mapUrl))}" target="_blank" rel="noopener" style="color:var(--on-deep);text-decoration:underline;text-underline-offset:3px">Get directions</a></span></li>
           <li>${icon("phone")}<a href="tel:${esc(s.phone.replace(/\s/g, ""))}">${esc(s.phone)}</a></li>
           <li>${icon("mail")}<a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li></ul></div>
       </div>
@@ -433,11 +448,13 @@
   }
 
   // ---- Faster page changes: fetch a page as soon as its link is pressed or hovered ----
+  // Kept as one fixed text: the build lists its fingerprint in each page's security rules (build/build.mjs), so if you change it, rebuild.
+  const PREFETCH_RULES = '{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/admin*"}}]},"eagerness":"moderate"}]}';
   function prefetchPages() {
     if (!HTMLScriptElement.supports || !HTMLScriptElement.supports("speculationrules")) return;
     const rules = document.createElement("script");
     rules.type = "speculationrules";
-    rules.textContent = JSON.stringify({ prefetch: [{ source: "document", where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/admin*" } }] }, eagerness: "moderate" }] });
+    rules.textContent = PREFETCH_RULES;
     document.head.appendChild(rules);
   }
 
@@ -523,7 +540,7 @@
   const leaders = () => SEED.councils.map((c) => leader(c.slug));
   function portrait(l, cls = "") {
     return l.photo
-      ? `<div class="portrait ${cls}"><img src="${esc(l.photo)}" alt="${esc(l.name)}" data-initials="${esc(initials(l.name))}" loading="lazy" onerror="var p=this.parentNode,i=document.createElement('span');i.textContent=this.dataset.initials;p.replaceChild(i,this)"></div>`
+      ? `<div class="portrait ${cls}"><img src="${esc(l.photo)}" alt="${esc(l.name)}" data-initials="${esc(initials(l.name))}" loading="lazy"></div>`
       : `<div class="portrait ${cls}" aria-hidden="true">${l.backdrop && /big|d|sm/.test(cls) ? img(l.backdrop, "", { cls: "portrait-bg" }) : ""}<span>${initials(l.name)}</span></div>`;
   }
 
@@ -819,7 +836,7 @@
         results.innerHTML = shown.length ? shown.map((r, i) => {
           const head = r.group !== last ? `<p class="qs-group">${esc(r.group)}</p>` : "";
           last = r.group;
-          return `${head}<a class="qs-item ${i === sel ? "on" : ""}" role="option" aria-selected="${i === sel}" data-i="${i}" href="${esc(r.url)}"${r.external ? ' target="_blank" rel="noopener"' : ""}>
+          return `${head}<a class="qs-item ${i === sel ? "on" : ""}" role="option" aria-selected="${i === sel}" data-i="${i}" href="${esc(safeUrl(r.url))}"${r.external ? ' target="_blank" rel="noopener"' : ""}>
             <span class="qs-ico">${icon(r.icon)}</span><span class="qs-text"><strong>${esc(r.title)}</strong>${r.sub ? `<span>${esc(r.sub)}</span>` : ""}</span></a>`;
         }).join("") : `<p class="qs-empty">No results for "${esc(input.value)}"</p>`;
       };
@@ -1036,7 +1053,7 @@
     setJsonLd("ld-page", { "@context": "https://schema.org", "@graph": graph });
   }
 
-  window.UI = { isOldDefault, regStatus, regEnd, regClosed, GALLERY_KINDS, galleryKind, author, img, photo, headerPhoto, headerParts: (file) => ({ photo: headerPhoto(file) ? headerImg(headerPhoto(file)) : "",
+  window.UI = { safeUrl, isOldDefault, regStatus, regEnd, regClosed, GALLERY_KINDS, galleryKind, author, img, photo, headerPhoto, headerParts: (file) => ({ photo: headerPhoto(file) ? headerImg(headerPhoto(file)) : "",
     side: PANELS[file] ? PANELS[file]() : "", subnav: subnavHtml(file.replace(/\.html$/i, "")) }), photoWidth: (n) => DIMS[n]?.[0], HEADER_PHOTOS, OPP_TYPES, oppCard, dueText, ICONS, page, pager, paginate, urlPage, setUrlPage, isNewNotice, newTag, openSearch, splitWords, leader, leaders, portrait, icon, esc, cleanHref, setSeo, seoBase, absSeoUrl, breadcrumbSchema, eventJsonLd, fmtDate, fmtRange, parseDate, today, MONTHS, initials, colorFor, param, slugify, COUNCILS, councilTag, dateChip, eventCard, noticeCard, postCard, postCover, readTime, personCard, toast, reveal };
 
   // ---- Phones: long blocks start folded, with a button that opens them. The words stay in the page for Google and screen readers. ----

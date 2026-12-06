@@ -163,7 +163,7 @@
   $("contact-grid").innerHTML = `
     <div class="card contact-card reveal"><h3>CEC ACTT Council office</h3>
       <ul class="info-list">
-        <li>${icon("mapPin")}<span>${esc(s.address)}<br><a class="muted small" href="${esc(s.mapUrl)}" target="_blank" rel="noopener" style="text-decoration:underline">Get directions</a></span></li>
+        <li>${icon("mapPin")}<span>${esc(s.address)}<br><a class="muted small" href="${esc(UI.safeUrl(s.mapUrl))}" target="_blank" rel="noopener" style="text-decoration:underline">Get directions</a></span></li>
         <li>${icon("phone")}<a href="tel:${esc(s.phone.replace(/\s/g, ""))}">${esc(s.phone)}</a></li>
         <li>${icon("mail")}<a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>
       </ul></div>
@@ -172,7 +172,7 @@
         <span class="key-actions">${b.phone ? `<a class="icon-btn" href="tel:${esc(b.phone.replace(/\s/g, ""))}" aria-label="Call ${esc(b.name)}">${icon("phone")}</a>` : ""}${b.email ? `<a class="icon-btn" href="mailto:${esc(b.email)}" aria-label="Email ${esc(b.name)}">${icon("mail")}</a>` : ""}</span></div>`).join("")}</div>
       <a class="btn btn-ghost btn-sm" href="office-bearers" style="margin-top:12px">All office bearers ${icon("arrowRight")}</a></div>
     <div class="card contact-card reveal"><h3>Follow us</h3>
-      <div class="social-list">${s.socials.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${icon(x.icon)}<span>${esc(x.label)}</span>${icon("external")}</a>`).join("")}</div></div>`;
+      <div class="social-list">${s.socials.map((x) => `<a href="${esc(UI.safeUrl(x.url))}" target="_blank" rel="noopener">${icon(x.icon)}<span>${esc(x.label)}</span>${icon("external")}</a>`).join("")}</div></div>`;
 </script>
 </body>
 </html>

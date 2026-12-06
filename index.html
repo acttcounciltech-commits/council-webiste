@@ -290,7 +290,7 @@
         <p class="nu-meta"><span>${icon("calendar")}${UI.fmtRange(e.start, e.end)}${e.time ? `, ${esc(e.time)}` : ""}</span><span>${icon("mapPin")}${esc(e.venue)}</span></p>
       </div>
       <div class="nu-side"><p class="nu-left"><b>${left[0]}</b> ${left[1]}</p>
-        ${st === "open" ? `<a class="btn btn-primary" href="${e.reg === "link" && e.regLink ? esc(e.regLink) + '" target="_blank" rel="noopener' : url + "#register"}">Register</a>` : ""}
+        ${st === "open" ? `<a class="btn btn-primary" href="${e.reg === "link" && e.regLink ? esc(UI.safeUrl(e.regLink)) + '" target="_blank" rel="noopener' : url + "#register"}">Register</a>` : ""}
         <a class="btn btn-outline" href="${url}">See details</a>
         ${st && st !== "open" ? `<p class="nu-note">${esc(words)}</p>` : ""}</div>
     </article>`;

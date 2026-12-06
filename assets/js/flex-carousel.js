@@ -3,7 +3,7 @@
    with direct DOM updates and the .fc styles in styles.css.
    Usage: const destroy = createFlexCarousel(container, { items, preset, intro, ... }) */
 
-import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from "https://cdn.jsdelivr.net/npm/ogl@1.0.11/+esm";
+import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from "./vendor/ogl-1.0.11.js";
 
 const BEND_PRESETS = {
   liquid: { lensWidth: 0.74, lensHeight: 1.18, tilt: 62, roundness: 1, bend: 0.34, reach: 0.38, curl: "twist", dispersion: 0.45, liquid: 0, followCursor: false },

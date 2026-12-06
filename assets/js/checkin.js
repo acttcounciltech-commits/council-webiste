@@ -1,13 +1,13 @@
 /* QR check-in at the door (only for events where Admin turned on "QR check-in at the door").
    - Students: after registering, a QR ticket that stays on their phone (this browser) and can be saved as a picture.
    - Admin > Check-in: a camera scanner. Phones with a built-in QR reader (most Android phones) use it; others load jsQR.
-   The QR holds only the registration's random code, nothing personal. Two small libraries load from jsDelivr only when needed,
-   pinned to one version and checked against their fingerprint (integrity), so a changed file is refused. */
+   The QR holds only the registration's random code, nothing personal. Two small libraries load from this site
+   (assets/js/vendor) only when needed, pinned to one version and checked against their fingerprint (integrity), so a changed file is refused. */
 (function () {
   const PREFIX = "CECACTT:";
   const LIBS = {
-    qr: ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js", "sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=", () => window.qrcode],
-    scan: ["https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js", "sha256-vEDIoVGWI2sjFNsIVvcsoLSZgM1UE7jIUqc0n1/uCFk=", () => window.jsQR]
+    qr: ["/assets/js/vendor/qrcode-generator-1.4.4.js", "sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A=", () => window.qrcode],
+    scan: ["/assets/js/vendor/jsqr-1.4.0.js", "sha256-vEDIoVGWI2sjFNsIVvcsoLSZgM1UE7jIUqc0n1/uCFk=", () => window.jsQR]
   };
   const loading = {};
   function lib(name) {
