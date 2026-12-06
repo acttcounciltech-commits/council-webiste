@@ -12,7 +12,7 @@ window.CecLoader = (function () {
   const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
   const css = (v, fb) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || fb;
   let k = 0, raf = 0, stopped = false;
-  const api = { style, set(p) { k = Math.max(k, Math.min(1, p)); }, min: style === "stars" ? 2400 : 1500, finish: null };
+  const api = { style, set(p) { if (Number.isFinite(p)) k = Math.max(k, Math.min(1, p)); }, min: style === "stars" ? 2400 : 1500, finish: null };
 
   /* ---------- campus ---------- */
   if (style === "campus") {

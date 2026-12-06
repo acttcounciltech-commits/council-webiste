@@ -87,7 +87,7 @@
   </div>
 </div>
 <script>try { if (Store.site().loaderStyle === "stars") document.getElementById("loader").setAttribute("data-style", "stars"); } catch (e) {}</script>
-<script src="assets/js/loader.js?v=20261206a"></script>
+<script src="assets/js/loader.js?v=20261207a"></script>
 <header id="nav"></header>
 
 <main>
@@ -500,10 +500,11 @@
     }
     const start = performance.now(), MIN = reduce ? 200 : LX.min, MAX = 3500; // the animation needs a little time to be seen
     let loaded = 0, shown = 0, finished = false;
-    const target = () => Math.min(1, loaded / slides.length);
+    const total = Math.max(1, slides.length); // with no hero photos in Admin there is nothing to count: wait for the fonts only
+    const target = () => Math.min(1, loaded / total);
     // The photos are only waited for when they will be shown: with the wave or the walking students on, they are not even fetched
     const animated = !!document.createElement("canvas").getContext && !!window.WebGLRenderingContext;
-    if (animated) document.fonts.ready.then(() => (loaded = slides.length)); else slides.forEach((sl) => { const im = new Image(); im.onload = im.onerror = () => loaded++; im.src = UI.photo(sl.src); });
+    if (animated || !slides.length) document.fonts.ready.then(() => (loaded = total)); else slides.forEach((sl) => { const im = new Image(); im.onload = im.onerror = () => loaded++; im.src = UI.photo(sl.src); });
     const draw = (p) => LX.set(p);
     function tick(now) {
       const t = now - start;
