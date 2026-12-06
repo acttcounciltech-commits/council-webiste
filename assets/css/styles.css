@@ -4131,3 +4131,39 @@ h2, .section-head h2, .about-v3 h2 { font-size: clamp(1.75rem, 2.6vw, 2.25rem); 
   .lc-line, .lc-flag, #loader .lx-pct { animation: none !important; stroke-dashoffset: 0; opacity: 1; }
   .ls-cols i { transition: none; }
 }
+
+/* =====================================================================
+   Punch colour (Admin > Colours > Punch colour): one loud colour for small
+   things that should catch the eye. palette.js sets --punch, --on-punch and
+   --punch-ink and puts data-punch on <html>; with "None" nothing here applies.
+   ===================================================================== */
+html[data-punch] :focus-visible { outline-color: var(--punch) !important; }
+html[data-punch] .tag-new,
+html[data-punch] .tag-pinned { background: var(--punch) !important; color: var(--on-punch) !important; font-weight: 600; }
+html[data-punch] .tag-pinned .icon { color: var(--on-punch); }
+html[data-punch] .ev-status.open { width: fit-content; align-self: flex-start; padding: 3px 10px 3px 8px; border-radius: 999px; background: var(--punch); color: var(--on-punch) !important; font-weight: 600; }
+html[data-punch] .ev-status.open::before { background: var(--on-punch); }
+html[data-punch] .reg-extra { color: var(--punch-ink); font-weight: 600; }
+html[data-punch] .pl-count { background: var(--punch); color: var(--on-punch); }
+html[data-punch] .tk-more a { color: var(--punch-ink); font-weight: 600; text-decoration-thickness: 2px; }
+html[data-punch] .page-header.has-photo .tk-more a { color: #fff; text-decoration-color: var(--punch); text-decoration-thickness: 3px; }
+html[data-punch] .reg-help:hover { color: var(--punch-ink); }
+html[data-punch] .subnav a[aria-current="page"]::after { background: var(--punch); height: 3px; }
+
+/* Admin > Colours: the punch colour picker */
+.pal-punch { padding: 20px; margin: 0 0 24px; }
+.pal-punch > p { margin: 0 0 14px; max-width: 64ch; }
+.pp-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pp-opt { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .875rem; cursor: pointer; }
+.pp-opt i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.pp-opt i.none { background: repeating-linear-gradient(135deg, var(--line-strong) 0 2px, transparent 2px 5px); }
+.pp-opt[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.pp-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pp-own { display: inline-flex; align-items: center; gap: 8px; }
+.pp-own .pal-well { width: 40px; height: 40px; border-radius: 999px; }
+.pp-own .pal-hex { width: 104px; }
+.pp-sample { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; font-size: .875rem; color: var(--text-2); }
+.pp-sample .ev-status.open, .pp-sample .tag-new { margin: 0; }
+.pp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--text-2); }
+.pp-sample span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; line-height: 1.4; }
+.pp-sample .ev-status::before { background: currentColor; }

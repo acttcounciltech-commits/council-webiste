@@ -6,12 +6,13 @@ window.AdminColours = (function () {
     muted: ["Small text", "Dates, hints and captions"], primary: ["Main colour", "Buttons, links, dots and drawings"], secondary: ["Second colour", "Tags, small lines and soft bands"] };
   const PAGES = [["/", "Home"], ["events", "Events"], ["blog", "Blog"], ["about", "About us"], ["help", "Help desk"]];
   const copy = (o) => JSON.parse(JSON.stringify(o));
-  let draft = null, base = null, mode = "light", page = "/"; // kept while the admin panel is open
+  let draft = null, base = null, mode = "light", page = "/", punch = null; // kept while the admin panel is open
 
   function start(pal) { base = copy(pal); draft = copy(pal); }
 
   function panel(p, { head, icon, esc, render }) {
     if (!draft) { start(Palette.saved()); mode = Theme.get() === "dark" ? "dark" : "light"; }
+    if (punch === null) punch = Palette.savedPunch();
     const inUse = Palette.saved(), isOwn = (pal) => !Palette.PRESETS.some((x) => x.id === pal.id);
     const changed = () => !Palette.same(draft, base);
     const strip = (pal) => ["light", "dark"].map((m) => `<span class="pal-strip">${Palette.KEYS.map((k) => `<i style="background:${pal[m][k]}"></i>`).join("")}</span>`).join("");
@@ -23,6 +24,14 @@ window.AdminColours = (function () {
             <button type="button" data-pick="${esc(pal.id)}" aria-pressed="${base.id === pal.id}"><span class="pal-swatch">${strip(pal)}</span>
               <span class="pal-name">${esc(pal.name)}</span><span class="pal-state">${inUse.id === pal.id ? "In use" : pal.id === "default" ? "Default" : isOwn(pal) ? "Yours" : "Ready-made"}</span></button>
             ${isOwn(pal) ? `<button type="button" class="pal-del" data-del="${esc(pal.id)}" aria-label="Delete ${esc(pal.name)}" title="Delete">${icon("trash")}</button>` : ""}</div>`).join("")}</div></section>
+
+      <section class="card pal-punch" aria-labelledby="pal-h4"><h2 class="pal-h" id="pal-h4">Punch colour</h2>
+        <p class="small muted">One strong colour for small things that should catch the eye: Registration open, Pinned and New tags, the announcements count, “see more” links and the current tab. The site makes it lighter in the dark theme and keeps text on it easy to read.</p>
+        <div class="pp-list" role="group" aria-label="Punch colour">${Palette.PUNCHES.map((x) => `<button type="button" class="pp-opt" data-punch="${x.hex}" aria-pressed="false"><i class="${x.hex ? "" : "none"}" style="${x.hex ? `background:${x.hex}` : ""}"></i>${x.name}</button>`).join("")}
+          <span class="pp-own"><span class="pal-well"><input type="color" id="pp-well" aria-label="Your own punch colour"></span><input class="input pal-hex" id="pp-hex" maxlength="7" spellcheck="false" aria-label="Punch colour code" placeholder="#1D4ED8"></span></div>
+        <div class="pp-sample" aria-hidden="true">Looks like: <span class="ev-status open">Registration open</span><span class="tag-new">New</span></div>
+        <div class="pp-bar"><span id="pp-status" role="status"></span><button class="btn btn-primary btn-sm" type="button" id="pp-use">${icon("check")} Use this punch colour</button></div>
+      </section>
 
       <div class="pal-work">
         <section class="card pal-edit" aria-labelledby="pal-h2">
@@ -56,13 +65,13 @@ window.AdminColours = (function () {
       frame.style.width = wide + "px"; frame.style.height = h + "px"; frame.style.transform = `scale(${k})`; frame.parentElement.style.height = Math.round(h * k) + "px";
     }
     function show() { // repaint the frame with the draft
-      frame._palette = copy(draft);
+      frame._palette = copy(draft); frame._punch = punch;
       const w = frame.contentWindow, d = frame.contentDocument;
       if (!w || !w.Palette || !d) return;
       d.documentElement.setAttribute("data-theme", mode); d.documentElement.style.colorScheme = mode;
-      w.Palette.apply(copy(draft)); w.Palette.refresh();
+      w.Palette.apply(copy(draft)); if (w.Palette.setPunch) w.Palette.setPunch(punch); w.Palette.refresh();
     }
-    frame._palette = copy(draft);
+    frame._palette = copy(draft); frame._punch = punch;
     frame.addEventListener("load", show);
     frame.src = page;
     $("pal-page").onchange = (e) => { page = e.target.value; frame.src = page; };
@@ -169,7 +178,33 @@ window.AdminColours = (function () {
       draft = { ...r.palette, id: draft.id, name: draft.name }; fields(); checks(); status(); show(); UI.toast(`${r.found} colours read`);
     };
 
-    fields(); checks(); status(); fit();
+    // ---- the punch colour: picked here, seen in the frame and the sample, saved on its own ----
+    function punchUi() {
+      const inUsePunch = Palette.savedPunch(), named = Palette.PUNCHES.find((x) => x.hex === punch);
+      p.querySelectorAll("[data-punch]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.punch === punch));
+      $("pp-well").value = punch || Palette.DEFAULT_PUNCH; $("pp-well").parentElement.style.background = punch || "transparent";
+      if (document.activeElement !== $("pp-hex")) $("pp-hex").value = punch ? punch.toUpperCase() : "";
+      const sample = p.querySelector(".pp-sample"); sample.hidden = !punch;
+      if (punch) { // the sample gets the shades worked out for the theme the admin panel is in, without changing the panel itself
+        const v = Palette.punchVars(punch, Palette.current())[Theme.get() === "dark" ? "dark" : "light"];
+        sample.style.cssText = Object.entries(v).map(([k, x]) => `${k}:${x}`).join(";");
+        sample.querySelectorAll("span").forEach((el) => (el.style.cssText = "background:var(--punch);color:var(--on-punch)"));
+      }
+      const label = named ? named.name : punch.toUpperCase();
+      $("pp-status").textContent = punch === inUsePunch ? (punch ? `${label} is in use on the site` : "No punch colour on the site") : `${punch ? label : "None"}: not on the site yet`;
+      $("pp-use").disabled = punch === inUsePunch;
+    }
+    const pickPunch = (v) => { punch = v; punchUi(); show(); };
+    p.querySelectorAll("[data-punch]").forEach((b) => (b.onclick = () => pickPunch(b.dataset.punch)));
+    $("pp-well").oninput = (e) => pickPunch(e.target.value.toLowerCase());
+    $("pp-hex").oninput = (e) => { let v = e.target.value.trim(); if (v && v[0] !== "#") v = "#" + v; const ok = Palette.isHex(v); e.target.setAttribute("aria-invalid", !ok && !!v); if (ok) pickPunch(v.toLowerCase()); };
+    $("pp-hex").onblur = (e) => { e.target.removeAttribute("aria-invalid"); punchUi(); };
+    $("pp-use").onclick = async () => {
+      const v = punch, named = Palette.PUNCHES.find((x) => x.hex === v);
+      if (await store((s) => { s.punch = v; }, v ? `${named ? named.name : v.toUpperCase()} is now the punch colour` : "Punch colour turned off")) { Palette.setPunch(v); render(); }
+    };
+
+    fields(); checks(); status(); fit(); punchUi();
     removeEventListener("resize", panel._fit); panel._fit = () => { if (document.getElementById("pal-frame") === frame) fit(); }; addEventListener("resize", panel._fit);
   }
   return { panel };

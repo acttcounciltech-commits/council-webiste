@@ -16,6 +16,11 @@ window.Palette = (function () {
     P("forest-marigold", "Forest and marigold", ["#dde2d3", "#f5f6ee", "#17241b", "#52604f", "#1f6b43", "#a65a00"], ["#101812", "#1a251d", "#e9efe4", "#9bab9c", "#57b982", "#f0a940"])
   ];
   const DEFAULT = PRESETS[0];
+  // The punch colour: one loud colour for small things that should catch the eye (Registration open, Pinned and New tags,
+  // the announcements count, "see more" links, the current tab, the keyboard focus ring). About 10% of the page at most.
+  // Saved as site.punch: a colour, "" for none, or not set for the default.
+  const PUNCHES = [{ id: "blue", name: "Electric blue", hex: "#1d4ed8" }, { id: "pink", name: "Hot pink", hex: "#db2777" }, { id: "lime", name: "Lime", hex: "#a3e635" }, { id: "off", name: "None", hex: "" }];
+  const DEFAULT_PUNCH = PUNCHES[0].hex;
 
   // ---------- colour maths ----------
   const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || ""));
@@ -108,6 +113,16 @@ window.Palette = (function () {
     return v;
   }
 
+  // fill, text on the fill, and punch-coloured text that can be read on the page, for each theme
+  function punchVars(hex, pal) {
+    const L = pal.light, D = pal.dark, [l, c, h] = lch(hex);
+    const darkFill = l < 0.62 ? fromLch(0.62, c, h) : hex;
+    return {
+      light: { "--punch": hex, "--on-punch": onColour(hex, L.text), "--punch-ink": readable(hex, [L.bg, L.surface]) },
+      dark: { "--punch": darkFill, "--on-punch": onColour(darkFill, D.bg), "--punch-ink": readable(darkFill, [D.bg, D.surface]) }
+    };
+  }
+
   const WAVES = {};
   function readWaves() { // once, before anything is overridden
     if (WAVES.read) return; WAVES.read = true;
@@ -142,6 +157,18 @@ window.Palette = (function () {
   let previewing = false, frame = null;
   try { frame = window.frameElement; previewing = !!frame && frame.id === "pal-frame"; } catch (e) { /* another site's frame */ }
   let now = DEFAULT;
+  const savedPunch = () => { const v = site().punch; return v === "" ? "" : isHex(v) ? v.toLowerCase() : DEFAULT_PUNCH; };
+  let punchNow = DEFAULT_PUNCH;
+  function setPunch(hex) {
+    punchNow = hex === "" ? "" : isHex(hex) ? hex.toLowerCase() : DEFAULT_PUNCH;
+    const root = document.documentElement;
+    let el = document.getElementById("punch-vars");
+    if (!punchNow) { root.removeAttribute("data-punch"); if (el) el.remove(); return; }
+    const v = punchVars(punchNow, now);
+    if (!el) { el = document.createElement("style"); el.id = "punch-vars"; document.head.appendChild(el); }
+    el.textContent = block(':root:not([data-theme="dark"])', v.light) + block('[data-theme="dark"]:root', v.dark);
+    root.setAttribute("data-punch", "");
+  }
   const isDefault = () => same(now, DEFAULT);
 
   function apply(pal) {
@@ -155,6 +182,7 @@ window.Palette = (function () {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = isDefault() ? "#b4532a" : now.light.primary;
+    if (punchNow) setPunch(punchNow);
   }
 
   // ---------- for the drawings (hero, ID cards, confetti) ----------
@@ -205,6 +233,7 @@ window.Palette = (function () {
   }
 
   apply(previewing && frame._palette ? frame._palette : saved());
-  return { KEYS, PRESETS, DEFAULT, list, own, find, saved, valid, same, apply, current: () => now, isDefault, previewing, map, unit, contrast, check, repair, parse, onColour, isHex,
+  setPunch(previewing && frame._punch !== undefined ? frame._punch : savedPunch());
+  return { PUNCHES, DEFAULT_PUNCH, savedPunch, setPunch, punchVars, punch: () => punchNow, KEYS, PRESETS, DEFAULT, list, own, find, saved, valid, same, apply, current: () => now, isDefault, previewing, map, unit, contrast, check, repair, parse, onColour, isHex,
     refresh() { document.dispatchEvent(new CustomEvent("themechange")); } };
 })();
