@@ -215,5 +215,22 @@ if (live) {
   for (const p of live.posts) s += url("/post?slug=" + encodeURIComponent(p.slug), day(p.date));
   write("sitemap.xml", s + "</urlset>\n");
 }
+// ---------- fingerprints ----------
+// Every style and script a page asks for as "file?v=..." gets a fingerprint of the file itself, so a changed file
+// always gets a new address. Browsers can then keep these files for a year (see vercel.json) and never use an old one.
+const prints = new Map();
+const print = (f) => { if (!prints.has(f)) { const p = join(OUT, f); prints.set(f, existsSync(p) ? hash(readFileSync(p)) : null); } return prints.get(f); };
+const stampAll = (dir) => {
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, d.name);
+    if (d.isDirectory()) stampAll(p);
+    else if (d.name.endsWith(".html")) {
+      const h = readFileSync(p, "utf8"), n = h.replace(/(assets\/(?:css|js)\/[\w./-]+?\.(?:css|js))\?v=[\w-]+/g, (m, f) => { const v = print(f); return v ? `${f}?v=${v}` : m; });
+      if (n !== h) writeFileSync(p, n);
+    }
+  }
+};
+stampAll(OUT);
+
 console.log(`Built _site: ${baked} pages with their content${live ? ", content version " + live._version : ""}.`);
 if (!existsSync(join(OUT, "index.html"))) process.exit(1);
