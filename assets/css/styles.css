@@ -4167,3 +4167,15 @@ html[data-punch] .subnav a[aria-current="page"]::after { background: var(--punch
 .pp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .875rem; color: var(--text-2); }
 .pp-sample span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; line-height: 1.4; }
 .pp-sample .ev-status::before { background: currentColor; }
+
+/* Punch colour, more small things (same rule: only what should catch the eye) */
+html[data-punch] input[type="checkbox"], html[data-punch] input[type="radio"], html[data-punch] input[type="range"] { accent-color: var(--punch); }
+html[data-punch] ::selection { background: color-mix(in srgb, var(--punch) 32%, transparent); }
+html[data-punch] .tab.active { background: var(--punch); border-color: var(--punch); color: var(--on-punch); }
+html[data-punch] .cal-cell.today .num { background: var(--punch); color: var(--on-punch); }
+html[data-punch] .opp-due.soon, html[data-punch] .pd-row b.soon, html[data-punch] .dash-op-d.soon b { color: var(--punch-ink) !important; font-weight: 600; }
+html[data-punch] .tk-n { color: var(--punch-ink); }
+html[data-punch] .page-header.has-photo .tk-n, html[data-punch] .hero-side .tk-n { color: var(--punch-ink); }
+html[data-punch] .qs-item.on .qs-ico { background: var(--punch); color: var(--on-punch); }
+/* Admin: unanswered messages in the Inbox */
+html[data-punch] .admin-side .count.hot, html[data-punch] .adm-menu-n.hot { background: var(--punch); color: var(--on-punch) !important; font-weight: 600; padding: 1px 8px; border-radius: 999px; }

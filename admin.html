@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261207a">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261207b">
   <script src="assets/js/data.js?v=20261222d"></script>
   <script src="assets/js/config.js?v=20261218b"></script>
   <script src="assets/js/vendor/supabase-2.120.0.js?v=2.120.0"></script>
@@ -875,12 +875,12 @@
       <div class="modal adm-menu" id="adm-menu" role="dialog" aria-modal="true" aria-label="Admin sections">
         <div class="modal-box adm-menu-box">
           <div class="head"><h2>Admin</h2><button type="button" class="btn btn-ghost btn-sm" data-menu-close aria-label="Close">${icon("x")}</button></div>
-          ${groups.map(([g, items]) => `<p class="adm-menu-g">${g || "Overview"}</p><div class="adm-menu-list">${items.map(([k, l, ic]) => { const n = countFor(k); return `<button type="button" data-tab="${k}" class="${tab === k ? "on" : ""}" ${tab === k ? 'aria-current="page"' : ""}><span class="adm-menu-ic">${icon(ic)}</span><span class="adm-menu-l">${l}</span>${n != null ? `<span class="adm-menu-n">${n}</span>` : ""}</button>`; }).join("")}</div>`).join("")}
+          ${groups.map(([g, items]) => `<p class="adm-menu-g">${g || "Overview"}</p><div class="adm-menu-list">${items.map(([k, l, ic]) => { const n = countFor(k); return `<button type="button" data-tab="${k}" class="${tab === k ? "on" : ""}" ${tab === k ? 'aria-current="page"' : ""}><span class="adm-menu-ic">${icon(ic)}</span><span class="adm-menu-l">${l}</span>${n != null ? `<span class="adm-menu-n${k === "feedback" && n ? " hot" : ""}">${n}</span>` : ""}</button>`; }).join("")}</div>`).join("")}
           <div class="adm-menu-foot"><a class="btn btn-outline" href="/" target="_blank">${icon("external")}View site</a><button type="button" class="btn btn-outline" id="menu-logout">${icon("logout")}Sign out</button></div>
         </div>
       </div>
       <nav class="admin-side" aria-label="Admin sections">
-        ${groups.map(([g, items]) => `${g ? `<p class="adm-group">${g}</p>` : ""}${items.map(([k, l, ic]) => { const n = countFor(k); return `<button data-tab="${k}" class="${tab === k ? "active" : ""}" ${tab === k ? 'aria-current="page"' : ""}>${icon(ic)}${l}${n != null ? `<span class="count">${n}</span>` : ""}</button>`; }).join("")}`).join("")}
+        ${groups.map(([g, items]) => `${g ? `<p class="adm-group">${g}</p>` : ""}${items.map(([k, l, ic]) => { const n = countFor(k); return `<button data-tab="${k}" class="${tab === k ? "active" : ""}" ${tab === k ? 'aria-current="page"' : ""}>${icon(ic)}${l}${n != null ? `<span class="count${k === "feedback" && n ? " hot" : ""}">${n}</span>` : ""}</button>`; }).join("")}`).join("")}
         <div style="border-top:1px solid var(--line);margin:12px 0"></div>
         <a class="adm-side-link" href="/" target="_blank">${icon("external")}View site</a>
         <button id="logout">${icon("logout")}Sign out</button>
