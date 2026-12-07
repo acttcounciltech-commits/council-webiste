@@ -4179,3 +4179,56 @@ html[data-punch] .page-header.has-photo .tk-n, html[data-punch] .hero-side .tk-n
 html[data-punch] .qs-item.on .qs-ico { background: var(--punch); color: var(--on-punch); }
 /* Admin: unanswered messages in the Inbox */
 html[data-punch] .admin-side .count.hot, html[data-punch] .adm-menu-n.hot { background: var(--punch); color: var(--on-punch) !important; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+
+/* =====================================================================
+   People cards (Office bearers, Faculty advisors): a little life.
+   Cards rise one after another; a ring in the punch colour draws round each
+   face; on hover the card lifts, a soft light follows the mouse, a line grows
+   along the top, the face fills with the punch colour and a ring turns round it;
+   the call and email buttons fill too (the phone rings, the letter hops).
+   Without a punch colour the same things use the main colour.
+   ===================================================================== */
+@property --ring { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
+.card.person { --pc: var(--punch, var(--accent)); --pc-on: var(--on-punch, var(--on-accent)); --d: 0s; position: relative; overflow: hidden; isolation: isolate;
+  transition: transform .35s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease); }
+.card.person:nth-child(2) { --d: .07s; } .card.person:nth-child(3) { --d: .14s; } .card.person:nth-child(4) { --d: .21s; }
+.card.person:nth-child(5) { --d: .28s; } .card.person:nth-child(6) { --d: .35s; } .card.person:nth-child(7) { --d: .42s; } .card.person:nth-child(8) { --d: .49s; }
+/* the entrance plays once (backwards fill, so hover can move the card afterwards) */
+.card.person.reveal { opacity: 0; transform: none; transition: transform .35s var(--ease), border-color .25s var(--ease), box-shadow .25s var(--ease); }
+.card.person.reveal.in { opacity: 1; animation: personIn .7s var(--ease) var(--d) backwards; }
+@keyframes personIn { from { opacity: 0; transform: translateY(22px); } }
+/* the light under the mouse, and the line along the top */
+.card.person::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .3s var(--ease);
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--pc) 16%, transparent), transparent 70%); }
+.card.person::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--pc); transform: scaleX(0); transition: transform .45s var(--ease); }
+/* the face pops in and a ring draws round it; on hover a second, open ring turns */
+.card.person .avatar { position: relative; overflow: visible; transition: background-color .3s var(--ease), color .3s var(--ease), transform .4s cubic-bezier(.34, 1.56, .64, 1); }
+.card.person.reveal.in .avatar { animation: personPop .6s cubic-bezier(.34, 1.56, .64, 1) calc(var(--d) + .15s) backwards; }
+@keyframes personPop { from { transform: scale(.6); opacity: 0; } }
+.card.person .avatar.has-ph img { border-radius: 50%; }
+.card.person .avatar::before, .card.person .avatar::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--pc); pointer-events: none; }
+.card.person .avatar::after { -webkit-mask: conic-gradient(#000 var(--ring), transparent 0); mask: conic-gradient(#000 var(--ring), transparent 0); transition: opacity .25s var(--ease); }
+.card.person.reveal.in .avatar::after { animation: personRing 1.1s var(--ease) calc(var(--d) + .4s) backwards; }
+@keyframes personRing { from { --ring: 0deg; } }
+.card.person .avatar::before { opacity: 0; -webkit-mask: conic-gradient(#000 290deg, transparent 0); mask: conic-gradient(#000 290deg, transparent 0); transition: opacity .25s var(--ease); animation: personSpin 2.4s linear infinite; animation-play-state: paused; }
+@keyframes personSpin { to { transform: rotate(360deg); } }
+.card.person .contact .icon-btn { transition: color .2s var(--ease), background-color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease); }
+@media (hover: hover) {
+  .card.person:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--pc) 45%, var(--line)); box-shadow: var(--shadow); }
+  .card.person:hover::before { opacity: 1; }
+  .card.person:hover::after { transform: scaleX(1); }
+  .card.person:hover .avatar:not(.has-ph) { background: var(--pc) !important; color: var(--pc-on) !important; transform: scale(1.06); }
+  .card.person:hover .avatar.has-ph { transform: scale(1.04); }
+  .card.person:hover .avatar::after { opacity: 0; }
+  .card.person:hover .avatar::before { opacity: 1; animation-play-state: running; }
+  .card.person .contact .icon-btn:hover { background: var(--pc); border-color: var(--pc); color: var(--pc-on); transform: translateY(-2px); }
+  .card.person .contact a[href^="tel:"]:hover .icon { animation: personRingPhone .6s ease-in-out; }
+  .card.person .contact a[href^="mailto:"]:hover .icon { animation: personHop .45s ease-out; }
+}
+@keyframes personRingPhone { 20%, 60% { transform: rotate(-14deg); } 40%, 80% { transform: rotate(14deg); } }
+@keyframes personHop { 40% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .card.person.reveal.in, .card.person.reveal.in .avatar, .card.person.reveal.in .avatar::after, .card.person .contact .icon { animation: none !important; }
+  .card.person:hover, .card.person:hover .avatar:not(.has-ph), .card.person:hover .avatar.has-ph { transform: none; }
+  .card.person .avatar::before { animation: none; }
+}

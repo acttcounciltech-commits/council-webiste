@@ -232,6 +232,12 @@
   const MARK_TXT = `<span class="bm-t"><i>AC</i><i>TT</i></span>`;
   const MARK = `<span class="brand-mark bm" aria-hidden="true">${MARK_TXT}</span>`;
 
+  // the soft light on a people card follows the mouse (one listener for the whole page)
+  document.addEventListener("pointermove", (e) => {
+    const c = e.target && e.target.closest ? e.target.closest(".card.person") : null; if (!c) return;
+    const r = c.getBoundingClientRect(); c.style.setProperty("--mx", `${e.clientX - r.left}px`); c.style.setProperty("--my", `${e.clientY - r.top}px`);
+  }, { passive: true });
+
   function personCard(p) {
     return `<div class="card person reveal">
       ${p.photo ? `<div class="avatar has-ph"><img src="${esc(photo(p.photo))}" alt="" loading="lazy" data-initials-text="${esc(initials(p.name))}"></div>` : `<div class="avatar">${initials(p.name)}</div>`}
